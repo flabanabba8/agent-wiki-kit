@@ -20,9 +20,9 @@ sources:
   - raw/docs/official/agent-sdk__typescript.md
 related: ["[[agent-sdk]]", "[[permissions-and-modes]]", "[[hooks]]", "[[mcp]]", "[[subagents]]", "[[skills]]"]
 created: 2026-09-15
-updated: 2026-11-15
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-15
+last_verified: 2026-11-30
 aliases: [agent-sdk-permissions, agent-sdk-hooks, agent-sdk-sessions, can-use-tool, agent-sdk-subagents]
 ---
 
@@ -101,7 +101,7 @@ async def can_use_tool(tool_name, input_data, context):
 ```
 
 - **Return values.** In TypeScript, return `{ behavior: "allow", updatedInput }` or `{ behavior: "deny", message }`.
-- **Approve with changes.** Return a modified `updated_input`; Claude isn't told.
+- **Approve with changes.** Return a modified `updated_input`.
 - **Remember the decision.** Echo entries from `context.suggestions` back in `updated_permissions`. A `localSettings` suggestion writes the rule to `.claude/settings.local.json`. In TypeScript, skip the always-allow choice when the request options carry `suppressAlwaysAllowRule: true` (v0.3.268+).
 - **Clarifying questions.** An `AskUserQuestion` call holds 1–4 questions with 2–4 options each; answer with a map from question text to chosen label. Include it in any explicit `tools` list. Subagents can't use it.
 - **Slow approvals.** If a person may answer later than your process can wait, have a `PreToolUse` hook return `defer` and resume the session later.
@@ -125,7 +125,7 @@ options = ClaudeAgentOptions(
 
 - **Events in both SDKs:** `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `Stop`, `SubagentStart`, `SubagentStop`, `PreCompact`, `PermissionRequest`, `Notification`. TypeScript adds many more, including `SessionStart`, `SessionEnd`, `PostCompact`, `PermissionDenied` and `TaskCompleted`. In Python, session hooks exist only as settings-file hooks.
 - **Matchers.** A matcher tests the tool name (MCP tools are `mcp__<server>__<tool>`), not arguments; filter paths inside the callback.
-- **Outputs.** Return `{}` to allow. In `hookSpecificOutput`, `PreToolUse` sets `permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason` and `updatedInput`; `PostToolUse` sets `additionalContext` or `updatedToolOutput`. Top-level `systemMessage` shows the user a message; `continue` stops or continues the agent. When hooks disagree, `deny` beats `defer`, `defer` beats `ask`, and `ask` beats `allow`.
+- **Outputs.** For `PreToolUse`, return `{}` to make no decision, so the normal permission flow applies. In `hookSpecificOutput`, `PreToolUse` sets `permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason` and `updatedInput`; `PostToolUse` sets `additionalContext` or `updatedToolOutput`. Top-level `systemMessage` shows the user a message; `continue` stops or continues the agent. When hooks disagree, `deny` beats `defer`, `defer` beats `ask`, and `ask` beats `allow`.
 - **Async.** Return `async` (`async_` in Python) for non-blocking side effects such as logging.
 - **Timeouts.** The default is 600 s for most events and 30 s for `UserPromptSubmit`; set `timeout` on the matcher. A callback that throws or returns invalid output lets the action proceed and sends an informational message tagged `hook_callback_failed`; set `onFailure: "block"` (`on_failure="block"` in Python) on the matcher to block instead (TypeScript v0.3.317+, Python v0.2.177+). `PostToolUse` `updatedToolOutput` replaces built-in and MCP output; when several `PreToolUse` hooks disagree, `deny` beats `defer` beats `ask` beats `allow`. A `defer` ends the turn with `stop_reason` `"tool_deferred"`. A `Bash` matcher also runs for Monitor commands on `PreToolUse` and `PermissionRequest` (v2.1.314+; they can deny but not approve).
 - **Timeouts (continued).** A timed-out callback is cancelled and its output discarded. On `PreToolUse` the tool doesn't run; on `UserPromptSubmit` the prompt is blocked; on `Stop`, `SubagentStop` and `SessionStart` it counts as no decision or output, and your other hooks' decisions still apply.
@@ -166,9 +166,9 @@ Each entry is an `AgentDefinition`:
 | Field | Notes |
 |---|---|
 | `description`, `prompt` | Required: when to use the agent, and its system prompt |
-| `tools`, `disallowedTools` | The agent's tool set. Tools left out don't exist for the subagent |
+| `tools`, `disallowedTools` | The agent's tool set. Tools left out don't exist for the subagent; listing a tool doesn't pre-approve it |
 | `model`, `effort` | A model alias (`sonnet`, `opus`, `haiku`, `inherit`) or full model ID, and effort level |
-| `skills`, `mcpServers`, `memory` | Skills to preload, MCP servers, memory source |
+| `skills`, `mcpServers`, `memory` | Skills to preload, MCP servers, memory source. In TypeScript, put an in-process `createSdkMcpServer()` server in `Options.mcpServers`; v0.3.327+ ignores it in an agent's `mcpServers` |
 | `maxTurns`, `background`, `permissionMode` | Turn cap (output is marked partial when hit), forced background run, permission mode |
 
 Field names are camelCase in Python too.
@@ -182,7 +182,7 @@ Field names are camelCase in Python too.
 
 ## Skills, commands and plugins
 
-- **Skills.** Skills are `SKILL.md` files discovered through setting sources, not registered in code. `skills="all"`, a list of names, or `[]` controls which Claude may invoke. Setting `skills` allows `Skill`; include `"Skill"` in any explicit `tools` list.
+- **Skills.** Skills are `SKILL.md` files discovered through setting sources, not registered in code. `skills="all"`, a list of names, or `[]` controls which skills the main agent may invoke (it doesn't restrict subagents). Setting `skills` adds the enabled skills to `allowed_tools`; include `"Skill"` in any explicit `tools` list.
 - **Commands.** Send `/<name>` in the prompt to run any command or user-invocable skill, whatever the `skills` list says. `init.slash_commands` lists what's available. A `/<name>` that matches nothing goes to Claude as an ordinary message (costing a turn); a built-in unavailable in the SDK, such as `/theme`, returns an "isn't available" result without a turn. `/compact` needs earlier turns, and `/clear` resets context in a streaming session.
 - **Plugins.** `plugins=[{"type": "local", "path": "./my-plugin"}]` loads a plugin's skills, agents, hooks and MCP servers from a local directory (`~` isn't expanded). Invoke skills as `/plugin-name:skill-name`; `init.plugins` confirms each loaded. See [[plugins]].
 

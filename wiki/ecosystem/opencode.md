@@ -40,7 +40,7 @@ related: ["[[openai-codex]]", "[[skills]]", "[[mcp]]", "[[permissions-and-modes]
 created: 2026-09-17
 updated: 2026-11-25
 confidence: high
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [opencode, opencode-vs-claude-code, opencode-config, opencode-plugin-hooks, opencode-skills]
 valid_until: 2027-03-15
 ---

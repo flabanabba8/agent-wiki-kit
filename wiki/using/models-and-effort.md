@@ -17,9 +17,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[claude-models]]", "[[costs-and-usage]]", "[[subagents]]", "[[context-window]]", "[[cloud-providers]]", "[[workflows]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [model-selection, effort-level, fast-mode, advisor-tool, opusplan, which-model-to-use, flagged-message-model-switch]
 valid_until: 2027-03-15
 ---
@@ -44,12 +44,15 @@ Which model a session runs, how hard it reasons, fast mode, the advisor, and fal
 | Anthropic API | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
 | Claude Platform on AWS | Opus 5.5 | Sonnet 4.6 | Haiku 4.5 |
 | Claude Models on Google Cloud (Anthropic managed) | Opus 5.5 | Sonnet 5.5 | Haiku 4.5 |
-| Amazon Bedrock, Google Cloud's Agent Platform | Opus 5.5 | Sonnet 4.5 | Haiku 4.5 |
-| Microsoft Foundry | Opus 4.6 | Sonnet 4.5 | Haiku 4.5 |
+| Amazon Bedrock | Opus 5.5 | Sonnet 4.5 | Haiku 4.5 |
+| Mantle alone | Opus 5.5 | Sonnet 5 | Haiku 4.5 |
+| Google Cloud's Agent Platform, Microsoft Foundry | Opus 5.5 | Sonnet 5.5 | Haiku 4.5 |
+
+The Agent Platform, Foundry and Mantle `sonnet` values need v2.1.332 or later.
 
 Minimum Claude Code versions: Opus 5.5 v2.1.280, Sonnet 5.5 v2.1.284, Haiku 5.5 v2.1.293, Fable 5.2 v2.1.321, Fable 5.1 v2.1.257. On the Anthropic API, `claude-fable-5-1` and `claude-fable-5` are selected by ID; on Pro, Max, Ultra, Team and Enterprise a saved `claude-fable-5-1` user setting moves to the `fable` alias on first run of v2.1.321 or later.
 
-The **account default** is Opus 5.5 on Pro, Max, Team, Enterprise, the Anthropic API, Claude Platform on AWS, Bedrock, and Agent Platform, and Sonnet 4.5 on Foundry. An admin-set organization default model replaces it, and on Enterprise plans a default you save with `/model` while signed in with claude.ai is recorded on the account (v2.1.280 or later). Fable is never a default: choose it with `/model fable` or `claude --model fable`, and Fable 5.1 or Fable 5 by ID (`/model claude-fable-5-1`). On some plans Fable bills to usage credits, and the picker asks for consent once. To pin exact versions on cloud providers, use `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, and `ANTHROPIC_DEFAULT_FABLE_MODEL` (see [[cloud-providers]]). Allowlists (`availableModels`) are an admin topic in [[enterprise-admin]]. Managed settings can also hold back a release with `deniedModels` or `availableModelsMatch: "exact"` (v2.1.283 or later).
+The **account default** is Opus 5.5 on Pro, Max, Team, Enterprise, the Anthropic API, Claude Platform on AWS, Bedrock, and Agent Platform, and Sonnet 5.5 on Foundry. An admin-set organization default model replaces it, and on Enterprise plans a default you save with `/model` while signed in with claude.ai is recorded on the account (v2.1.280 or later). Fable is never a default: choose it with `/model fable` or `claude --model fable`, and Fable 5.1 or Fable 5 by ID (`/model claude-fable-5-1`). On some plans Fable bills to usage credits, and the picker asks for your consent. To pin exact versions on cloud providers, use `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, and `ANTHROPIC_DEFAULT_FABLE_MODEL` (see [[cloud-providers]]). Allowlists (`availableModels`) are an admin topic in [[enterprise-admin]]. Managed settings can also hold back a release with `deniedModels` or `availableModelsMatch: "exact"` (v2.1.283 or later).
 
 ## Setting the model
 
@@ -61,7 +64,7 @@ Highest priority first:
 4. The `model` key in settings
 5. `ANTHROPIC_DEFAULT_MODEL`, the default for new sessions when nothing above sets one
 
-In the picker, `Enter` switches and saves the choice as your default in `~/.claude/settings.json` (as does typing `/model sonnet`), while `s` switches for this session only. `--model` and `ANTHROPIC_MODEL` apply only to the launched session. Resumed sessions keep their original model unless a launch flag or variable overrides it. An unexpected startup model usually comes from a project or managed `model` value (the header names the file) or `ANTHROPIC_MODEL`.
+In the picker, `Enter` switches and saves the choice as your default in `~/.claude/settings.json` (as does typing `/model sonnet`), while `s` switches for this session only. `--model` and `ANTHROPIC_MODEL` apply only to the launched session. Resumed sessions keep their original model unless a launch flag or variable overrides it, the saved model is retired or excluded by `availableModels`, your provider uses deployment IDs (Bedrock, Agent Platform, Foundry), or your `model` setting is `haiku` or `opusplan` and the saved model is in a lower family. An unexpected startup model usually comes from a project or managed `model` value (the header names the file) or `ANTHROPIC_MODEL`.
 
 ## Choosing a model and effort
 
@@ -115,7 +118,7 @@ An unsupported level falls back to the next one below (`xhigh` runs as `high` on
 
 ## Extended context
 
-On the Anthropic API, the Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later run with a 1M-token window on every plan, including Pro, with no `[1m]` variant or usage credits needed. Opus 4.6 and Sonnet 4.6 reach 1M only through `[1m]`: Opus 4.6 1M is included on Max, Ultra, Team, and Enterprise, and Sonnet 4.6 1M needs usage credits on every subscription plan. `opusplan` runs both phases at 1M when both models do. The 1M window uses standard pricing with no long-context premium, except Haiku 5.5, which costs more on prompts over 100K tokens. Append `[1m]` to an alias or ID (`/model opus[1m]`) to select it, or set `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` to hold sessions to 200K. On Bedrock, Vertex, Foundry and the Claude apps gateway, Opus 4.7 and later and Fable use 1M by default with no `[1m]` suffix, and behind a custom `ANTHROPIC_BASE_URL` any model with a 1M window uses it; run `/autocompact 200k` if your gateway stops at 200K. Compaction thresholds are covered in [[context-window]].
+On the Anthropic API, the Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later run with a 1M-token window on every plan, including Pro, with no `[1m]` variant or usage credits needed. Opus 4.6 and Sonnet 4.6 reach 1M only through `[1m]`: Opus 4.6 1M is included on Max, Ultra, Team, and Enterprise, and Sonnet 4.6 1M needs usage credits on every subscription plan. The 1M window uses standard pricing with no long-context premium, except Haiku 5.5, which costs more on prompts over 100K tokens. Append `[1m]` to an alias or ID (`/model opus[1m]`) to select it, or set `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` to hold sessions to 200K. On Bedrock, Vertex, Foundry and the Claude apps gateway, Opus 4.7 and later and Fable use 1M by default with no `[1m]` suffix, and behind a custom `ANTHROPIC_BASE_URL` any model with a 1M window uses it; run `/autocompact 200k` if your gateway stops at 200K. Compaction thresholds are covered in [[context-window]].
 
 ## Fast mode
 

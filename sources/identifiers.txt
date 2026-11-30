@@ -114,6 +114,8 @@
 --category
 --cd
 --certificates
+--change-scan-effort
+--changes
 --channels
 --chat-id
 --chat-template
@@ -243,11 +245,13 @@
 --device
 --device-auth
 --device-draft
+--disable-auto
 --disable-slash-commands
 --disabled
 --disallow-tools
 --disallowed
 --disallowed-tools
+--discard
 --discard-unpushed
 --display-name
 --docker-repo
@@ -272,6 +276,7 @@
 --duration-seconds
 --dynatemp-exp
 --dynatemp-range
+--edition
 --effort
 --email
 --embd-gemma-default
@@ -546,6 +551,7 @@
 --mmproj-url
 --mocks
 --model
+--model-base-url
 --model-draft
 --model-haiku
 --model-opus
@@ -981,6 +987,7 @@
 --subnet-mode
 --subnets
 --subnetwork
+--sudo
 --summary
 --swa-checkpoints
 --swa-full
@@ -1003,6 +1010,7 @@
 --temp
 --temperature
 --tenant
+--tend
 --tensor-parallel-size
 --tensor-split
 --text
@@ -1244,6 +1252,7 @@
 /claude
 /claude-
 /claude-api
+/claude-approvals
 /claude-clean
 /claude-config-audit
 /claude-fable-and-mythos-5-1
@@ -1252,6 +1261,7 @@
 /claude-in-chrome
 /claude-runner
 /claude-security
+/claude-security-view
 /clawhub
 /clear
 /cli
@@ -1269,10 +1279,12 @@
 /color
 /com
 /command
+/command-name
 /commandcode
 /commands
 /commit
 /commit-commands
+/commit-push
 /commit-push-pr
 /compact
 /company-standards
@@ -1315,6 +1327,7 @@
 /debug
 /deep-research
 /deepseek
+/def
 /definitions
 /deno
 /deploy
@@ -1370,7 +1383,6 @@
 /exa
 /example
 /example-foundry
-/example-skill
 /excalidraw
 /exit
 /export
@@ -1448,6 +1460,7 @@
 /honcho-integration
 /honcho-setup
 /hook
+/hook-test
 /hooks
 /host
 /html
@@ -1575,6 +1588,7 @@
 /mods
 /monorepo
 /month
+/motion
 /my-custom-memory-dir
 /my-data
 /my-first-plugin
@@ -1680,6 +1694,7 @@
 /posts
 /powerup
 /pr-comments
+/precommit
 /prerequisite
 /prettier
 /prevnext
@@ -1829,7 +1844,6 @@
 /skill-name
 /skillname
 /skills
-/slack
 /slides
 /slots
 /small
@@ -1851,6 +1865,7 @@
 /stealth
 /steer
 /steps
+/steward
 /stickers
 /stop
 /storage
@@ -1952,10 +1967,12 @@
 /video
 /vim
 /voice
+/volumes
 /wake
 /web-setup
 /webgl-research
 /webhooks
+/whiteboard
 /wiki
 /word
 /work
@@ -2133,9 +2150,11 @@ CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL
 CLAUDE_CODE_DISABLE_PERMISSION_PROMPT_NOTIFY_HOOKS
 CLAUDE_CODE_DISABLE_POLICY_SKILLS
 CLAUDE_CODE_DISABLE_POWERSHELL_CMD_RM_DENY
+CLAUDE_CODE_DISABLE_PROXY_SCHEME_REPAIR
 CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK
 CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION
 CLAUDE_CODE_DISABLE_SHELL_HEAD_START
+CLAUDE_CODE_DISABLE_SHIP
 CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS
 CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT
 CLAUDE_CODE_DISABLE_TERMINAL_TITLE
@@ -2299,6 +2318,7 @@ CLAUDE_CODE_STARTUP_FAILURE_RESULTS
 CLAUDE_CODE_STOP_HOOK_BLOCK_CAP
 CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT
 CLAUDE_CODE_SUBAGENT_EFFORT
+CLAUDE_CODE_SUBAGENT_HISTORY
 CLAUDE_CODE_SUBAGENT_MODEL
 CLAUDE_CODE_SUBAGENT_MODEL_FORCE
 CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL
@@ -2380,6 +2400,8 @@ CLAUDE_RUNNER_DISABLE_RENEWAL_WARNING
 CLAUDE_RUNNER_EXIT_REASON
 CLAUDE_RUNNER_FETCH_DEPTH
 CLAUDE_RUNNER_FETCH_SERVER_PROGRESS_CAP_MS
+CLAUDE_RUNNER_META_
+CLAUDE_RUNNER_META_SIZE
 CLAUDE_RUNNER_ORDER_ID
 CLAUDE_RUNNER_ORDER_SERVER_TIME
 CLAUDE_RUNNER_POOL_ID
@@ -2395,6 +2417,7 @@ CLAUDE_RUNNER_SPAWN_REASON
 CLAUDE_RUNNER_USE_GIT_PROXY
 CLAUDE_RUNNER_WORKSPACE_PATHS
 CLAUDE_RUNNER_WORK_ORDER_FILE
+CLAUDE_SDK_AGENT_IN_PROCESS_SERVER
 CLAUDE_SDK_CAN_USE_TOOL_SHADOWED
 CLAUDE_SDK_MCP_TOOL_SCHEMA_UNCONVERTIBLE
 CLAUDE_SESSION_ID

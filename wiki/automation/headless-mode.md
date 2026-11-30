@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[agent-sdk]]", "[[cli-reference]]", "[[permissions-and-modes]]", "[[ci-cd-and-code-review]]", "[[agent-sdk-control]]", "[[hooks]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-p, print-mode, non-interactive-mode, bare-mode, json-output]
 ---
 
@@ -29,17 +29,18 @@ claude -p "Find and fix the bug in auth.py" --allowedTools "Read,Edit,Bash"
 - **Exit status:** 0 on success and non-zero on failure. Invalid flags go to stderr before the run starts. A failure inside the run, such as missing auth, is printed as the result on stdout.
 - **Stdin** is read, so piping works: `cat build-error.txt | claude -p 'concisely explain the root cause of this build error' > output.txt`. Piped input is capped at **10MB**. For larger inputs, write a file and reference it.
 - **Incompatible flags:** `--bg` is rejected, and so is `--cloud` with a task description.
-- **Skills and custom commands** work: put `/skill-name` in the prompt. Terminal-only built-ins such as `/login` don't. `/model`, `/effort`, `/fast`, `/color` and `/rename` take their value as an argument, `/output-style` switches or lists output styles, `/mcp` prints a server-status summary, and `/config key=value` changes a setting (for example `/config verbose=true`).
+- **Skills and custom commands** work: put `/skill-name` in the prompt. Skills from MCP servers aren't supported. Terminal-only built-ins such as `/login` don't. `/model`, `/effort`, `/fast`, `/color` and `/rename` take their value as an argument, `/output-style` switches or lists output styles, `/mcp` prints a server-status summary, and `/config key=value` changes a setting (for example `/config verbose=true`).
 - **Session persistence:** add `--no-session-persistence` to keep a run from being saved or resumed.
 
 ## Bare mode
 
-`--bare` skips auto-discovery of hooks, skills, custom commands, subagents, installed plugins, MCP servers, auto memory and CLAUDE.md. It is the recommended mode for scripted and SDK calls because the result doesn't depend on what is in a teammate's `~/.claude` or the repository. The docs say it will become the default for `-p` in a future release.
+`--bare` skips auto-discovery of your hooks, skills, custom commands, subagents, installed plugins, MCP servers, auto memory and CLAUDE.md. It is the recommended mode for scripted and SDK calls that don't need hooks, because the result doesn't depend on what is in a teammate's `~/.claude` or the repository. The docs say it will become the default for `-p` in a future release.
 
 ```bash
 claude --bare -p "Summarize README.md" --allowedTools "Read"
 ```
 
+- Bare mode still reads settings files and their permission rules, but a hook in `~/.claude/settings.json` or an MCP server in the project's `.mcp.json` doesn't run.
 - Bare mode never reads OAuth or the keychain. Set `ANTHROPIC_API_KEY`, or supply `apiKeyHelper` in `--settings`. Bedrock, Google Cloud's Agent Platform and Foundry read their own credentials.
 - Claude gets the Bash, file read and file edit tools. Load anything else explicitly:
 
@@ -53,10 +54,10 @@ claude --bare -p "Summarize README.md" --allowedTools "Read"
 
 `--add-dir` directories still load their `.claude/skills/` in bare mode, but not their commands or agents.
 
-Hooks passed with `--settings`, or in the `hooks/hooks.json` or `hooks` manifest key of a plugin loaded with a flag, still don't run in bare mode. Bare mode also limits the running session:
+Hooks passed with `--settings`, or in the `hooks/hooks.json` or `hooks` manifest key of a plugin loaded with a flag, still don't run in bare mode, and neither do Agent SDK hook callbacks. Bare mode also limits the running session:
 
 - **MCP servers:** only servers supplied on the command line (for example `--mcp-config`) connect. An interactive bare session skips the automatic IDE connection unless you pass `--ide`.
-- **System reminders:** Claude gets prompts and tool results without system reminders. It isn't told when a file it read changes on disk, and it doesn't get the skill list, including skills from an `--add-dir` folder.
+- **System reminders:** Claude gets prompts and tool results without system reminders. It isn't told when a file it edited earlier changes on disk, and it doesn't get the skill list, including skills from an `--add-dir` folder.
 - **Background tasks:** background commands and background subagents are unavailable, as with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`. A command that hits its timeout stops instead of moving to the background.
 
 > **Security note.** Without `--bare`, a `-p` run in a folder you never trusted still runs the hooks in that project's `.claude/settings.json` and connects the servers in its `.mcp.json`. There is no trust dialog and no per-server approval. Use `--bare` on untrusted checkouts. See [[hooks]] and [[permissions-and-modes]].
@@ -67,7 +68,7 @@ Hooks passed with `--settings`, or in the `hooks/hooks.json` or `hooks` manifest
 |---|---|
 | `text` (default) | Plain text |
 | `json` | A single object with `result`, `session_id`, usage metadata, `total_cost_usd` and a per-model cost breakdown (client-side estimates; with `--continue`/`--resume` they include earlier runs' spend) |
-| `stream-json` | Newline-delimited JSON events. The last line is a `result` message |
+| `stream-json` | Newline-delimited JSON events. Find each `result` message by `type`: a message such as a task notification can follow a result and start another turn |
 
 ```bash
 claude -p "Summarize this project" --output-format json | jq -r '.result'
@@ -120,7 +121,7 @@ claude -p "Apply the lint fixes" --permission-mode acceptEdits
 claude -p "Update the dependency pins and run the tests" --permission-mode auto --permission-prompts none
 ```
 
-- `--allowedTools` uses permission rule syntax. `Bash(git diff *)` is a prefix match. The space before `*` matters, because `Bash(git diff*)` would also match `git diff-index`.
+- `--allowedTools` uses permission rule syntax. `Bash(git diff *)` matches `git diff` with or without arguments. The space before `*` matters, because `Bash(git diff*)` would also match `git diff-index`.
 - Listing `Read` and `Edit` skips prompts for file access (except reads from network paths); listing `Bash` does the same for shell commands except in a run that starts in auto mode. In Manual mode, an unlisted call that needs approval is denied unless a `PermissionRequest` hook or `--permission-prompt-tool` approves it.
 - `--permission-mode` options:
   - `auto`: a classifier reviews most actions.

@@ -16,9 +16,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[desktop-app]]", "[[ci-cd-and-code-review]]", "[[slack-and-claude-tag]]", "[[routines-and-scheduling]]", "[[hooks]]", "[[channels]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 valid_until: 2027-03-15
 aliases: [cloud-sessions, cloud-session, claude-code-on-the-web, claude-teleport, remote-control, claude-code-mobile, cloud-environments]
 ---
@@ -74,9 +74,9 @@ claude -p "your message" --cloud <session-id>   # queue a follow-up, then exit
 
 ### From cloud to terminal: teleport
 
-`claude --teleport` (a picker), `claude --teleport <session-id>`, `/teleport` (alias `/tp`) inside a session, or `t` in `/tasks` pulls a cloud session into your terminal. It needs a clean git state (prompting a stash), the same repository rather than a fork, the branch pushed (fetched and checked out), and the same account — API-key or Console auth fails with `Unable to get organization UUID` or a "need a claude.ai sign-in" message, so run `claude auth login` (or `/login` in a session).
+`claude --teleport` (a picker), `claude --teleport <session-id>`, `/teleport` (alias `/tp`) inside a session, or `t` in `/tasks` pulls a cloud session into your terminal. It needs a clean git state (commit, or stash when prompted), the same repository rather than a fork, the branch pushed, and the same account — API-key or Console auth fails with `Unable to get organization UUID` or a "need a claude.ai sign-in" message, so run `claude auth login` (or `/login` in a session).
 
-A compacted cloud session arrives as its summary, not the earlier messages. Teleport's branch fetch never prompts: load your key into `ssh-agent` and run `git fetch` once by hand if git or ssh would ask for a passphrase or host confirmation. The terminal gets its own copy; local work doesn't sync back, and `--resume` lists only local history. Desktop's **Continue in** menu sends a local session the other way ([[desktop-app]]).
+A compacted cloud session arrives as its summary, not the earlier messages. If `claude --teleport` prints `was not checked out`, stop commands Claude is still running in your checkout and run the git commands it prints. Teleport's branch fetch never prompts: load your key into `ssh-agent` and run `git fetch` once by hand if git or ssh would ask for a passphrase or host confirmation. The terminal gets its own copy; local work doesn't sync back, and `--resume` lists only local history. Desktop's **Continue in cloud** session-menu item sends a local session the other way ([[desktop-app]]).
 
 ### Inside a cloud session
 
@@ -85,8 +85,8 @@ A compacted cloud session arrives as its summary, not the earlier messages. Tele
 - **Subagents and teams**: subagents in `.claude/agents/` work; agent teams need `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in the environment.
 - **Compaction**: the session sets `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` itself, overriding the environment's value, so compaction triggers partway through the window; `CLAUDE_CODE_AUTO_COMPACT_WINDOW` changes the window size.
 - **Session links**: commits get a `Claude-Session: <url>` trailer and PR bodies the session URL unless `attribution.sessionUrl` is `false`; the ID is in `CLAUDE_CODE_REMOTE_SESSION_ID`.
-- **Sharing**: Private or Team on Team and Enterprise, Private or Public on Pro, Max and Ultra — check for secrets first. Archiving removes a session from the sidebar (find it under claude.ai/code/sessions, **Archived** tab, to unarchive); deleting is permanent. Auto-fix is a per-PR toggle in the PR's **⋮** menu on the **Changes** card.
-- **Expiry**: idle sessions stop and their VM is reclaimed; waiting for you to approve or sign in to an MCP connector counts as idle. Reopening restores the conversation on a fresh VM, losing running subagents, shell commands and session-scoped scheduled tasks or `/loop`s (Claude is told which stopped). Commands time out after 2 minutes by default (up to 10, then they move to the background for up to 30 more); SessionStart hooks cancel after 600 seconds; raise command limits with `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` in the environment variables.
+- **Archiving**: it removes a session from the sidebar (find it under claude.ai/code/sessions, **Archived** tab, to unarchive); deleting is permanent. Auto-fix is a per-PR toggle in the PR's **⋮** menu on the **Changes** card; it is unavailable where PR Steward works on your pull requests.
+- **Expiry**: idle sessions stop and their VM is reclaimed; waiting for you to approve or sign in to an MCP connector counts as idle. Reopening restores the conversation, and tracking of MCP tasks still running on a connector, on a fresh VM, losing other running work: subagents, shell commands and session-scoped scheduled tasks or `/loop`s (Claude is told which stopped). Commands time out after 2 minutes by default (up to 10, then they move to the background for up to 30 more); SessionStart hooks cancel after 600 seconds; raise command limits with `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` in the environment variables.
 
 ## Cloud environments
 
@@ -112,7 +112,7 @@ To keep personal preferences out of a shared repo, have a setup script on one of
 
 The fresh clone carries the repo's `CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, `.claude/agents/` and `.claude/commands/`, and your organization's server-managed settings. Hooks and permission rules in `.claude/settings.json` and `.mcp.json` servers apply only in a session with one repository; a multi-repository session starts above the clones and reads neither. Skills enabled on your claude.ai account load too.
 
-Not carried over: plugins a repo enables in `.claude/settings.json` (including from its `extraKnownMarketplaces`), `~/.claude/CLAUDE.md`, user-level skills and agents, plugins enabled only in user settings, MCP servers added at local or user scope (use `claude mcp add --scope project`), device MDM policy, and interactive logins such as AWS SSO.
+Not carried over: marketplaces a repo lists under `extraKnownMarketplaces` (in an Anthropic-hosted environment), `~/.claude/CLAUDE.md`, user-level skills and agents, plugins enabled only in user settings, MCP servers added at local or user scope (use `claude mcp add --scope project`), device MDM policy, and interactive logins such as AWS SSO.
 
 A session with several repositories starts above the clones: from each repository's `.claude/settings.json` it takes only the plugins and marketplaces declared there, not hooks, permission rules or `env`, and reads no `.mcp.json`. A repo SessionStart hook doesn't run either; use a setup script instead.
 
@@ -141,7 +141,7 @@ Server mode, for many sessions: `claude remote-control` (alias `claude rc`; pres
 - **Push notifications**: in `/config`, enable **Push when Claude decides**, **Push when actions required**, or both. `CLAUDE_CLIENT_PRESENCE_FILE` names a marker file; pushes are skipped while it exists.
 - **Limits**: one remote session per interactive process (server mode for more); keep the local process running (`tmux` on remote hosts); terminal-only commands like `/plugin` don't work remotely.
 - **Diff pane**: on a branch ahead of the default branch it shows changes since the split, uncommitted edits included; otherwise only uncommitted changes.
-- **Admin controls**: `disableRemoteControl` turns it off, ZDR organizations can't enable it, and **Trusted Devices** (beta, off by default; it also covers Computer access in Cowork) needs an enrolled device and a sign-in under 18 hours old, refreshed with a biometric or passkey check. On Team and Enterprise an Owner turns it on under Organization settings > Capabilities > Remote sessions; on Pro, Max and Ultra you turn on **Require trusted devices** yourself. HIPAA-configured organizations also can't enable Remote Control.
+- **Admin controls**: `disableRemoteControl` turns it off, ZDR organizations can't enable it, and **Trusted Devices** (off by default; it also covers Computer access in Cowork) needs an enrolled device and a sign-in under 18 hours old, refreshed with a biometric or passkey check. On Team and Enterprise an Owner turns it on under Organization settings > Capabilities > Remote sessions; on Pro, Max and Ultra you turn on **Require trusted devices** yourself. HIPAA-configured organizations also can't enable Remote Control.
 
 **Common errors**:
 
@@ -155,8 +155,8 @@ Server mode, for many sessions: `claude remote-control` (alias `claude rc`; pres
 The Claude app for iOS and Android is a client. Its **Code** tab reaches cloud sessions, projects and Remote Control sessions, and messages Dispatch tasks to the Desktop app ([[desktop-app]]).
 
 - Run `/mobile` to show a QR code that opens the app store.
-- Sign in with the same claude.ai account and organization as Claude Code.
-- Bypass permissions can't be selected from the app; Dispatch needs a Pro, Max or Ultra plan.
+- Sign in with the same claude.ai account as Claude Code, and the same organization if you belong to one.
+- Bypass permissions can't be selected from the app; Dispatch needs a Pro, Max or Ultra plan and isn't available to new users.
 
 ## Troubleshooting
 

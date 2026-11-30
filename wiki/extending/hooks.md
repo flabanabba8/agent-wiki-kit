@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[settings]]", "[[permissions-and-modes]]", "[[subagents]]", "[[skills]]", "[[plugins]]", "[[mcp]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-code-hooks, pretooluse-hook, hook-events, settings-json-hooks, block-destructive-shell-command, stop-a-command-before-it-runs]
 ---
 
@@ -39,11 +39,11 @@ A hook config has three levels: an event, a matcher group, and one or more handl
 | `.claude/settings.local.json` | One project, not committed |
 | Managed policy settings | Organization |
 | Plugin `hooks/hooks.json` | While the plugin is enabled |
-| Skill frontmatter | Rest of session after invocation |
+| Skill frontmatter | From invocation until you exit or run `/clear` or `/resume` (`once` removes one sooner) |
 | Subagent frontmatter | While that subagent runs |
 
 - Hooks merge across sources and matching handlers run in parallel.
-- Settings, managed and plugin hooks also fire inside subagents (input carries `agent_id`, `agent_type`).
+- Tool-event hooks from settings, managed policy and plugins also fire inside subagents (input carries `agent_id`, `agent_type`).
 - `/hooks` lists configured hooks read-only and says where each is defined.
 - `"disableAllHooks": true` turns hooks off, but only managed settings can disable managed hooks; managed `allowManagedHooksOnly` blocks user, project, local and plugin hooks. Precedence: [[settings]].
 
@@ -57,6 +57,7 @@ A hook config has three levels: an event, a matcher group, and one or more handl
 | `Setup` | `--init-only`, or `-p` with `--init` or `--maintenance` | `init`, `maintenance` | No |
 | `UserPromptSubmit` | Prompt submitted, before Claude sees it | none | Yes, erases the prompt |
 | `UserPromptExpansion` | A typed command expands into a prompt | command name | Yes |
+| `PreSkillShellCommand` | Before a skill's injected shell command runs (v2.1.332+) | `Bash`, `PowerShell` | Yes, the skill loads without that output |
 | `PreToolUse` | Before a tool call runs | tool name | Yes |
 | `PermissionRequest` | Tool call needs a permission decision | tool name | No; use `decision` |
 | `PermissionDenied` | Auto mode denies a tool call | tool name | No; JSON `retry` |
@@ -91,11 +92,11 @@ A hook config has three levels: an event, a matcher group, and one or more handl
 - Letters, digits, `_`, `-`, spaces, `,` and `|` only: an exact name or list (`Edit|Write`). Anything else is an unanchored JavaScript regex (write `^Edit$`).
 - MCP tools are `mcp__<server>__<tool>`. Match a whole server with `mcp__memory__.*`; the bare `mcp__memory` matches nothing. Plugin servers use `mcp__plugin_<plugin-name>_<server-name>__<tool>`.
 - A `Bash` matcher (including `Bash|PowerShell`, `^Bash$`, `Bash.*`) also runs `PreToolUse` and `PermissionRequest` hooks on shell commands from the Monitor tool (v2.1.314+), but their `allow` and `updatedInput` have no effect there; they can deny or ask. To allow or rewrite, use a matcher that includes Monitor (`Bash|Monitor`, `.*` or none). A `Bash` matcher doesn't run for a WebSocket watch, and `PostToolUse` with one doesn't run for Monitor. `if` rules name `Monitor(tail *)` and match like `Bash(tail *)`.
-- `if` holds one permission rule, such as `"Bash(git *)"`, and skips the handler otherwise. It works only on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest` and `PermissionDenied`; elsewhere the hook never runs. Matching is best-effort, so enforce hard rules with permissions ([[permissions-and-modes]]).
+- `if` holds one permission rule, such as `"Bash(git *)"`, and skips the handler otherwise. It works only on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied` and `PreSkillShellCommand`; elsewhere the hook never runs. Matching is best-effort, so enforce hard rules with permissions ([[permissions-and-modes]]).
 
 ## Handler types
 
-Common fields: `type`, `if`, `timeout` (seconds), `statusMessage`, and `once` (skill frontmatter only). On `command` and `http` hooks, `onFailure: "block"` blocks the action when the hook can't start, times out or exits with an unexpected code, instead of letting it through.
+Common fields: `type`, `if`, `timeout` (seconds), `statusMessage`, and `once` (skill frontmatter only). On `command`, `http` and `mcp_tool` hooks (`mcp_tool` needs v2.1.328+), `onFailure: "block"` blocks the action when the hook can't start, times out, errors or exits with an unexpected code, instead of letting it through.
 
 - **`command`**: `command`, optional `args`, `async`, `asyncRewake`, `shell` (`bash` or `powershell`). With `args` it runs exec-form — no shell, each element verbatim — so prefer it for path placeholders; without `args` it runs through `sh -c`.
 - **`http`**: `url`, `headers`, `allowedEnvVars`. The input is POSTed as JSON and a 2xx JSON body is read like stdout; status codes alone can't block. `allowedHttpHookUrls` and `httpHookAllowedEnvVars` restrict URLs and header variables.
@@ -103,7 +104,7 @@ Common fields: `type`, `if`, `timeout` (seconds), `statusMessage`, and `once` (s
 - **`prompt`**: `prompt` (with `$ARGUMENTS` for the input JSON), `model` (a fast model by default), `continueOnBlock`. The model returns `{"ok": true}` or `{"ok": false, "reason": "..."}`; on `Stop` it may add `"impossible": true` to end the turn.
 - **`agent`** (experimental): like `prompt`, but a subagent with Read, Grep and Glob gets up to 50 turns.
 
-All five types run on `PermissionDenied`, `PostToolBatch`, `PostToolUse`, `PostToolUseFailure`, `PreToolUse`, `Stop`, `SubagentStop`, `TaskCompleted`, `TaskCreated`, `TeammateIdle`, `UserPromptExpansion` and `UserPromptSubmit`. `PermissionRequest` takes every type but `agent`, which is skipped there. `SessionStart` and `Setup` take `command` and `mcp_tool` only; every other event takes `command`, `http` and `mcp_tool`.
+All five types run on `PermissionDenied`, `PostToolBatch`, `PostToolUse`, `PostToolUseFailure`, `PreToolUse`, `Stop`, `SubagentStop`, `TaskCompleted`, `TaskCreated`, `TeammateIdle`, `UserPromptExpansion` and `UserPromptSubmit`. `PermissionRequest` takes every type but `agent`, which is skipped there. `Setup` takes `command` only and `SessionStart` takes `command` and `mcp_tool`; every other event, `PreSkillShellCommand` included, takes `command`, `http` and `mcp_tool`. On `PreSkillShellCommand` a `prompt` or `agent` hook can't run and blocks each matching command.
 
 Default timeouts: 600 s for `command`, `http`, `mcp_tool`; 30 for `prompt`; 60 for `agent`; 30 on `UserPromptSubmit` and the model-switch events; 10 on `MessageDisplay`. `SessionEnd` hooks share a 1.5-second budget (up to 60 via per-hook timeouts, or `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`, which also sets each untimed hook's timeout). A timed-out `PreToolUse` hook doesn't block; a timed-out `PreModelSwitch` hook does. A `timeout` under 1 second counts as 1. Prompt and agent hooks run at most 24 at a time per session (subagents included), plus 12 that have waited longer than their event's timeout. Agent hooks resolve a `model` alias such as `haiku`; an unavailable model falls back to the caller's. In `claude -p` and SDK sessions a progress heartbeat goes out every 30 seconds while hooks run long.
 
@@ -116,12 +117,13 @@ Every event sends JSON (stdin for commands, POST body for HTTP) with `session_id
 - MCP tool events add `mcp_server` (`name`, `source`); base trust on `source`, not the name.
 - A Bash `PostToolUse` can carry `tool_response.bashEditDiff` (`changedFiles` and diffs; see `bashEditDiffEnabled` on [[settings]]), a best-effort beta unfit for policy.
 - A subagent using `SubagentHandback` (auto mode) delivers its report as that tool's `tool_input.message`, not in `last_assistant_message` or the Agent result's `content`.
+- For the built-in `web-fetch` subagent, `SubagentStart` and `SubagentStop` run from managed settings only; elsewhere match `WebFetch` in `PreToolUse` or `PostToolUse`.
 - `SubagentStop` also fires for internal agents such as `/btw`, often with an empty `agent_type` that only catch-all matchers match.
 
 ## Exit codes
 
 - **0**: success. Stdout that starts with `{` and ends with `}` is parsed as JSON. Plain stdout becomes context only on `UserPromptSubmit`, `UserPromptExpansion`, `SessionStart` and `PostModelSwitch`; elsewhere it goes to the debug log.
-- **2**: blocking error on events that can block. The message is the JSON reason if given, else stderr. JSON `"allow"` can't override it.
+- **2**: blocking error on events that can block. The message is the JSON reason if given, else stderr. JSON `"allow"` can't override it, but `continue: false` on `Stop` and `SubagentStop` takes precedence and ends the turn. On `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle` and a plugin's `UserPromptSubmit`, exit 2 with blank stdout and stderr containing `No such file` or `can't open` counts as a missing script and doesn't block.
 - **Anything else**: non-blocking. The action proceeds with a `hook error` notice, unless valid JSON on stdout decides the outcome. **Exit 1 does not block**, so policy hooks must exit 2.
 
 A mistyped script path fails non-blocking, silently disabling the gate.
@@ -137,7 +139,8 @@ Exit 0 and print one JSON object. Universal fields: `continue` (`false` stops Cl
 | `PreModelSwitch` | `permissionDecision`: `allow`, `deny`, `ask` |
 | `PermissionRequest` | `hookSpecificOutput.decision`: `behavior`, `updatedInput`, `updatedPermissions`, `message`, `interrupt` |
 | `PermissionDenied` | `hookSpecificOutput.retry: true` |
-| `TeammateIdle`, `TaskCompleted`, `TaskCreated` | Exit 2, `continue: false`, or (TaskCreated) `decision: "block"` |
+| `TeammateIdle`, `TaskCompleted`, `TaskCreated` | Exit 2 or `decision: "block"` keeps the teammate working or the task open (TaskCreated cancels the task); `continue: false` on the first two sends the teammate idle |
+| `PreSkillShellCommand` | Exit 2, `permissionDecision: "deny"` or `decision: "block"`; it can only block, and `ask`, `defer` or `updatedInput` also block |
 | `WorktreeCreate` | Path as the last stdout line, or HTTP `worktreePath` |
 | `Elicitation`, `ElicitationResult` | `action` and `content` |
 | `MessageDisplay` | `displayContent`, display only |

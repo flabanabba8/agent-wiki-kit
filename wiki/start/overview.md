@@ -10,9 +10,9 @@ sources:
   - raw/docs/official/claude-projects.md
 related: ["[[install-and-setup]]", "[[how-claude-code-works]]", "[[prompting-and-workflows]]", "[[claude-md-and-memory]]", "[[cli-reference]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [what-is-claude-code, claude-code-intro, claude-code-surfaces, getting-started-with-claude-code]
 ---
 
@@ -37,9 +37,9 @@ Install steps, login, and updates are covered in [[install-and-setup]].
 | Terminal CLI | Terminal workflows, scripting, remote servers | The most complete surface. Scripting (`claude -p`) and the Agent SDK are CLI-only | [[cli-reference]], [[headless-mode]] |
 | VS Code (and Cursor) | Working inside the editor | Inline diffs, @-mentions, plan review, conversation history | [[ide-integrations]] |
 | JetBrains IDEs | IntelliJ, PyCharm, WebStorm, and others | Diff viewer and selection sharing. Needs the CLI installed separately | [[ide-integrations]] |
-| Desktop app | Visual review, parallel sessions | Diff viewer, app preview, scheduled tasks. Computer use and Dispatch on Pro, Max and Ultra | [[desktop-app]] |
+| Desktop app | Visual review, parallel sessions | Diff viewer, app preview, scheduled tasks. Computer use on Pro, Max and Ultra | [[desktop-app]] |
 | Web (claude.ai/code) | Long tasks that need little steering, repos you don't have locally | Cloud sessions that keep going after you disconnect. A project lets Claude coordinate many cloud sessions for one body of work | [[claude-code-on-the-web]], [[claude-projects]] |
-| Mobile (Claude app for iOS and Android) | Starting and monitoring tasks away from your desk | Thin client for cloud sessions, Remote Control, and Dispatch | [[claude-code-on-the-web]] |
+| Mobile (Claude app for iOS and Android) | Starting and monitoring tasks away from your desk | Thin client for cloud sessions and Remote Control | [[claude-code-on-the-web]] |
 
 For a longer body of work, a **project** is one conversation in which Claude coordinates parallel cloud sessions that share repositories, instructions and memory, and reports back ([[claude-projects]]).
 
@@ -52,7 +52,7 @@ You can mix surfaces on the same project. Configuration, project memory, and MCP
 | Claude in Chrome | Controls your browser with your logged-in sessions to test web apps and fill forms | [[chrome-and-computer-use]] |
 | GitHub Actions / GitLab CI/CD | Runs Claude in CI for PR review, issue triage, and maintenance | [[ci-cd-and-code-review]] |
 | Code Review | Reviews every PR automatically | [[ci-cd-and-code-review]] |
-| Slack / Claude Tag | `@Claude` in channels turns bug reports into PRs (Pro, Max and Ultra plans) | [[slack-and-claude-tag]] |
+| Claude Tag | `@Claude` in Slack channels turns bug reports into PRs (Team and Enterprise plans) | [[slack-and-claude-tag]] |
 | MCP servers | Connect Jira, Google Drive, Notion, databases, or internal APIs | [[mcp]] |
 
 ## Work when you're away from the terminal

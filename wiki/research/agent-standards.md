@@ -16,7 +16,7 @@ related: ["[[skills]]", "[[mcp]]", "[[plugins]]", "[[skill-evolution]]", "[[trus
 created: 2026-09-15
 updated: 2026-11-25
 confidence: high
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [agent-skills-open-standard, agentskills-io, agentic-ai-foundation, aaif, skill-md-spec]
 ---
 

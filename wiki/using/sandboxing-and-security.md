@@ -15,9 +15,9 @@ sources:
   - raw/docs/agentic-2026-11/plugin4shell-air.md
 related: ["[[permissions-and-modes]]", "[[data-and-privacy]]", "[[enterprise-admin]]", "[[trustworthy-agents]]", "[[settings]]", "[[plugin-marketplaces]]", "[[opencode]]"]
 created: 2026-09-15
-updated: 2026-11-25
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [bash-sandbox, sandbox-settings, prompt-injection, network-isolation, dev-container-isolation]
 ---
 
@@ -48,7 +48,7 @@ The panel saves to `.claude/settings.local.json`. To enable the sandbox everywhe
 claude --settings '{"sandbox": {"enabled": true, "allowUnsandboxedCommands": false}}'
 ```
 
-If the sandbox can't start, Claude Code warns and runs commands unsandboxed. Set `sandbox.failIfUnavailable: true` to make that a hard failure.
+If the sandbox can't start, Claude Code warns and runs commands unsandboxed. Set `sandbox.failIfUnavailable: true` to make that a hard failure; in an Anthropic-hosted environment the session can start anyway.
 
 ### Sandbox modes
 
@@ -158,16 +158,16 @@ Boolean keys use the managed value. Array keys merge, so developers can append e
 |:--|:--|:--|:--|
 | Sandboxed Bash tool | Bash, PowerShell, and Monitor commands and children | No | Fewer prompts on your own machine |
 | Sandbox runtime (`npm install -g @anthropic-ai/sandbox-runtime`, then `srt claude`) | Whole Claude Code process, including file tools, MCP servers, and hooks | No | Isolating MCP and hooks without Docker (beta) |
-| Dev container | Full dev environment | Yes | Team standard; default-deny firewall supports unattended runs |
+| Dev container | Full dev environment | Yes | Team standard; the example container has a default-deny firewall |
 | Custom container | Full dev environment | Yes | Existing container or CI infrastructure |
 | Virtual machine | Full OS | No | Untrusted repositories, kernel-level separation |
-| Cloud session | Anthropic-managed VM | No | Full isolation without provisioning; needs a Claude subscription, plus a connected GitHub account for a GitHub repository (not needed with `--cloud` when your local repository is uploaded) ([[claude-code-on-the-web]]) |
+| Cloud session | By default, shell commands and file edits in an Anthropic-hosted VM | No | Commands in a VM without provisioning; needs a Claude subscription, plus a connected GitHub account for a GitHub repository (not needed with `--cloud` when your local repository is uploaded) ([[claude-code-on-the-web]]) |
 
 A cloud session needs a Claude subscription, plus a connected GitHub account to work in a GitHub repository; launching with `--cloud` can upload your local repository instead. Always run `--dangerously-skip-permissions` inside a container, VM, or the sandbox runtime, as a non-root user. For auto mode, isolation adds defense in depth but isn't required. The Bash sandbox alone constrains only shell commands, so it is not enough for fully unattended runs. The sandbox runtime reads `~/.srt-settings.json` and, with no valid settings, starts with network blocked, so a clean start doesn't prove your settings loaded.
 
 ## Security model and prompt injection
 
-- **Permission-based:** Manual mode starts read-only, asks before edits and non-read-only commands, and writes only inside the launch directory. Sandboxing restricts shell commands' filesystem and network access; permission rules cover every tool ([[permissions-and-modes]]).
+- **Permission-based:** Manual mode runs only actions that need no approval (such as file reads inside the working directories), asks before edits and non-read-only commands, and writes only inside the launch directory. Sandboxing restricts shell commands' filesystem and network access; permission rules cover every tool ([[permissions-and-modes]]).
 - **Injection defenses:**
   - Web fetches run in a separate context window.
   - `curl` and `wget` aren't auto-approved.
@@ -177,7 +177,7 @@ A cloud session needs a Claude subscription, plus a connected GitHub account to 
 - **Credentials** are stored in the macOS Keychain when available, and protected by file permissions on Linux and Windows.
 - **MCP:** Anthropic doesn't security-audit MCP servers; use your own or trusted providers.
 - **Windows:** avoid enabling WebDAV or allowing paths such as `\\*`, which can trigger network requests that bypass permissions.
-- **Cloud sessions** in Anthropic-hosted environments run in isolated VMs with limited network access, a scoped-credential GitHub proxy, pushes restricted to the working branch, and audit logging.
+- **Cloud sessions** in Anthropic-hosted environments run shell commands and file edits by default in isolated VMs with limited network access, a scoped-credential GitHub proxy, pushes restricted to the working branch, and audit logging.
 
 Practices for untrusted content:
 

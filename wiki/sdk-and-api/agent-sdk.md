@@ -19,9 +19,9 @@ sources:
   - raw/docs/official/agent-sdk__typescript.md
 related: ["[[agent-sdk-control]]", "[[agent-sdk-deployment]]", "[[managed-agents]]", "[[headless-mode]]", "[[how-claude-code-works]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [agent-sdk-configuration, agent-sdk-options, claude-agent-sdk, claude-code-sdk, agent-sdk-python, agent-sdk-typescript, claude-sdk-client]
 ---
 
@@ -106,7 +106,7 @@ Check `ResultMessage.subtype` before reading `result`, which is present only on 
 | `error_during_execution` | The loop was interrupted, including by a session crash |
 | `error_max_structured_output_retries` | No output matched the schema ([[agent-sdk-control]]) |
 
-After yielding an error result, a single-shot `query()` raises, so wrap the loop in `try`. To detect a refusal, check for `stop_reason == "refusal"`.
+After yielding an error result, a single-shot `query()` raises, so wrap the loop in `try`. In TypeScript, a streaming-input loop also throws when the last response ends in an error result. To detect a refusal, check for `stop_reason == "refusal"`.
 
 When Claude Code refuses to start for a known reason (for example `cwd_unavailable`, `bypass_root`, `org_pin_mismatch` or `cli_version_too_old`), the TypeScript SDK (v0.3.274+) can receive an `error_during_execution` result with zeroed totals and a `startup_failure_reason` field, so your app can offer the fix instead of retrying. Only some failures produce it by default; set `CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1` in `env` to get it for every reason.
 
@@ -120,7 +120,7 @@ In Python, options go in `ClaudeAgentOptions` with snake_case names. In TypeScri
 | `tools` | Restrict which built-in tools exist in the session |
 | `permission_mode`, `can_use_tool` | How much oversight there is, and the approval callback |
 | `system_prompt` | A custom string, `{"type": "preset", "preset": "claude_code", "append": "..."}`, `{"type": "custom", "prompt": "..."}` or `{"type": "file", "path": "..."}` |
-| `setting_sources`, `settings` | Which filesystem settings load (`"user"`, `"project"`, `"local"`), and an extra settings file path or inline JSON string (TypeScript also takes an object) that overrides all of them; only managed policy ranks higher |
+| `setting_sources`, `settings` | Which filesystem settings load (`"user"`, `"project"`, `"local"`), and an extra settings file path or inline JSON string (TypeScript also takes an object). Permission rules and most other lists you pass add to those in the settings files; for most single values, yours wins over them. Only managed policy ranks higher |
 | `model`, `fallback_model`, `effort`, `thinking` | Model and reasoning depth. `effort` runs from `low` to `max` ([[models-and-effort]]) |
 | `max_turns`, `max_budget_usd`, `task_budget` | Stop conditions ([[agent-sdk-deployment]]) |
 | `cwd`, `add_dirs`, `env` | Working directory, extra directories, subprocess environment |

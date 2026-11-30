@@ -34,9 +34,9 @@ sources:
   - raw/docs/official/memory.md
 related: ["[[harness]]", "[[openai-codex]]", "[[opencode]]", "[[hermes-agent]]", "[[agent-standards]]", "[[camoufox]]"]
 created: 2026-09-17
-updated: 2026-09-19
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [use-this-repo-from-codex, opencode-and-hermes-setup, agents-md-symlink, cross-agent-compatibility, share-skills-between-coding-agents]
 ---
 

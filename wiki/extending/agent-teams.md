@@ -11,9 +11,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[subagents]]", "[[hooks]]", "[[multi-agent-systems]]", "[[worktrees-and-background-work]]", "[[costs-and-usage]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [teammates, team-lead, claude-code-experimental-agent-teams, teammate-mode]
 ---
 
@@ -104,7 +104,7 @@ When Claude messages an in-process teammate that has stopped, Claude Code brings
 ## Tasks, messages and plans
 
 - **Task list.** The lead creates tasks and teammates work through them. Tasks are pending, in progress or completed, and can depend on other tasks. The lead can assign a task, or a teammate self-claims the next unassigned, unblocked one. File locking prevents double claims.
-- **Messaging.** Messages arrive automatically, so the lead doesn't poll. When a teammate stops, it notifies the lead with its final answer. Message one teammate by name; there is no broadcast, so everyone gets one message per recipient. Name teammates in your spawn prompt to reference them later.
+- **Messaging.** Messages arrive automatically. When a teammate stops, it notifies the lead with its final answer. Message one teammate by name; there is no broadcast, so everyone gets one message per recipient. Name teammates in your spawn prompt to reference them later.
 - **Plans.** A teammate spawned while the lead is in plan mode works read-only until its plan is ready, then sends an approval request that the lead grants automatically.
 - **Revival.** When Claude messages an in-process teammate that is no longer running, Claude Code brings it back in the same session with its saved conversation and the message as its next prompt. A definition from a project `.claude/agents/` or `--add-dir` directory is re-applied only if you trusted the folder holding that file; otherwise the teammate returns without its tools or instructions.
 - **Split-pane teammates** (tmux and iTerm2) start in the session's folder, check that requests come from their team lead (a teammate that outlives its lead has its asks refused, and plan approvals must be re-sent after `/clear` or `/resume`), and inherit the leader's tool deny and `--tools` rules. An unrecognized `teammateMode` value is listed as a skipped entry by `claude -p`, the startup warning and `claude doctor`.
@@ -114,13 +114,13 @@ Teammates load CLAUDE.md, MCP servers and skills like a normal session, plus the
 
 ## Permissions
 
-Teammates start in the lead's permission mode, except `dontAsk`, which they don't inherit. If the lead runs with `--dangerously-skip-permissions`, so do all teammates. You can change one teammate's mode after it spawns, not at spawn time. Teammate permission prompts appear in the lead session. A message from another agent never counts as your approval, and in auto mode the classifier reviews every inter-agent message before delivery. See [[permissions-and-modes]].
+Teammates start in the lead's permission mode, except `dontAsk`, which they don't inherit. If the lead runs with `--dangerously-skip-permissions`, so do all teammates. You can change one teammate's mode after it spawns, not at spawn time. Teammate permission prompts appear in the lead session. A message from another agent never counts as your approval, and in auto mode the classifier reviews `SendMessage` messages, including structured protocol messages such as a shutdown request, before delivery; a blocked message isn't delivered, and some messages skip the review (see [[permissions-and-modes]]). See [[permissions-and-modes]].
 
 ## Quality gates with hooks
 
-- `TeammateIdle`: exit 2 sends feedback and keeps the teammate working.
+- `TeammateIdle`: exit 2 or `decision: "block"` sends feedback and keeps the teammate working; `continue: false` lets it go idle.
 - `TaskCreated`: exit 2 rolls back the task and returns the message.
-- `TaskCompleted`: exit 2 keeps the task open, for example until tests pass.
+- `TaskCompleted`: exit 2 or `decision: "block"` keeps the task open, for example until tests pass; at the end of a teammate's turn, `continue: false` lets the teammate go idle with the task in progress.
 
 Payloads and decision fields are on [[hooks]].
 

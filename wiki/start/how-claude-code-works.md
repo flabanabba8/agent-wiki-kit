@@ -9,9 +9,9 @@ sources:
   - raw/docs/official/best-practices.md
 related: ["[[overview]]", "[[context-window]]", "[[tools-reference]]", "[[sessions-and-checkpoints]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [agentic-loop, claude-code-architecture, agentic-harness, how-claude-code-works-internally]
 ---
 
@@ -70,7 +70,7 @@ When you run `claude` in a directory, Claude Code can reach:
 - **Your project:** files in the directory and its subdirectories, plus files elsewhere with your permission.
 - **Your terminal:** any command you could run, including build tools, git, package managers, and scripts.
 - **Your git state:** current branch, uncommitted changes, and recent commits.
-- **CLAUDE.md and auto memory:** persistent instructions and learned notes. A repository's AGENTS.md can be read on its own or alongside CLAUDE.md. The first 200 lines or 25KB of `MEMORY.md` load at session start ([[claude-md-and-memory]]).
+- **CLAUDE.md and auto memory:** persistent instructions and learned notes. A repository's AGENTS.md can be read on its own or alongside CLAUDE.md. The first 200 lines or 25KB of `MEMORY.md` load at session start while auto memory is on ([[claude-md-and-memory]]).
 - **Extensions you configured:** MCP servers, skills, subagents, and Claude in Chrome.
 
 Because it sees the whole project, Claude makes coordinated edits across files, runs tests, and commits when asked. An inline assistant sees only the current file.
@@ -85,7 +85,7 @@ Because it sees the whole project, Claude makes coordinated edits across files, 
 
 ## Session lifecycle at a glance
 
-- **Saved locally.** Each message, tool use, and result is written to a plaintext JSONL file under `~/.claude/projects/`. Files are snapshotted before Claude edits them.
+- **Saved locally.** Each message, tool use, and result is written to a plaintext JSONL file under `~/.claude/projects/`. Claude Code also snapshots the files Claude edits.
 - **Independent.** Each new session starts with a fresh context window and no earlier conversation. Knowledge carries over only through CLAUDE.md and auto memory.
 - **Tied to a directory.** `/resume` lists sessions from the current worktree by default. Switching git branches changes the files Claude sees but keeps the conversation. For parallel sessions, use git worktrees ([[worktrees-and-background-work]]).
 - **Resume vs fork.** `claude --continue` and `claude --resume` reopen the same session ID and append to it. `--fork-session` and `/branch` copy the history into a new session ID and leave the original unchanged.
@@ -95,7 +95,7 @@ Naming, the picker, and rewind are covered in [[sessions-and-checkpoints]].
 
 ## Safety: checkpoints and permissions
 
-- **Checkpoints** make file edits reversible. Press `Esc` twice to rewind, or ask Claude to undo. They cover only file changes made through Claude's edit tools and are separate from git. Actions on remote systems (databases, APIs, deployments) can't be checkpointed.
+- **Checkpoints** snapshot the files Claude edits so you can restore those files. Press `Esc` twice to rewind, or ask Claude to undo. They cover only file changes made through Claude's edit tools and are separate from git. Actions on remote systems (databases, APIs, deployments) can't be checkpointed.
 - **Permission modes** decide what runs without asking. `Shift+Tab` cycles through them: **Auto** (a classifier blocks risky actions; the starting mode for interactive terminal and VS Code sessions from v2.1.283; earlier versions only on Pro, Max, Ultra and Team), **Manual** (asks before edits and shell commands), **Accept edits**, and **Plan** (explore and propose, no source edits). You can also allow specific commands in `.claude/settings.json`. See [[permissions-and-modes]] and [[sandboxing-and-security]].
 
 ## Working with it

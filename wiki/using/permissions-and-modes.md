@@ -14,9 +14,9 @@ sources:
   - raw/docs/official/env-vars.md
 related: ["[[sandboxing-and-security]]", "[[settings]]", "[[hooks]]", "[[headless-mode]]", "[[enterprise-admin]]", "[[trustworthy-agents]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [permission-modes, auto-mode, allow-ask-deny-rules, bypass-permissions, plan-mode]
 ---
 
@@ -28,14 +28,14 @@ A **permission mode** sets the session baseline and **permission rules** (allow,
 
 | Mode (config value) | Runs without asking | Use for |
 |:--|:--|:--|
-| `default` (labeled **Manual**; `manual` alias) | Reads only | Sensitive work, reviewing every action |
+| `default` (labeled **Manual**; `manual` alias) | File reads inside the working directories and other actions that need no approval, such as starting a subagent | Sensitive work, unfamiliar code |
 | `acceptEdits` | Reads, file edits, and `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed` inside the working directories | Iterating while you review diffs afterwards |
 | `plan` | Reads and exploration; edits blocked until you approve a plan | Exploring before changing code |
 | `auto` | Everything, with a classifier reviewing actions | Long tasks, less prompt fatigue |
 | `dontAsk` | Reads and pre-approved tools; anything that would prompt is denied | Locked-down CI and scripts |
 | `bypassPermissions` | Everything | Isolated containers and VMs only |
 
-Never auto-approved in any mode, `bypassPermissions` included: tools matched by an explicit ask rule, `AskUserQuestion` and MCP tools marked `requiresUserInteraction`, connector tools an organization set to `ask`, `rm`/`rmdir` targeting a critical path, and, while `permissions.blockReadsOutsideWorkingDirectories` is on, unsandboxed reads outside the working directories or commands the shell parser can't trace. Deny rules block in every mode. While `permissions.blockWritesOutsideWorkingDirectories` is on (v2.1.314 or later), Write, Edit and NotebookEdit refuse paths outside the working directories in every mode; it doesn't limit shell commands, so use sandboxing for those. Allow rules have no effect in `bypassPermissions`.
+Never auto-approved in any mode, `bypassPermissions` included: tools matched by an explicit ask rule, `AskUserQuestion` and MCP tools marked `requiresUserInteraction`, connector tools an organization set to `ask`, PowerShell commands flagged `could not fully check your permission rules` (approve the prompt if you trust the command; if denied, ask Claude to reword it), `rm`/`rmdir` targeting a critical path, and, while `permissions.blockReadsOutsideWorkingDirectories` is on, unsandboxed reads outside the working directories or commands the shell parser can't trace. Deny rules block in every mode. While `permissions.blockWritesOutsideWorkingDirectories` is on (v2.1.314 or later), Write, Edit and NotebookEdit refuse paths outside the working directories in every mode; it doesn't limit shell commands, so use sandboxing for those. Allow rules have no effect in `bypassPermissions`.
 
 ### Which mode a session starts in
 
@@ -43,7 +43,7 @@ A terminal session takes the first of these that applies:
 
 1. `--permission-mode <mode>` or `--dangerously-skip-permissions`
 2. `permissions.defaultMode` in a settings file. `"auto"` and `"bypassPermissions"` don't take effect from a project's `.claude/settings.json` or `.claude/settings.local.json`; put them in `~/.claude/settings.json`, `--settings`, or managed settings.
-3. The built-in default: `auto` in an interactive terminal or the VS Code extension on every plan and provider (v2.1.283 or later). Other cases start in `default` (Manual): `claude -p` and Agent SDK runs with no mode set (v2.1.302 or later), any session when `disableAutoMode` is `"disable"`, and a session in an organization with the HIPAA configuration (v2.1.285 or later; auto stays available to switch to). Pass `--permission-mode auto` to start a `-p` run in auto mode. In a `-p` or SDK run, calls needing approval are denied unless an allow rule, hook, `canUseTool` callback or permission prompt tool approves them.
+3. The built-in default: `auto` in an interactive terminal or the VS Code extension on every plan and provider (v2.1.283 or later). Other cases start in `default` (Manual): `claude -p` and Agent SDK runs with no mode set (v2.1.302 or later), any session when `disableAutoMode` is `"disable"`, and a session in an organization with the HIPAA configuration on v2.1.285 through v2.1.325 (from v2.1.326 those sessions start in auto; to keep starting in Manual, set `permissions.defaultMode`). Pass `--permission-mode auto` to start a `-p` run in auto mode. In a `-p` or SDK run, calls needing approval are denied unless an allow rule, hook, `canUseTool` callback or permission prompt tool approves them.
 
 If `auto` is selected but unavailable, the session starts in Manual.
 
@@ -70,22 +70,22 @@ A classifier reviews each action before it runs, blocking actions that escalate 
 **Decision order** (first match wins):
 
 1. Allow, ask, and deny rules resolve immediately, except: protected-path writes, critical-path removals, and commands carrying per-command sandbox domains go to the classifier; `requiresUserInteraction` MCP tools and content-scoped ask rules such as `Bash(git push *)` prompt.
-2. Reads and working-directory edits are auto-approved, except protected paths. The first Read, Grep, or Glob outside the working directories asks whether to keep allowing such reads.
+2. Reads and working-directory edits are auto-approved, except protected paths. The first Read, Grep, or Glob outside the working directories asks whether to keep allowing such reads; the prompt doesn't appear in `-p` runs, Agent SDK sessions, background sessions, the VS Code chat panel or the desktop app, where the read runs.
    The prompt for a read outside the working directories also offers **Yes, but ask again next time**, which allows that one read and keeps asking about later ones.
-3. Everything else goes to the classifier. Claude Code's own classifier requests carry user messages, tool calls, and CLAUDE.md but not tool results.
-4. On a block, Claude gets the matched rule name, such as `[Data Exfiltration]`, and tries another approach.
+3. Everything else goes to the classifier. Claude Code's own classifier requests carry user messages, tool calls, and CLAUDE.md but not tool results. Outside Code Mode it also reviews each `SendMessage` to another agent before delivery (v2.1.222 or later); an allow rule matching `SendMessage` or a `PreToolUse` `"allow"` can skip that review.
+4. On a block, Claude gets the name of the matched policy or rule, such as `[Destructive or Unwanted Actions]` or `[Data Exfiltration]`, and tries another approach.
 
-**Blocked by default** (abridged; `claude auto-mode defaults` prints every rule): `curl | bash`, sending sensitive data out, production deploys, mass cloud deletion, IAM or repo permission grants, force push, `git reset --hard`, `terraform destroy`. **Allowed by default:** working-directory file operations, installing declared dependencies, sending `.env` credentials to their matching API, read-only HTTP, and pushing to any branch of the working repo, the default branch included, except branches named as deploy targets such as `production` or `gh-pages`, which the classifier judges on their own terms. The classifier also blocks recursive forced deletes whose target is an unassigned shell variable until you name the exact path.
+**Blocked by default** (abridged; `claude auto-mode defaults` prints the rules built into Claude Code, though the server's built-in rules can differ while `/status` shows `Auto mode server` as `Enabled`): `curl | bash`, sending sensitive data out, production deploys, mass cloud deletion, IAM or repo permission grants, force push, `git reset --hard`, `terraform destroy`. **Allowed by default:** working-directory file operations, installing declared dependencies, sending `.env` credentials to their matching API, read-only HTTP, and pushing to any branch of the working repo, the default branch included, except branches named as deploy targets such as `production` or `gh-pages`, which the classifier judges on their own terms. The classifier also blocks recursive forced deletes whose target is an unassigned shell variable until you name the exact path.
 
-In auto mode, broad allow rules that grant arbitrary code execution are dropped until you leave it: `Bash(*)`, `PowerShell(*)`, wildcarded interpreters like `Bash(python*)`, package-manager run commands, and `Agent` and `Monitor` allow rules. `autoMode.classifyAllShell: true` suspends every shell allow rule, in plan mode too while the classifier reviews commands.
+In auto mode, broad allow rules that grant arbitrary code execution are dropped until you leave it: `Bash(*)`, `PowerShell(*)`, wildcarded interpreters like `Bash(python*)`, a wrapper followed only by a wildcard (`Bash(timeout *)`), shell rules starting with a wildcard (`Bash(* --version)`), some wildcarded paths (`Bash($HOME/bin/*)`), package-manager run commands, and `Agent` and `Monitor` allow rules. Narrow rules such as `Bash(npm test)` stay in effect. `autoMode.classifyAllShell: true` suspends every shell allow rule, in plan mode too while the classifier reviews commands.
 
 **Fallback.** After 3 consecutive blocks or 20 in a session (not configurable), auto mode pauses and prompting resumes. The **Recently blocked** tab in `/permissions` lists blocks; `r` approves an action so Claude may retry it (it is checked again and can be blocked again). Use a deny rule, not a chat instruction, for a hard boundary.
 
-**Subagents** are checked at spawn, on every action, and on return; a flagged or unreviewable report still arrives, prefixed with a warning. A subagent's `permissionMode` frontmatter is ignored.
+**Subagents** started with the Agent tool are checked at spawn, on every action, and on return (not agent-team teammates, on return); a flagged or unreviewable report still arrives, prefixed with a warning. A subagent's `permissionMode` frontmatter is ignored.
 
 **Approvals in chat** clear a block only if you name the action and what makes it dangerous ("force-push to `release`", not "you can force-push"), and cover that one action; use `autoMode.allow` for standing patterns.
 
-**Server-side review.** Where it applies, the server checks classifier-bound actions inside the session's own model requests, so there are no separate classifier calls to bill. It applies on direct Anthropic API connections (interactive terminal v2.1.271 or later on Pro, Max, Ultra and Team, v2.1.278 or later on Enterprise and API accounts; `-p` and VS Code v2.1.278; Agent SDK and desktop v2.1.281; any session that doesn't fetch feature flags from v2.1.282), on cloud providers and `ANTHROPIC_BASE_URL` gateways (v2.1.278), in signed-in Claude apps gateway sessions (v2.1.280) and in Anthropic-hosted cloud sessions. Read-only and sandboxed shell commands then also wait for review. If the server doesn't review the session, Claude Code falls back to its own classifier requests; an action the server gives no verdict for is denied, and ten in a row stop the turn. `CLAUDE_CODE_AUTO_MODE_SERVER=0` forces Claude Code's own classifier (on a direct API connection it needs v2.1.281 or later) and `1` turns server review on in a session without it; `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` also stops Claude Code asking while `CLAUDE_CODE_AUTO_MODE_SERVER` is unset. `/status` shows an **Auto mode server** row: `Enabled` while the server's checks decide actions, `Disabled` once the session has fallen back.
+**Server-side review.** Where it applies, the server checks classifier-bound actions inside the session's own model requests, so there are no separate classifier calls to bill. It applies on direct Anthropic API connections (interactive terminal v2.1.271 or later on Pro, Max, Ultra and Team, v2.1.278 or later on Enterprise and API accounts; `-p` and VS Code v2.1.278; Agent SDK and desktop v2.1.281; any session that doesn't fetch feature flags from v2.1.282), on cloud providers and `ANTHROPIC_BASE_URL` gateways (v2.1.278), in signed-in Claude apps gateway sessions (v2.1.280) and in Anthropic-hosted cloud sessions. File edits, read-only shell commands and sandboxed shell commands then also wait for review. If the server doesn't review the session, Claude Code falls back to its own classifier requests; an action the server gives no verdict for is denied, and ten in a row stop the turn. `CLAUDE_CODE_AUTO_MODE_SERVER=0` forces Claude Code's own classifier (on a direct API connection it needs v2.1.281 or later) and `1` turns server review on in a session without it; `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` also stops Claude Code asking while `CLAUDE_CODE_AUTO_MODE_SERVER` is unset. `/status` shows an **Auto mode server** row: `Enabled` while the server's checks decide actions, `Disabled` once the session has fallen back.
 
 **Classifier request charges.** On Pro, Max, Ultra and Team plans the notice below never appears. Elsewhere, when the server's checks aren't reaching the session (most often an LLM gateway or proxy that strips headers, drops unknown request fields or edits responses, or a platform or region the server checks haven't reached), Claude Code shows `We're changing auto mode to no longer charge for classifier requests in Claude Code. However, this session isn't eligible.` and holds the first action it would check until you answer:
 
@@ -95,11 +95,11 @@ In auto mode, broad allow rules that grant arbitrary code execution are dropped 
 
 To make a gateway eligible, it must forward both the `anthropic-beta` header and the `safeguards` body field unchanged (on the Bedrock InvokeModel format, the `anthropic_beta` body field instead), and return responses and streaming events without dropping fields or rewriting tool-use IDs, keeping `safeguard_results`. If the gateway can't, set `CLAUDE_CODE_AUTO_MODE_SERVER=0` (shell or `env` setting) so classifier requests are always Claude Code's own and the notice doesn't appear; the variable is temporary and may be removed. Gateway details: [[llm-gateways]].
 
-**Trusted infrastructure.** By default the classifier trusts only the working directory and the repo's configured remotes. Add your org's repos, buckets, and domains to `autoMode.environment` in user, managed or `--settings` settings (project settings are ignored); `/auto-mode-setup` drafts entries. The `/permissions` **Auto mode** tab (v2.1.246 or later, CLI only) edits the rules and environment entries without opening a settings file. `claude auto-mode config` shows the effective rules, `claude auto-mode critique` reviews custom ones, and `claude auto-mode reset` resets them.
+**Trusted infrastructure.** By default the classifier trusts only the working directory and the repo's configured remotes. Add your org's repos, buckets, and domains to `autoMode.environment` in user, managed or `--settings` settings (project settings are ignored); `/auto-mode-setup` drafts entries. The `/permissions` **Auto mode** tab (v2.1.246 or later, CLI only) edits the rules and environment entries without opening a settings file. In each of `autoMode.allow`, `soft_deny` and `hard_deny` that you set, include the literal string `"$defaults"` to keep the built-in rules. `claude auto-mode config` shows the rules in use, `claude auto-mode critique` reviews custom ones, and `claude auto-mode reset` resets them.
 
 ## dontAsk and bypassPermissions
 
-`dontAsk` denies every call that would prompt, including ask rules and `AskUserQuestion` (an installed mod can still approve some calls), which suits CI. To deny prompting calls while staying in another mode, set `permissions.denyInsteadOfPrompting` to `true` in user or managed settings:
+`dontAsk` denies every call that would prompt, including ask rules and `AskUserQuestion` (an installed mod can still approve some calls, and `dontAsk` doesn't stop a tool call a mod makes itself), which suits CI. To deny prompting calls while staying in another mode, set `permissions.denyInsteadOfPrompting` to `true` in user or managed settings:
 
 ```bash
 claude -p "run the test suite" --permission-mode dontAsk --allowedTools "Bash(npm test)" "Read"

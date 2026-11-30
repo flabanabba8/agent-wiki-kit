@@ -14,9 +14,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[sandboxing-and-security]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[sessions-and-checkpoints]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [hipaa, hipaa-setup, hipaa-configuration, baa, zero-data-retention, zdr, data-retention, disable-telemetry, claude-code-privacy]
 ---
 
@@ -57,7 +57,7 @@ Claude Code runs locally and sends prompts and model outputs over TLS 1.2+. Encr
 | Anthropic API | AES-256 disk encryption; ZDR for no server-side persistence |
 | Amazon Bedrock | AES-256 with AWS-managed keys; customer-managed keys via AWS KMS |
 | Google Cloud's Agent Platform | Google-managed keys; CMEK available |
-| Microsoft Foundry | Hosted on Azure: prompts and completions stay in Azure, and only usage metadata and safety-flagged content leave for Anthropic. Hosted on Anthropic: AES-256 on Anthropic infrastructure |
+| Microsoft Foundry | Depends on the deployment's hosting option. Hosted on Azure: see the Foundry hosting-options docs for where data is processed and stored. Hosted on Anthropic: AES-256 on Anthropic infrastructure |
 
 In Anthropic-hosted cloud sessions:
 

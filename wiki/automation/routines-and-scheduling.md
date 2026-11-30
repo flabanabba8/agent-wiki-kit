@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
 related: ["[[claude-code-on-the-web]]", "[[desktop-app]]", "[[ci-cd-and-code-review]]", "[[mcp]]", "[[channels]]"]
 created: 2026-09-15
-updated: 2026-11-25
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [cloud-scheduled-tasks, scheduled-tasks-was-routines, routines, schedule-command, loop-command, cron-tasks, scheduled-tasks]
 valid_until: 2027-03-15
 ---
@@ -77,7 +77,8 @@ The response carries `claude_code_session_id` and `claude_code_session_url`. The
 
 - Web detail page: **Run now**, an on/off switch at the top to pause or resume, **Edit** and **Delete** in the menu next to the routine's name, and run history.
 - CLI: `/schedule list`, `/schedule update`, `/schedule run`, or ask something like `/schedule why did my nightly review do nothing this morning?`.
-- **History** rows end with **Error** (failed) or **Cancelled** (session archived), or nothing when it succeeded. These say how the session ended, not whether the work was done, so open the run and read the transcript. Under **History**, warnings starting "The last run" (organization session limit, unavailable environment, blocked access, temporary problem, missing repository or branch, rejected settings, usage limit) clear once a later run starts.
+- **History** rows end with **Error** (failed) or **Cancelled** (session archived), or nothing when it succeeded. These say how the session ended, not whether the work was done, so open the run and read the transcript. Under **History**, warnings starting "The last run" or "This didn't run" (concurrent-task limit for you or your organization, unavailable environment, blocked access, temporary problem, missing repository or branch, rejected settings, usage limit) clear once a later run starts.
+- If a task's model requires usage credits on your plan, claude.ai can skip the next run and turn the task off. Turn it back on from its detail page to use usage credits, or change its model first.
 - `/schedule why did my nightly review do nothing this morning?` lists recent runs and reads a run's log (Claude Code v2.1.227 or later).
 - A run in a project can continue a thread and keeps that thread's permission mode.
 
@@ -101,6 +102,8 @@ Local tasks need Claude Desktop 1.1.5368 or later. In the Desktop Code tab → *
 
 - The app checks the schedule every minute while it is open and the computer is awake; a run during sleep is skipped (turn on **Keep computer awake** to prevent idle sleep). Each task gets a deterministic delay of a few minutes. The **Scheduled** sidebar group and a task's **History** show skipped runs and why.
 - Name becomes a unique lowercase kebab-case folder name. The forms offer Hourly, Daily, Weekdays and Weekly; **Manual** and **Custom** (a cron in local time, hourly or slower, days and months as numbers, Sunday is `0`) are in the **Edit** form. Claude can set 30-minute or one-off schedules when asked in a session.
+- With **Only on this computer** on and an organization model set in managed settings, the model menu reads **Default** plus that model's name (**Default · Set by admin** where Desktop can't name it); keeping **Default** starts runs with the organization's model. If a task's model requires usage credits on your plan, Desktop can skip its runs, including **Run now**; switch the model or continue with usage credits from the task's detail page.
+- A local one-time task that has already run is hidden from the **Scheduled tasks** page until you choose **Include completed** from the sort icon above the list.
 - Runs use your working directory state, including uncommitted changes, unless you select **Worktree** in the task's **Edit** form (Git folders only).
 - After the app starts or the computer wakes, it runs **one** catch-up for the most recent miss within the last seven days. Add time guards to prompts that care about timing.
 - Runs in Manual mode stall on permission prompts. Click **Run now** once and choose "always allow" for each tool the task needs. MCP tools marked `requiresUserInteraction` stall on every run.
@@ -120,7 +123,7 @@ See [[desktop-app]] for the Desktop app itself.
 
 - A skill can be the prompt (`/loop 20m /review-pr 1234`), but only if Claude is allowed to invoke it. Built-in commands, `disable-model-invocation` skills and MCP prompts arrive as plain text.
 - To replace the maintenance prompt, write `.claude/loop.md` (project, takes precedence) or `~/.claude/loop.md`. Edits apply on the next iteration, and content past 25,000 bytes is truncated.
-- To stop a self-paced loop, press `Esc` while it waits (or `Ctrl+C` while Claude is idle, except when attached to a background session). Claude can also end it by calling `ScheduleWakeup` with `stop: true`.
+- To stop a self-paced loop, press `Esc` on an empty prompt while it waits (or `Ctrl+C` while Claude is idle, except when attached to a background session). Claude can also end it by calling `ScheduleWakeup` with `stop: true`.
 - From v2.1.319, a self-paced loop ends when an iteration finishes without rescheduling or stopping. Set `CLAUDE_CODE_LOOP_KEEPALIVE=1`, or use an earlier version, to get one fallback wakeup about 20 minutes later instead; the loop then ends if that iteration doesn't reschedule either.
 - A fixed-interval loop such as `/loop 5m` is cancelled by asking Claude; `Esc` and `Ctrl+C` don't stop it, and it expires after 30 days while its session keeps running (Claude Code says when it ends; a loop created before v2.1.330 still ends at 7 days). `/tasks` lists the session's scheduled tasks, `/loop` wakeups and goal, and `x` stops one after asking.
 - A scheduled task or `/loop` asks before running a skill that declares `allowed-tools` or hooks; add `Skill(name)` to `permissions.allow` to run it unattended. In cloud sessions a `/loop` timer stops with its container.

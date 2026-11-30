@@ -23,7 +23,7 @@ related: ["[[overview]]", "[[how-claude-code-works]]", "[[slash-commands]]", "[[
 created: 2026-09-15
 updated: 2026-11-14
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-code-terminology, what-is-a-subagent, define-claude-code-terms, jargon]
 ---
 

@@ -31,9 +31,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[plugin-marketplaces]]", "[[skills]]", "[[subagents]]", "[[hooks]]", "[[mcp]]", "[[enterprise-admin]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-plugins, plugin-json, claude-plugin-eval, plugin-dir, install-plugin, plugin-scopes, synced-plugins]
 ---
 
@@ -50,11 +50,11 @@ A plugin runs code with your user privileges. Hooks and MCP servers run outside 
 - `/plugin install deploy-helper --marketplace your-org/plugins` adds the marketplace after confirmation and then installs.
 - `claude plugin install <plugin> --marketplace <source>` does the same from the shell under the same policy checks as `claude plugin marketplace add`. `claude plugin configure <plugin>` shows a plugin's options and which are unset, or saves new values from stdin with `--values-stdin`. A bundled `.mcpb` server's own settings go in with `--config <server>.<key>=<value>` at install time.
 - A plugin can also hold a **mod**, JavaScript or TypeScript event handlers that run inside Claude Code; see [Mods](#mods). The built-in `You should know` mod runs a side agent that flags what you or Claude might miss; turn it on with `/plugin enable cc-plugin-you-should-know@builtin`.
-- `/plugin` has **Discover**, **Installed**, **Marketplaces** and **Errors** tabs, plus **Stats** for the usage report. **Installed** groups plugins under **Not used recently** and shows **Last used**.
+- `/plugin` has **Discover**, **Installed**, **Marketplaces** and **Errors** tabs, plus **Stats** for the usage report. **Installed** groups plugins under **Not used recently** and shows a last-used time in each plugin's details.
 - From the shell, `claude plugin install formatter@your-org --scope project` installs without a session; `--yes` accepts a `command`-source prompt and `--config key=value` sets options. On a fresh machine, run `claude plugin marketplace add anthropics/claude-plugins-official` first.
-- `claude plugin enable|disable|uninstall|update <plugin>@<marketplace>`, `claude plugin list` and `claude plugin details <name>` manage installs. `details` prints an `Always-on` token figure and a per-component breakdown. On install, enable, disable, uninstall and update, `--json` prints one result object for scripts.
+- `claude plugin enable|disable|uninstall|update <plugin>@<marketplace>`, `claude plugin list` and `claude plugin details <name>` manage installs. `claude plugin restore-set-aside <plugin>@<marketplace>` (v2.1.321+; `--discard` deletes) restores or deletes options and secrets set aside when your organization replaced a marketplace of the same name. `details` prints an `Always-on` token figure and a per-component breakdown. On install, enable, disable, uninstall and update, `--json` prints one result object for scripts.
 - Closing `/plugin` with pending changes runs `/reload-plugins`. If a reload would invalidate the prompt cache (adding or removing MCP tools or the LSP tool), it warns instead; `/reload-plugins --force` applies it.
-- **Other surfaces:** the desktop app's **+ > Plugins** and VS Code's `/plugins` read the same settings files as the terminal. `claude -p` loads installed plugins, but `/plugin` doesn't run there. Cloud sessions load neither your local plugins nor a repository's plugin settings; only server-managed settings install plugins there.
+- **Other surfaces:** the desktop app's **+ > Plugins** and VS Code's `/plugins` read the same settings files as the terminal. `claude -p` loads installed plugins, but `/plugin` doesn't run there. Cloud sessions load neither your local plugins nor a repository's plugin settings; add plugins to your claude.ai account (claude.ai/customize/plugins) or use managed settings.
 
 | Scope | Settings file |
 | :-- | :-- |
@@ -63,11 +63,11 @@ A plugin runs code with your user privileges. Hooks and MCP servers run outside 
 | `local` | `.claude/settings.local.json` |
 | `managed` | Managed settings (read-only) |
 
-Local overrides project, which overrides user. A project that enables a plugin from an external source still needs each collaborator to run `claude plugin install <name>@<marketplace> --scope project`. Uninstalling a project-enabled plugin asks whether to disable it for you (`y`) or remove it for everyone (`u`). Installing or enabling a plugin also installs or enables its dependencies; after an uninstall, `claude plugin prune` removes the orphaned ones.
+Local overrides project, which overrides user. A project that enables a plugin from an external source still needs each collaborator to run `claude plugin install <name>@<marketplace> --scope project`. Uninstalling a project-enabled plugin asks whether to disable it for you or remove it for everyone. Installing or enabling a plugin also installs or enables its dependencies; after an uninstall, `claude plugin prune` removes the orphaned ones.
 
-**Updates.** Auto-update is on by default for official marketplace names (except `knowledge-work-plugins` and `first-party-plugins`) and marketplaces added from claude.ai, and off for everything else; toggle it per marketplace under **Marketplaces**. It runs after a random delay of up to ten minutes after your first message, and the running session keeps the old version until `/reload-plugins`. `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` turns it off unless `FORCE_AUTOUPDATE_PLUGINS=1` is also set. Removing a marketplace uninstalls its plugins.
+**Updates.** Auto-update is on by default for official marketplace names (except `knowledge-work-plugins` and `first-party-plugins`) and marketplaces added from claude.ai, and off for everything else; toggle it per marketplace under **Marketplaces**. It runs after a random delay of up to ten minutes after your first message, and when `Plugin updated: <name> · Run /reload-plugins to apply` appears you run `/reload-plugins`; either way the new version loads on the next launch. `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` turns it off unless `FORCE_AUTOUPDATE_PLUGINS=1` is also set. Removing a marketplace uninstalls its plugins.
 
-**Plugins from claude.ai.** Plugins you or your org enable on your claude.ai account sync in the background at each terminal start (v2.1.273+) and load as `<name>@synced`. Disable one with `claude plugin disable <name>@synced`, unless your org marks it required; `syncClaudeAiPlugins: false` stops all of them. Plugins installed locally don't go to claude.ai, and the `ListPlugins` tool lists the claude.ai ones. `claude plugin marketplace add --claudeai <name>` adds a marketplace claude.ai lists, registered under a `claudeai-` name.
+**Plugins from claude.ai.** Plugins you or your org enable on your claude.ai account sync in the background at each terminal start (v2.1.273+), and also load in Cowork and cloud sessions, and load as `<name>@synced`. Disable one with `claude plugin disable <name>@synced`, unless your org marks it required; `syncClaudeAiPlugins: false` stops all of them. Plugins installed locally don't go to claude.ai, and the `ListPlugins` tool lists the claude.ai ones. `claude plugin marketplace add --claudeai <name>` adds a marketplace claude.ai lists, registered under a `claudeai-` name.
 
 **Code intelligence plugins** (`typescript-lsp`, `pyright-lsp`, `gopls-lsp`, `rust-analyzer-lsp`, `clangd-lsp` and others) give Claude diagnostics after edits and symbol navigation. Install the language server binary separately; `Executable not found in $PATH` in the Errors tab names the missing one.
 
@@ -104,8 +104,8 @@ A root `CLAUDE.md` isn't loaded; ship instructions as a skill.
 - Metadata: `displayName`, `version`, `description`, `author`, `homepage` (must parse as a URL), `repository`, `license`, `keywords`, `metadata`, and `defaultEnabled` (`false` installs it off).
 - Component paths: `skills` adds to the default scan; `commands`, `agents` (`.md` files only), `outputStyles`, `workflows` and the experimental themes and monitors replace their defaults; `hooks`, `mcpServers` (also `.mcpb`/`.dxt` bundles) and `lspServers` merge with the default file. Paths start with `./` and must stay inside the plugin.
 - `userConfig`: options prompted at enable time, each with `type` (`string`, `number`, `boolean`, `directory` or `file`), `title` and `description`, plus optional `required`, `default`, `options`, `multiple`, `sensitive` (kept in secure storage) and `min`/`max`. Values substitute as `${user_config.KEY}` in MCP and LSP config, exec-form hook `args`, and skill and agent content (non-sensitive only), and reach hooks as `CLAUDE_PLUGIN_OPTION_<KEY>`. Shell-form hooks, monitors and MCP `headersHelper` reject `${user_config.*}`. Options also appear in `/config`; `/plugin configure <plugin>` reopens the dialog.
-- `engines["claude-code"]`: a Claude Code version range; plugins outside it aren't installed, updated or loaded, and install and update pick the newest version that fits.
-- `settings`, `channels`, `dependencies` ([[plugin-marketplaces]]), and `experimental.themes`, `experimental.monitors` and `experimental.evals`.
+- `engines["claude-code"]` (v2.1.323+; older versions reject the manifest): a Claude Code version range; plugins outside it aren't installed, updated or loaded, and install and update pick the newest version that fits.
+- `network` (hosts the plugin reaches, in `sandbox.network.allowedDomains` syntax; `claude plugin validate` lists them, nothing is blocked; v2.1.328+), `settings`, `channels`, `dependencies` ([[plugin-marketplaces]]), and `experimental.themes`, `experimental.monitors` and `experimental.evals`.
 
 **Paths and data.** Marketplace plugins are copied to `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`, so reference bundled files with `${CLAUDE_PLUGIN_ROOT}` (quoted in shell-form hooks) and never write state there. `${CLAUDE_PLUGIN_DATA}` (`~/.claude/plugins/data/<id>/`) survives updates and is deleted on the last uninstall unless you pass `--keep-data`. `${CLAUDE_PROJECT_DIR}` is the project root. These variables aren't in the Bash tool's environment. When the plugin root has `package.json` and a bun or npm lockfile, Claude Code installs dependencies into the cached copy with frozen resolution and `--ignore-scripts` (60-second timeout; Yarn and pnpm are skipped).
 
@@ -115,7 +115,7 @@ A root `CLAUDE.md` isn't loaded; ship instructions as a skill.
 
 ## Load without installing
 
-- `claude --plugin-dir <path>` loads a directory, a `.zip`, or a folder whose subfolders each have a manifest, for one session; repeat it for more. `--plugin-url <url>` fetches a zip. `CLAUDE_CODE_PLUGIN_DIRS` lists paths when you can't pass a flag. These load as `<name>@inline`.
+- `claude --plugin-dir <path>` loads a directory, a `.zip`, or a folder whose subfolders each have a manifest and no leading `.` in the name, for one session; repeat it for more. `--plugin-url <url>` fetches a zip. `CLAUDE_CODE_PLUGIN_DIRS` lists paths when you can't pass a flag. These load as `<name>@inline`.
 - `claude plugin init my-tool --with skills` scaffolds `~/.claude/skills/my-tool/`, which loads every session as `my-tool@skills-dir`. A project's `.claude/skills/<name>/` with a manifest loads for everyone after workspace trust, without monitors, MCP bundles or out-of-plugin MCP files.
 - **Name conflicts,** by manifest name: managed `enabledPlugins` wins, then `--plugin-dir`/`--plugin-url`/`CLAUDE_CODE_PLUGIN_DIRS`, then installed marketplace plugins, then skills-directory plugins, then synced plugins. `"<name>@inline": false` stops a session-only copy from shadowing.
 
@@ -141,7 +141,7 @@ claude plugin eval . --trust-plugin --json results.json --threshold 0.8 \
   --model claude-sonnet-5 --judge-model claude-haiku-4-5 --no-publish --max-cost-usd 20
 ```
 
-`--disallow-tools` keeps built-in tools such as Agent out of eval runs. Exit 0 means every case met the threshold (default 1.0), 1 means a failure or load error, and 2 means a partial run.
+`--disallow-tools` (v2.1.299+) removes built-in tools such as Agent from every case, and a case's `disallowed_tools` does so for one case; omitting `Agent` from `allowed_tools` alone doesn't. Exit 0 means every case met the threshold (default 1.0), 1 means a failure or load error, and 2 means a partial run.
 
 
 ## Mods
@@ -154,7 +154,7 @@ A mod is a plugin whose code registers event handlers, called hooks, that Claude
 
 **Build and test.**
 
-- A mod's `$.model.complete` and `$.model.classify` calls count toward `/cost`, `--max-budget-usd` and the usage metrics; its `$.tool.call` and `$.mcp.call` raise no permission prompt (deny rules and organization policy still apply). Headless sessions reload mods under `.claude/skills` on file changes; `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off.
+- A mod's `$.model.complete` and `$.model.classify` calls count toward `/cost`, `--max-budget-usd` and the usage metrics; its `$.tool.call` and `$.mcp.call` can skip permission rules and prompts, a hook's `ask` and the auto-mode classifier. Headless sessions reload mods under `.claude/skills` on file changes; `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off.
 - Describe the mod in a session and Claude writes it with the built-in `plugin-authoring` skill (`/plugin-authoring`) into `~/.claude/dev-mods/<session-id>/`. In `auto` and `bypassPermissions` modes it can load without asking.
 - `claude --plugin-dir <directory>` loads a mod for one session and reloads it on save; `CLAUDE_CODE_PLUGIN_DIR_WATCH` sets whether mods reload on save (`1` always, `0` never). `/reload-plugins` reloads after a shell install.
 - `claude plugin validate <directory>` lists the events a mod handles (`hooks:`) and the API calls it makes (`calls:`) without running it; use it to review a mod before installing. `claude plugin test [directory]` runs `*.test.ts` and `*.test.tsx` files with the `claude-code/testing` kit (`mock.clock`, `mock.store`, `mock.env`, `mock.session`), exits 1 on failure, and gives each test 5 seconds.
@@ -174,4 +174,4 @@ A mod is a plugin whose code registers event handlers, called hooks, that Claude
 | `allowManagedHooksOnly` | Wider: also blocks hooks in users' own settings files |
 | `disableSideloadFlags` | Rejects `--plugin-dir` and `--plugin-url` at startup (also `--agents`, `--mcp-config`) |
 
-The built-in guard `sec-default@builtin` loads ahead of every user mod where the machine has managed settings or `managed-mcp.json`, or the session uses a Team or Enterprise `/login`. By default it stops a user's mod from changing managed hooks, the system prompt or managed `CLAUDE.md`, and from approving a call that a `deny` or `ask` rule or a `PreToolUse` hook stops. Managed `PreToolUse` hooks run before any mod's `tool.call` hook. A mod's `$.fs` and `$.process` calls aren't covered by permission rules or the sandbox. A user's mod can hold a managed MCP server from connecting on v2.1.323 and later. See [[enterprise-admin]] and [[settings]] for managed settings.
+The built-in guard `sec-default@builtin` loads ahead of every user mod where the machine has managed settings or `managed-mcp.json`, or the session uses a Team or Enterprise `/login`. By default it stops a user's mod from changing managed hooks, the system prompt or managed `CLAUDE.md`, and from approving a call that a `deny` or `ask` rule or a `PreToolUse` hook stops. Managed `PreToolUse` hooks run before any mod's `tool.call` hook. A mod's own `$.fs`, `$.process`, `$.tool.call` and `$.mcp.call` calls can skip permission rules and `PreToolUse` hooks. On v2.1.326+ a `plugin.register` hook can leave out just a mod's hooks module by emptying `provides.modules`; `{ refuse }` keeps the whole plugin out. A user's mod can hold a managed MCP server from connecting on v2.1.323 and later. See [[enterprise-admin]] and [[settings]] for managed settings.

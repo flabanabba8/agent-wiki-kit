@@ -17,9 +17,9 @@ sources:
   - raw/docs/official/plugins__install.md
 related: ["[[plugins]]", "[[enterprise-admin]]", "[[settings]]", "[[skills]]", "[[mcp]]"]
 created: 2026-09-25
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [plugin-marketplace, marketplace-json, host-a-marketplace, publish-a-plugin, private-marketplace, plugin-release-channels, claude-code-hint]
 ---
 
@@ -66,7 +66,7 @@ Official and community names are accepted only for marketplaces sourced from `gi
 
 - **Entry name vs manifest name:** the entry `name` is the install ID (`<entry>@<marketplace>`) and the `enabledPlugins` key; the `plugin.json` name is the skill prefix. Keep them the same.
 - **`strict`:** `true` (default) keeps `plugin.json` authoritative and appends the entry's `commands`, `agents`, `skills`, `outputStyles` and `themes` (entry `hooks` replace the manifest's matchers per event). With `false`, an entry that declares any of those alongside a `plugin.json` is a conflict and the plugin fails to load. Without a `plugin.json`, the entry is the manifest.
-- **Other entry fields:** `description`, `version`, `category`, `tags`, `displayName`, `defaultEnabled` (overrides the manifest), `dependencies`, `relevance`, `metadata`, `headers`, `headersHelper`.
+- **Other entry fields:** `description`, `version`, `category`, `tags`, `displayName`, `defaultEnabled` (overrides the manifest), `dependencies`, `engines` (`{ "claude-code": ">=2.1.400" }`, a semver range; v2.1.323+; Claude Code v2.0.15 through v2.1.75 rejects the whole file if any entry has it), `relevance`, `metadata`, `headers`, `headersHelper`.
 - **Top-level extras:** `description`, `metadata.pluginRoot`, `renames`, `forceRemoveDeletedPlugins`, `allowCrossMarketplaceDependenciesOn`.
 - **Reserved names:** the official and community names, impersonations of them (and any non-ASCII name), `inline`, `builtin`, `skills-dir`, `synced`, `npm`, `pip`, `uv`, `cargo`, `github`, `gh`, and names starting `claudeai-`.
 
@@ -114,7 +114,7 @@ Users get a new copy only when the computed version changes: `plugin.json` `vers
 { "name": "deploy-kit", "dependencies": ["audit-logger", { "name": "secrets-vault", "version": "~2.1.0" }] }
 ```
 
-Bare names resolve in the same marketplace. A `version` range installs the highest `{plugin-name}--v{version}` git tag that satisfies it, so maintainers tag releases with `claude plugin tag --push`. Pre-releases match only with a suffix such as `^2.0.0-0`. A dependency from another marketplace installs only when the root marketplace lists it in `allowCrossMarketplaceDependenciesOn`, unless the user already has it enabled at that scope. A manifest holding only `name` and `dependencies` works as a team bundle. For a plugin loaded from claude.ai as `<name>@synced`, a dependency naming a marketplace counts as met by the installed and enabled copy from that marketplace, or by an enabled claude.ai plugin of the same name (a `version` range is checked against its `version`; one with no `version` passes). For local testing, load both plugins with `--plugin-dir`.
+Bare names resolve in the same marketplace. A `version` range installs the highest `{plugin-name}--v{version}` git tag that satisfies it, so maintainers tag releases with `claude plugin tag --push`. Pre-releases match only with a suffix such as `^2.0.0-0`. A dependency from another marketplace installs only when the root marketplace lists it in `allowCrossMarketplaceDependenciesOn`, unless the user already has it enabled at that scope. A manifest holding only `name` and `dependencies` works as a team bundle. A missing dependency also installs on `/reload-plugins`, marketplace auto-update, re-running `claude plugin install`, `claude plugin marketplace add`, and (v2.1.319+) `claude plugin update` or **Update now**, unless non-essential traffic is off. For a plugin loaded from claude.ai as `<name>@synced`, a dependency naming a marketplace counts as met by the installed and enabled copy from that marketplace, or by an enabled claude.ai plugin of the same name (a `version` range is checked against its `version`; one with no `version` passes). For local testing, load both plugins with `--plugin-dir`.
 
 ## Publish and promote
 

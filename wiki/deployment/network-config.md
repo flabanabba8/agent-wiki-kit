@@ -8,9 +8,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[settings]]", "[[llm-gateways]]", "[[worktrees-and-background-work]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [corporate-proxy, custom-ca-certificates, mtls-client-certificates, network-allowlist, corporate-launcher]
 ---
 
@@ -62,7 +62,7 @@ export CLAUDE_CODE_CLIENT_KEY_PASSPHRASE="your-passphrase"   # only for an encry
 
 ## Verify the configuration
 
-Most of these values aren't validated when read, so a bad path shows up later as a connection or certificate error. The exception is an unparseable proxy URL, which is caught at startup. To check before sending a request:
+A wrong proxy address or certificate path shows up later as a connection or certificate error. When Claude Code can't parse a proxy URL from your shell or `~/.claude/settings.json`, it stops launch with an error naming the variable to fix. On v2.1.327 or later, some starts go ahead on an `HTTPS_PROXY` value that lacks `http://` when neither standard input nor standard output is a terminal, such as starts from Claude Desktop, an SDK or cron. Write the proxy as a complete URL, such as `http://proxy.example.com:8080`. To check before sending a request:
 
 ```bash
 claude --debug        # log goes to ~/.claude/debug/, or a path given with --debug-file
@@ -111,7 +111,7 @@ The body idle timeout is 180 seconds on the direct Anthropic API and 300 seconds
 | `CLAUDE_ENABLE_BYTE_WATCHDOG_BEDROCK` | `1` makes the byte watchdog replace the body idle timeout on Amazon Bedrock; arriving bytes still don't reset the event-level watchdog there |
 | `API_TIMEOUT_MS` | Limits the wait for response headers, not streaming. Where the first-byte deadline doesn't run, a positive value under `300000` retries an unanswered request sooner |
 | `CLAUDE_ENABLE_STREAM_WATCHDOG`, `CLAUDE_ENABLE_BYTE_WATCHDOG` | Force a watchdog on (`1`) or off (`0`) on the connections it covers; byte watchdog `0` also disables the first-byte deadline |
-| `CLAUDE_STREAM_IDLE_TIMEOUT_MS` | Timeout for both watchdogs (minimum 5 minutes; byte watchdog capped at 30 minutes) |
+| `CLAUDE_STREAM_IDLE_TIMEOUT_MS` | Timeout for both watchdogs (minimum 5 minutes; byte watchdog capped at 30 minutes). A value above 5 minutes also lengthens the body idle timeout, up to 30 minutes, on v2.1.328 or later |
 | `CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS` | Byte watchdog only, clamped to 10 seconds–30 minutes |
 | `CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS` | First-byte deadline; defaults to the byte watchdog's timeout, and in a Claude apps gateway session setting it turns the deadline on |
 | `API_FORCE_IDLE_TIMEOUT` | `0` disables the body idle timeout, `1` applies it to every provider |
@@ -136,4 +136,4 @@ The body idle timeout is 180 seconds on the direct Anthropic API and 300 seconds
 | `formulae.brew.sh` | Update checks on Homebrew installs only |
 | `http-intake.logs.us5.datadoghq.com`, `browser-intake-us5-datadoghq.com` | Optional operational telemetry and error reports on the direct Anthropic API; `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` disables both |
 
-On Bedrock, Agent Platform, Foundry or a signed-in Claude apps gateway session, model traffic and authentication go to the provider or gateway instead ([[cloud-providers]]). Behind an `ANTHROPIC_BASE_URL` gateway, the fast-mode availability check still calls `api.anthropic.com`, honoring the configured proxy ([[models-and-effort]]). For telemetry opt-outs see [[data-and-privacy]].
+On Bedrock, Agent Platform, Foundry or a signed-in Claude apps gateway session, model traffic and authentication go to the provider or gateway instead ([[cloud-providers]]). If you set the provider or gateway in the Enterprise Admin Console, developers who sign in to your organization also need the Anthropic hosts listed above. Behind an `ANTHROPIC_BASE_URL` gateway, the fast-mode availability check still calls `api.anthropic.com`, honoring the configured proxy ([[models-and-effort]]). For telemetry opt-outs see [[data-and-privacy]].

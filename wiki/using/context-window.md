@@ -23,7 +23,7 @@ related: ["[[claude-md-and-memory]]", "[[costs-and-usage]]", "[[subagents]]", "[
 created: 2026-09-15
 updated: 2026-11-14
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [compaction, auto-compact, prompt-caching, context-management, slash-context, session-length, cache-hit-rate]
 valid_until: 2027-03-15
 ---

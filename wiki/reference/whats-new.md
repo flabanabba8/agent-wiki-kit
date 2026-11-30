@@ -22,7 +22,7 @@ related: ["[[overview]]", "[[glossary]]", "[[models-and-effort]]", "[[cli-refere
 created: 2026-09-15
 updated: 2026-11-25
 confidence: high
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [claude-code-release-timeline, new-features-2026, weekly-digest, feature-history]
 valid_until: 2027-03-15
 ---

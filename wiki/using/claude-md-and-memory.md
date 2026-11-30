@@ -12,21 +12,21 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[skills]]", "[[hooks]]", "[[settings]]", "[[enterprise-admin]]", "[[prompting-and-workflows]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-md, auto-memory, claude-rules, memory-md, project-instructions]
 ---
 
 # CLAUDE.md and Memory
 
-Two mechanisms carry knowledge between sessions, and both load at the start of every conversation:
+Two mechanisms carry knowledge between sessions: CLAUDE.md files and auto memory.
 
 | | CLAUDE.md files | Auto memory |
 |---|---|---|
 | Written by | You | Claude |
 | Scope | Project, user, or org | Per repository, shared across worktrees |
-| Loaded | Every session, full content | Every session, first 200 lines or 25KB of `MEMORY.md` |
+| Loaded | Every session, full content | Sessions with auto memory on, first 200 lines or 25KB of `MEMORY.md` |
 | Use for | Coding standards, workflows, architecture | Your preferences, corrections, context Claude can't derive from code |
 
 Both are **context, not enforcement**: Claude reads them and tries to follow them. For anything that must happen regardless of what Claude decides, use a hook ([[hooks]]) or permission rules ([[permissions-and-modes]]).
@@ -139,7 +139,7 @@ paths:
 | `src/components/*.tsx` | Components in one directory |
 
 - Brace expansion multiplies patterns. A rule's `paths` list shares a budget of 1,000 expanded patterns and 4 MiB, and a pattern that would exceed it matches nothing.
-- Escape a literal `[` as `\[`. Otherwise an invalid pattern matches nothing.
+- Escape a literal `[` inside single quotes, as in `'photos \[2024/**'`. An unreadable `[` makes that pattern invalid: it matches nothing, and the rule's other patterns keep working.
 - **Frontmatter:** `paths` (a YAML list or comma-separated string) is the only field read; others are ignored. Unparseable YAML loads the rule unscoped (`claude --debug` shows why).
 - **User rules** in `~/.claude/rules/` apply to every project and load before project rules. Neither overrides the other, so if they conflict Claude may follow either.
 - Path-scoped rules also load when Claude views a matching file with a read-like Bash command such as `cat` or `head` on one file, and when it reaches the file through a symlinked project path. Patterns are relative to the rule's base directory: the directory holding the `.claude` folder for project rules, the session's primary working directory for user rules. For a sibling git worktree, start Claude Code in that worktree or `/cd` there.
@@ -170,12 +170,12 @@ It skips anything derivable from the code or already in CLAUDE.md. "Remember tha
 
 ```text
 ~/.claude/projects/<project>/memory/
-├── MEMORY.md            # index, one line per memory, loaded every session
+├── MEMORY.md            # index, one line per memory, loaded at session start
 ├── user_role.md
 └── feedback_testing.md  # topic files, read on demand
 ```
 
-- Only the first **200 lines or 25KB** of `MEMORY.md` load at startup. Claude Code reminds Claude to tighten the index as it nears the limit and errors when it goes over.
+- While auto memory is on, only the first **200 lines or 25KB** of `MEMORY.md` load at startup. Claude Code reminds Claude to tighten the index as it nears the limit and errors when it goes over.
 - Memory files are exempt from the `cleanupPeriodDays` sweep, and Claude Code stamps a `modified` ISO 8601 timestamp into files it writes.
 - Subagents don't get the main conversation's auto memory, except forks. A subagent can keep its own via its `memory` field ([[subagents]]).
 

@@ -2,7 +2,7 @@
 
 A knowledge wiki that maintains itself, plus the harness that keeps it honest. It ships as a working example, a source-backed wiki about Claude Code and agentic systems, and it is built to be pointed at your own subject.
 
-It currently holds **79 wiki pages** in 11 topic folders, cross-linked with **1,300+ wikilinks** and verified against **520 raw source files**. Every claim traces to a primary source, every identifier is checked against those sources, and the same rules are enforced whether you work in Claude Code, OpenAI Codex, OpenCode or Hermes Agent.
+It currently holds **79 wiki pages** in 11 topic folders, cross-linked with **1,400+ wikilinks** and verified against **536 raw source files**. Every claim traces to a primary source, every identifier is checked against those sources, and the same rules are enforced whether you work in Claude Code, OpenAI Codex, OpenCode or Hermes Agent.
 
 > [!IMPORTANT]
 > **Two things to know before you start.**
@@ -123,7 +123,7 @@ agent-wiki-kit/
 ├── CLAUDE.md                    # the schema: page format, rules, workflows (AGENTS.md is a symlink to it)
 ├── wiki/                        # the pages, plus index.md, hot.md (session cache) and log.md (append-only)
 ├── raw/                         # primary sources: fetched locally, never committed
-│   └── docs/                    # official/ (237 code.claude.com pages), changelog, vendor docs
+│   └── docs/                    # official/ (253 code.claude.com pages), changelog, vendor docs
 ├── sources/                     # manifest.tsv and identifiers.txt: what raw/ contains, without its text
 ├── scripts/                     # setup.sh, doctor.sh, wiki-lint.sh, sources.py, freshness.py, evals,
 │   ├── mem0/                    #   the local semantic index and the scratch-memory MCP server
@@ -167,10 +167,10 @@ Four subagents do the heavy lifting: `wiki-researcher` (read-only, with web acce
 | Metric | Value |
 |---|---|
 | Wiki pages | 79 |
-| Words | 160,000+ |
-| Wikilinks | 1,399 (76 unique) |
-| Raw sources | 520 files |
-| Official doc pages snapshotted | 237 |
+| Words | 165,000+ |
+| Wikilinks | 1,401 (76 unique) |
+| Raw sources | 536 files |
+| Official doc pages snapshotted | 253 |
 | Skills | 9 |
 | Agents | 4 |
 | Health score | 100/100 |

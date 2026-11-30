@@ -7,9 +7,9 @@ sources:
   - raw/docs/official/channels-reference.md
 related: ["[[mcp]]", "[[plugins]]", "[[enterprise-admin]]", "[[permissions-and-modes]]", "[[routines-and-scheduling]]", "[[claude-code-on-the-web]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-channels, telegram-channel, discord-channel, webhook-channel, permission-relay]
 valid_until: 2027-03-15
 ---
@@ -51,7 +51,7 @@ If the marketplace is missing, run `/plugin marketplace add anthropics/claude-pl
 
 ### Telegram and Discord
 
-1. Create a bot. For Telegram, send `/newbot` to BotFather. For Discord, create an application in the Developer Portal, enable **Message Content Intent**, and invite the bot with View Channels, Send Messages, Send Messages in Threads, Read Message History, Attach Files and Add Reactions.
+1. Create a bot. For Telegram, send `/newbot` to BotFather. For Discord, create an application in the Developer Portal, enable **Message Content Intent**, and invite the bot with View Channels, Send Messages, Send Messages in Threads, Create Public Threads, Read Message History, Attach Files and Add Reactions.
 2. `/plugin install telegram@claude-plugins-official` (or `discord@…`).
 3. `/telegram:configure <token>` saves the token to `~/.claude/channels/telegram/.env`. You can set `TELEGRAM_BOT_TOKEN` or `DISCORD_BOT_TOKEN` instead.
 4. Restart with `claude --channels plugin:telegram@claude-plugins-official`.
@@ -63,7 +63,7 @@ This one is macOS only and needs no bot token. It reads `~/Library/Messages/chat
 
 ## Security model
 
-- Each approved channel plugin keeps a **sender allowlist**, and messages from anyone else are silently dropped. Telegram and Discord build the list by pairing.
+- The Telegram, Discord and iMessage plugins check direct messages against a **sender allowlist**. Other people's direct messages reach your session only after you add them to the list. Telegram and Discord build the list by pairing.
 - A server must be named in `--channels` for the session. Being listed in `.mcp.json` is not enough.
 - If the channel supports permission relay, anyone on its allowlist can approve or deny tool use in your session. Allowlist only people you trust with that.
 - If Claude hits a permission prompt while you are away, the session pauses unless a relay answers it. `--dangerously-skip-permissions` avoids most prompts, but use it only in trusted environments (see [[permissions-and-modes]]).

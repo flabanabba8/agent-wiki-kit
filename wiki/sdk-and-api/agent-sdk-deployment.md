@@ -14,9 +14,9 @@ sources:
   - raw/docs/official/agent-sdk__subagents.md
 related: ["[[agent-sdk]]", "[[sandboxing-and-security]]", "[[enterprise-admin]]", "[[costs-and-usage]]", "[[managed-agents]]", "[[network-config]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [agent-sdk-hosting, secure-agent-deployment, agent-sdk-observability, agent-sdk-cost-tracking, session-store]
 ---
 
@@ -26,7 +26,7 @@ Self-hosting an [[agent-sdk]] agent means four jobs: running a long-lived `claud
 
 ## The subprocess model
 
-`query()` spawns a `claude` CLI process and talks to it over stdio. Each session gets its own subprocess, which owns a shell, a working directory and JSONL transcripts, so N concurrent sessions mean N subprocesses. Give each session a distinct `cwd` when they need separate filesystems.
+`query()` spawns a `claude` CLI process and talks to it over stdio. Each session gets its own subprocess, which owns a shell, a working directory and JSONL transcripts, so N concurrent sessions mean N subprocesses. Give each session a distinct `cwd` when they need separate working directories.
 
 This state sits on local disk and is lost when the container restarts, scales down or moves to another node:
 
@@ -85,7 +85,8 @@ By default, `query()` reads host settings and per-directory memory. In a contain
 2. Set `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in `env`, because auto memory loads whatever the setting sources are.
 3. Give each tenant its own `CLAUDE_CONFIG_DIR`, which separates `~/.claude.json`, and optionally set `CLAUDE_CODE_PROJECT_DIR_NAME`.
 4. Pass an explicit per-tenant `cwd` on every call.
-5. Apply per-tenant egress rules at your proxy.
+5. If you pass a `SessionStore`, give each tenant its own storage location, such as a separate key prefix in your adapter.
+6. Apply per-tenant egress rules at your proxy.
 
 Server-managed settings are still fetched when the process authenticates with an organization credential, and filesystem isolation doesn't remove them ([[enterprise-admin]]).
 
@@ -157,7 +158,7 @@ Organization-wide monitoring setup is in [[enterprise-admin]].
 
 Both caps are off unless you set them. `max_turns` / `maxTurns` counts tool-use round trips; `max_budget_usd` / `maxBudgetUsd` is compared against the same client-side estimate as `total_cost_usd`. Hitting either ends the run with the matching result subtype ([[agent-sdk]]). Zero means different things: `max_turns=0` runs without a turn limit, exactly like leaving it unset, while the CLI rejects `max_budget_usd=0` as an invalid amount at startup and the session never runs.
 
-With streaming input the session survives a cap result. The turn count starts over for each queued message, but the budget total accumulates, so once spend reaches the cap every later message in the conversation ends with `error_max_budget_usd` until a `/clear` starts the budget over. At the budget cap Claude Code also refuses to spawn subagents, answering `Budget limit reached`, and stops background subagents that are still running; subagent requests count toward the total. Per-subagent turn caps are in [[agent-sdk-control]], and plan usage limits in [[costs-and-usage]].
+With streaming input the session survives a cap result. The turn count starts over for each queued message, but the budget total accumulates, so once spend reaches the cap every later message in the conversation ends with `error_max_budget_usd` until a `/clear` starts the budget over. In TypeScript, the loop over `query()` also throws when the last response ends in an error result such as `error_max_turns`, so wrap it in a try block. At the budget cap Claude Code also refuses to spawn subagents, answering `Budget limit reached`, and stops background subagents that are still running; subagent requests count toward the total. Per-subagent turn caps are in [[agent-sdk-control]], and plan usage limits in [[costs-and-usage]].
 
 ## Known limitations
 

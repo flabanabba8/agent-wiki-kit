@@ -17,7 +17,7 @@ related: ["[[agent-sdk]]", "[[agent-sdk-deployment]]", "[[long-running-agents]]"
 created: 2026-09-15
 updated: 2026-11-25
 confidence: medium
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [claude-managed-agents, managed-agents-api, brain-and-hands, meta-harness]
 ---
 

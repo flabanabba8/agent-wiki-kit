@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[overview]]", "[[settings]]", "[[troubleshooting]]", "[[cloud-providers]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [install-claude-code, claude-code-login, update-claude-code, release-channel, uninstall-claude-code]
 valid_until: 2027-03-15
 ---
@@ -117,6 +117,7 @@ Run `claude` in a project directory. On first launch a browser window opens for 
 - If the browser doesn't open, press `c` to copy the login URL.
 - If the browser shows a code instead of redirecting (common in WSL2, SSH, and containers), paste it at the `Paste code here if prompted` prompt.
 - If `ANTHROPIC_API_KEY` is set, Claude Code skips the browser and asks you once to approve the key.
+- If a short login URL shows an error or your script reads values from the URL, set `CLAUDE_CODE_FULL_SIGN_IN_LINK=1` (v2.1.330+) to print the full URL.
 - Signing in with a Claude account also requests access to your claude.ai plugins.
 - Use `/login` to switch accounts and `/logout` to sign out. Logging out also resets first-launch setup.
 
@@ -124,9 +125,10 @@ Run `claude` in a project directory. On first launch a browser window opens for 
 |---|---|
 | Claude Pro, Max or Ultra | Your claude.ai account |
 | Claude for Teams or Enterprise | The claude.ai account your admin invited. Teams includes SSO and server-managed settings; Enterprise adds domain capture, role-based permissions, and the compliance API |
-| Claude Console | Console credentials after an admin invites you. A "Claude Code" workspace is created for cost tracking. You can sign in with or without creating an API key |
-| Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry | Set the provider's environment variables before running `claude`, or pick **3rd-party platform** at the login prompt. No browser login. See [[cloud-providers]] |
-| Claude apps gateway | Corporate SSO through `/login`. See [[llm-gateways]] |
+| Claude Console | Your Console credentials. You can sign in with or without creating an API key |
+| Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry | Set the provider's environment variables before running `claude`. You can also pick **3rd-party platform** at the login prompt, which starts a setup wizard for Bedrock and Agent Platform. See [[cloud-providers]] |
+| Claude apps gateway | Corporate SSO through `/login` or from VS Code. See [[llm-gateways]] |
+| Enterprise Admin Console | If an Owner turned on this sign-in for your organization's provider or gateway, run `claude auth login` in your shell and select your organization in the browser. The terminal shows `Signed in to the organization` |
 
 ### Which credential wins
 
@@ -140,7 +142,7 @@ When several are present, Claude Code uses the first match:
 6. Anthropic profile and federation credentials
 7. Subscription OAuth from `/login`
 
-A signed-in Claude apps gateway session sits above the whole list. A common gotcha is a stale `ANTHROPIC_API_KEY` overriding your subscription. Run `unset ANTHROPIC_API_KEY`, then check `/status` to see which credential is active.
+A signed-in Claude apps gateway session sits above the whole list. If `/login` saved an API key and `CI` isn't set, Claude Code uses that key instead of any profile or federation source; `/logout` removes it. A common gotcha is a stale `ANTHROPIC_API_KEY` overriding your subscription. Run `unset ANTHROPIC_API_KEY`, then check `/status` to see which credential is active.
 
 ### Tokens for CI and scripts
 
@@ -149,7 +151,7 @@ claude setup-token                       # browser approval, prints a one-year O
 export CLAUDE_CODE_OAUTH_TOKEN=your-token
 ```
 
-The token requires a Pro, Max, Ultra, Team, or Enterprise plan. It can only make model requests, so it can't start Remote Control or fetch claude.ai connectors. Bare mode (`--bare`) doesn't read it; use `ANTHROPIC_API_KEY` or `apiKeyHelper` there. See [[headless-mode]].
+The token requires a Pro, Max, Ultra, Team, or Enterprise plan. It can't start Remote Control or fetch claude.ai connectors. Bare mode (`--bare`) doesn't read it; use `ANTHROPIC_API_KEY` or `apiKeyHelper` there. See [[headless-mode]].
 
 ### Where credentials live
 
@@ -158,7 +160,9 @@ The token requires a Pro, Max, Ultra, Team, or Enterprise plan. It can only make
 - **Windows:** `%USERPROFILE%\.claude\.credentials.json`.
 - With `CLAUDE_CONFIG_DIR` set, the file lives under that directory.
 
-When a `/login` credential is within three days of expiring, startup shows `Your login expires in 3 days · run /login to renew`.
+**Login expiry.** A claude.ai login has two end dates. Run `claude auth status --text` and look for the `Sign-in` line (v2.1.318+), for example `Sign-in ends: between 2026-11-20 and 2026-11-23 (...)`. Sign in again with `/login` or `claude auth login` before the earlier date; using Claude Code doesn't extend the login. The line is absent for other credentials or when no date is known. Starting on the earlier date, startup shows `Your login expires in 3 days · run /login to renew`, but only when a claude.ai login is the active credential. When the later date is under 10 days away, `claude -p` with text output prints `Warning: this sign-in` on stderr.
+
+After the login expires, run `/login`. Until then, requests fail with `Login reached its time limit` or `Login expired`, or use another saved credential such as an `ant auth login` profile, billed to its organization. `/status` shows a `Login` row reading `Expired — log in again`. A Remote Control session disconnects until you sign in; a background session in agent view stops making progress if no other credential is saved.
 
 **Several accounts:** give each its own directory, e.g. `alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'`; each directory has its own settings, history and login. Console sign-ins without an API key aren't kept apart, because they are stored outside the configuration directory.
 
@@ -199,9 +203,9 @@ Native installs check for updates at startup and periodically, download in the b
 { "autoUpdatesChannel": "stable", "minimumVersion": "2.1.323" }
 ```
 
-Pin a minimum without downgrading when moving to `stable`: set `minimumVersion` to the output of `claude --version` along with `autoUpdatesChannel`, or in `/config` switch **Auto-update channel** to stable and choose **Stay on current version**. Managed `minimumVersion` can't be overridden by user or project settings. Run `claude update` to update right away. Homebrew keeps old versions on disk; run `brew cleanup` now and then. Homebrew picks its channel by cask name (`claude-code` is stable, `claude-code@latest` is latest). To make Claude Code refuse to start outside a version range, admins use `requiredMinimumVersion` and `requiredMaximumVersion` in managed settings ([[enterprise-admin]]).
+Pin a minimum without downgrading when moving to `stable`: set `minimumVersion` to the output of `claude --version` along with `autoUpdatesChannel`, or in `/config` switch **Auto-update channel** to stable and choose the option to stay on your current version. Managed `minimumVersion` can't be overridden by user or project settings. Run `claude update` to update right away. Homebrew keeps old versions on disk; run `brew cleanup` now and then. Homebrew picks its channel by cask name (`claude-code` is stable, `claude-code@latest` is latest). To make Claude Code refuse to start outside a version range, admins use `requiredMinimumVersion` and `requiredMaximumVersion` in managed settings ([[enterprise-admin]]).
 
-The native launcher on macOS and Linux is `~/.local/bin/claude`, a symlink into `~/.local/share/claude/versions/`. If you replace it with your own launcher, updates leave it alone. Remove it and run `claude update` to hand control back.
+The native launcher on macOS and Linux is `~/.local/bin/claude`, a symlink into `~/.local/share/claude/versions/`. If you replace it with your own script, updates leave it alone: new versions still install under `versions/`, but your launcher decides which one runs, and `claude doctor` reports that the launcher `was not created by the native installer`. To hand control back, optionally copy your launcher elsewhere, list `~/.local/share/claude/versions/`, run `ln -sfn ~/.local/share/claude/versions/VERSION ~/.local/bin/claude` with a listed version, then run `claude doctor` and check the warning is gone.
 
 ## Install on network storage
 

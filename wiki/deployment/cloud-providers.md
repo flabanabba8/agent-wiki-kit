@@ -16,9 +16,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[llm-gateways]]", "[[enterprise-admin]]", "[[models-and-effort]]", "[[data-and-privacy]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [bedrock-setup, vertex-ai-setup, claude-models-on-google-cloud, anthropic-managed-google-cloud, microsoft-foundry-setup, claude-platform-on-aws, third-party-providers]
 valid_until: 2027-03-15
 ---
@@ -41,7 +41,7 @@ Claude Code can run its model traffic through a cloud provider instead of a clau
 Prompt caching is on by default on all of them. The Agent Platform variable names keep the `VERTEX` spelling, and the login menu labels it "Google Vertex AI". If `CLAUDE_CODE_USE_BEDROCK` or `CLAUDE_CODE_USE_FOUNDRY` is set, it takes precedence over Claude Platform on AWS. Which Google Cloud offering you use depends on who manages it: Claude Models on Google Cloud (Anthropic managed) is the Anthropic-run API; Agent Platform (formerly Vertex AI) is Google-managed. On Bedrock, Agent Platform and Foundry, `/logout` is unavailable because the cloud credentials handle authentication.
 
 > [!contradiction]
-> `feature-availability.md` labels Microsoft Foundry "Anthropic-operated". `microsoft-foundry.md` and `data-usage.md` say each deployment's hosting option decides whether inference runs on Azure or on Anthropic infrastructure. For Hosted on Azure deployments, prompts and completions stay within Azure.
+> `feature-availability.md` labels Microsoft Foundry "Anthropic-operated". `microsoft-foundry.md` and `data-usage.md` say each deployment's hosting option decides whether inference runs on Azure or on Anthropic infrastructure.
 
 ## Amazon Bedrock
 
@@ -75,7 +75,7 @@ This is Anthropic's own API, with the same models and API features as the Claude
 export CLAUDE_CODE_USE_ANTHROPIC_AWS=1
 export ANTHROPIC_AWS_WORKSPACE_ID=wrkspc_01ABCDEFGHIJKLMN   # required
 export AWS_REGION=us-east-1
-# or: export ANTHROPIC_AWS_API_KEY=sk-ant-...   (takes precedence over SigV4)
+# or: export ANTHROPIC_AWS_API_KEY=your-workspace-api-key   (takes precedence over SigV4)
 ```
 
 The base URL is `https://aws-external-anthropic.{region}.api.aws`; override it with `ANTHROPIC_AWS_BASE_URL`. `awsAuthRefresh` works here too. `/login` → **Claude Platform on AWS · refresh credentials** re-runs it without a restart. The Advisor works here (v2.1.300 or later) but not on Bedrock. A `403`/`AccessDenied` response points at missing `aws-external-anthropic` IAM actions or a stale API key.
@@ -112,7 +112,7 @@ gcloud services enable aiplatform.googleapis.com
 export CLAUDE_CODE_USE_VERTEX=1
 export CLOUD_ML_REGION=global            # or eu / us / us-east5
 export ANTHROPIC_VERTEX_PROJECT_ID=YOUR-PROJECT-ID
-export VERTEX_REGION_CLAUDE_HAIKU_4_5=us-east5   # per-model override when a model lacks global
+# export VERTEX_REGION_CLAUDE_HAIKU_4_5=us-east5   # per-model override when a model lacks global
 ```
 
 - Credentials use the standard Application Default Credentials chain, including X.509 Workload Identity Federation through `GOOGLE_APPLICATION_CREDENTIALS`. Requests go to the project in `ANTHROPIC_VERTEX_PROJECT_ID` even if `GCLOUD_PROJECT`, `GOOGLE_CLOUD_PROJECT` or the credential file names another project.
@@ -144,9 +144,10 @@ Pin models before rolling out to a team using `ANTHROPIC_DEFAULT_FABLE_MODEL`, `
 
 | Provider | Unpinned `opus` | Unpinned `sonnet` | Background (small/fast) tasks |
 |---|---|---|---|
-| Bedrock | Opus 5.5 (primary model default) | Sonnet 4.5 | Default Sonnet model |
-| Agent Platform | Opus 5.5 (`claude-opus-5-5` primary) | Sonnet 4.5 | Default Sonnet model |
-| Foundry | Opus 4.6 | Your deployment name | Primary model |
+| Bedrock (Invoke API) | Opus 5.5 (primary model default) | Sonnet 4.5 | Default Sonnet model |
+| Bedrock (Mantle alone) | Opus 5.5 | Sonnet 5 | Primary model |
+| Agent Platform | Opus 5.5 (`claude-opus-5-5` primary) | Sonnet 5.5 | Default Sonnet model (Sonnet 5.5) |
+| Foundry | Opus 5.5 | Sonnet 5.5 | Primary model |
 | Claude Platform on AWS | Opus 5.5 | Sonnet 4.6 | — |
 
 ```bash
@@ -156,7 +157,8 @@ export ANTHROPIC_DEFAULT_SONNET_MODEL='us.anthropic.claude-sonnet-4-6'
 export ANTHROPIC_DEFAULT_HAIKU_MODEL='us.anthropic.claude-haiku-4-5-20251001-v1:0'
 ```
 
-- The unpinned primary model on Bedrock and Agent Platform is an Opus model, billed at Opus rates. To keep Sonnet 4.5 as primary, set `ANTHROPIC_MODEL` to its full ID.
+- The unpinned primary model on Bedrock and Agent Platform is an Opus model, billed at Opus rates. To keep Sonnet as primary (Sonnet 4.5 on Bedrock, Sonnet 5 on Agent Platform), set `ANTHROPIC_MODEL` to its full ID. On the Bedrock Invoke API and Agent Platform, a deployment that steers `ANTHROPIC_DEFAULT_SONNET_MODEL` without `ANTHROPIC_DEFAULT_OPUS_MODEL` keeps the steered Sonnet as default unless `enforceAvailableModels` is on.
+- **Sonnet 4.5 retires on Agent Platform and Foundry on November 30, 2026.** Set `ANTHROPIC_DEFAULT_SONNET_MODEL` to a newer model (such as `claude-sonnet-5`, or your deployment name on Foundry) and replace Sonnet 4.5 in `ANTHROPIC_MODEL`, `--model` and `availableModels`. Before v2.1.332 the `sonnet` alias resolves to Sonnet 4.5 there, so also set `ANTHROPIC_DEFAULT_OPUS_MODEL` to keep the default model on Opus. Requests to Sonnet 4.5 then fail, including background tasks.
 - Setting `ANTHROPIC_DEFAULT_HAIKU_MODEL` moves background tasks such as session titles onto Haiku. Choosing a primary model with `--model`, `ANTHROPIC_MODEL` or `model` moves them onto that model.
 - **Startup model checks** run on Bedrock and Agent Platform. An older pin triggers a prompt to update it, except for a pin in managed `env` or an application inference profile ARN (update to v2.1.314+ if the prompt keeps returning for a managed pin). A missing default falls back, for that session only, to earlier versions and then to Sonnet. A model your account can't invoke can be remembered as refused for up to a day (rechecked after ten minutes); `CLAUDE_CODE_SKIP_MODEL_ACCESS_MEMORY=1` turns the memory off. With `enforceAvailableModels` in managed settings (v2.1.287+), the checks use only models `availableModels` permits, written as the IDs the checks would send (including the region prefix on Bedrock). If a model is rejected mid-session, Claude Code switches with a `Switched to <fallback> because <model> is not available` message, unless the session is on a pinned model or an ARN; `/model` then `s` picks a model without changing your default, and `CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1` makes rejected requests fail instead (remove any fallback model chain too). On Foundry a missing default deployment falls back to an older model of that family or the request fails.
 - **1M context:** on Bedrock (Invoke and Mantle), Agent Platform and Foundry, Fable models, Sonnet 5 and later, and Opus 4.7 and later run with 1M by default (v2.1.287+), with no `[1m]` suffix. `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` keeps 200K. For Opus 4.6 and Sonnet 4.6, append `[1m]` to the pinned ID. An application inference profile ARN gets 1M when a `modelOverrides` entry maps its model to it. On Foundry, Claude Code reads the model from the deployment name, so name deployments with the model ID (such as `claude-opus-4-8`) or map them with `modelOverrides`; an unmatched name is assumed to have a 1M window.
@@ -172,7 +174,8 @@ Everything local works on every provider: the CLI, Agent SDK, IDE extensions, su
 | Web search | ✗ | ✓ | ✓ | Opus 4, Sonnet 4, Haiku 4.5 and later | ✓ |
 | Fast mode | ✗ | ✗ | ✗ | Fable 5.2 (`global`, `us`, `eu`) | ✗ |
 | Advisor | ✗ | v2.1.300+ | v2.1.300+ | ✗ | ✗ |
-| Channels, Code Mode | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Channels | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Code Mode | ✓ (experimental) | ✓ (experimental) | ✓ (experimental) | ✓ (experimental) | ✓ (experimental) |
 | Auto mode | Sonnet 5+, Opus 4.7+, Haiku 5.5, Fable | ✓ | ✓ | Sonnet 5+, Opus 4.7+, Haiku 5.5, Fable | Sonnet 5+, Opus 4.7+, Haiku 5.5, Fable |
 | GitHub Actions | ✓ | ✗ | ✗ | ✓ | ✓ |
 | GitLab CI/CD | ✓ | ✓ | ✓ | ✓ | ✗ |

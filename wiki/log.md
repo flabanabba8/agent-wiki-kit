@@ -10,6 +10,10 @@ corrections belong here, never on the pages.
 
 > Older entries: `wiki/log-2026-10.md`, `wiki/log-2026-09.md` (not indexed).
 
+## 2026-11-30 - Parity with the source wiki
+
+Automated export: 55 page(s) brought level with the source wiki's latest re-verification; the manifest lists the sources they cite.
+
 ## 2026-11-30 - Parity with the source wiki; image and analysis worker skills removed
 
 Brought 75 pages level with the source wiki's 2026-11-14 re-verification against the official docs snapshot, changelog 2.1.299 to 2.1.332 and the 2026-11-25 agentic research ingest (MCP 2026-07-28 spec, eval leakage, multi-agent and memory papers, security reports). New page: [[honcho]]. The manifest now lists 520 sources.

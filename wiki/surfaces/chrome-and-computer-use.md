@@ -13,9 +13,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[desktop-app]]", "[[ide-integrations]]", "[[mcp]]", "[[sandboxing-and-security]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-in-chrome, browser-automation, computer-use, screen-control, chrome-extension]
 ---
 
@@ -63,13 +63,13 @@ claude --chrome
 The first launch shows a one-time intro dialog. After that, ask for a browser task, for example: "Go to code.claude.com/docs, click the search box, type hooks, and tell me what results appear." Permission prompts start with `Claude in Chrome wants to` and let you allow all actions on that site for the session.
 
 - **`/chrome`**:
-  - Shows connection status. The integration works when it reads "Status: Enabled" and "Extension: Installed".
+  - Shows connection status.
   - **Reconnect extension** restores a dropped connection.
-  - **Select browser…** chooses among connected browsers.
-  - **Enabled by default** loads browser tools in every session, which costs context; the CLI and VS Code share the setting (in VS Code it's a switch after typing `/chrome`, and from v2.1.287 each session then connects at start instead of on `@browser`). The "Claude in Chrome extension detected" startup dialog sets it too: **Yes, use my browser** turns it on, **No, keep browser tools off** (or Esc) turns it off. `--no-chrome` turns the integration off for one session.
+  - Lets you choose among connected browsers; Claude keeps your choice when another browser connects.
+  - The option that turns Chrome on by default loads browser tools in every session, which costs context; the CLI and VS Code share the setting (in VS Code it's a switch after typing `/chrome`, and from v2.1.287 each session then connects at start instead of on `@browser`). The "Claude in Chrome extension detected" startup dialog sets it too: **Yes, use my browser** turns it on, **No, keep browser tools off** (or Esc) turns it off. `claude --no-chrome` turns the integration off for one CLI session while the setting stays on.
 - **Install prompt**: if Claude needs a browser and finds no extension, an interactive session offers **Install extension**, **Not now** or **Don't ask again**. The prompt is suppressed when `deniedMcpServers` blocks the `claude-in-chrome` server, or when a `managed-mcp.json` is deployed without allowing Claude in Chrome alongside the managed set.
 - **VS Code**: no flag is needed. Type `@browser` followed by the task; `/chrome` or **Claude in Chrome** in the Customize menu checks and manages the connection, with a claude.ai sign-in ([[ide-integrations]]).
-- **Permissions**: a project's settings files can't turn Claude in Chrome on: `CLAUDE_CODE_ENABLE_CFC` set in a project's `env` is ignored with a warning; use `--chrome`, `/chrome` or user settings. Site permissions come from the Chrome extension's own settings; in auto mode, a browser call the classifier approves skips the extension's per-site check unless your rules deny the site. In VS Code the prompt is a card in the chat panel that can also allow the site. In plan mode, recording a GIF or opening a new tab also prompts first ([[permissions-and-modes]]).
+- **Permissions**: a project's settings files can't turn Claude in Chrome on: `CLAUDE_CODE_ENABLE_CFC` set in a project's `env` is ignored with a warning; use `--chrome`, `/chrome` or user settings. Approve a site when Claude Code asks; in auto mode, a browser call the classifier approves can skip the extension's per-site check unless your rules deny the site. In VS Code the prompt is a card in the chat panel. In plan mode, recording a GIF or opening a new tab also prompts first ([[permissions-and-modes]]).
 - **Tool list**: run `/mcp`, select `claude-in-chrome`, then **View tools**.
 
 ### How it behaves
@@ -114,7 +114,7 @@ On Windows, an `EADDRINUSE` named-pipe conflict means another process holds the 
 
 ## Computer use
 
-Computer use is a research preview for Pro, Max and Ultra only; it isn't available on Team or Enterprise.
+Computer use requires a Pro, Max or Ultra plan and isn't available on Team or Enterprise. The CLI version is a research preview.
 
 - It needs claude.ai auth and an interactive session, so it doesn't run with `-p`.
 - It isn't available in the Linux desktop app.
@@ -143,12 +143,12 @@ Enabling computer use grants no app access by itself. The first time Claude need
 |---|---|---|
 | View only | See the app in screenshots | Browsers, trading platforms |
 | Click only | Click and scroll, but not type or use shortcuts | Terminals, IDEs |
-| Full control | Click, type, drag, use shortcuts | Everything else |
+| Full access | Click, type, drag, use shortcuts | Most other apps |
 
 Apps with broad reach get an extra warning before you approve them:
 
-- Terminals and IDEs: "Equivalent to shell access"
-- Finder: "Can read or write any file"
+- Terminals and IDEs: "Can run commands on your computer"
+- Finder: "Can open, change, or delete any file, and run apps and scripts"
 - System Settings: "Can change system settings"
 
 Approve Finder to let Claude click the desktop, the Dock or a Finder window.

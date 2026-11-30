@@ -13,9 +13,9 @@ sources:
   - raw/docs/changelog-2.1.326-to-2.1.332.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[workflows]]", "[[sessions-and-checkpoints]]", "[[hooks]]"]
 created: 2026-09-15
-updated: 2026-11-25
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-25
+last_verified: 2026-11-30
 aliases: [git-worktrees, agent-view, claude-agents, background-sessions, parallel-sessions]
 valid_until: 2027-03-15
 ---
@@ -65,7 +65,7 @@ The fetch never waits for terminal input: a prompt for a password, passphrase or
 
 ### Isolation enforcement
 
-While a session is in a worktree, Claude Code blocks four kinds of tool call, and the same checks apply to every subagent it spawns:
+A session is isolated when you start it with `--worktree` (without `--tmux`) or Claude moves it with `EnterWorktree`. While it is isolated, Claude Code blocks four kinds of tool call, and the same checks apply to every subagent it spawns:
 - `Edit`/`Write`/`NotebookEdit` calls that target the main checkout.
 - Bash, PowerShell or Monitor commands whose working directory is (or can't be shown not to be) the main checkout.
 - Git pointed at the main checkout (`git -C`, `--git-dir`, `GIT_DIR`, `GIT_WORK_TREE`, or `cd` then git).
@@ -85,10 +85,10 @@ Ask Claude to "use worktrees for your agents", or add `isolation: worktree` to a
 
 ### Cleanup
 
-- **When you exit an interactive session**: a clean, unnamed worktree is removed together with its branch. A named session, or a worktree that holds work (changed or untracked files, uncommitted submodule work, new commits), whose state can't be verified, or that is on another branch with commits past its starting commit, asks whether to keep or remove it (keeping prints a `claude --worktree <name> --resume` command; removing deletes the worktree and its own branch but never the other branch). For a worktree your `WorktreeCreate` hook made, see `WorktreeRemove`.
+- **When you exit an interactive session**: a clean, unnamed worktree is removed together with its branch. A named session, or a worktree that holds work (changed or untracked files, uncommitted submodule work, new commits), whose state can't be verified, or that is on another branch with commits past its starting commit, asks whether to keep or remove it (keeping lets you return with `claude --worktree <name> --resume <session-id>` from the main checkout; removing deletes the worktree and its own branch but never the other branch). Gitignored files such as `.env` don't count as work, so copy out any you need. If Claude Code finds another session in the worktree, it stays even if you choose removal. For a worktree your `WorktreeCreate` hook made, see `WorktreeRemove`.
 - **`-p` runs** never clean up. Run `git worktree remove <path>`, and if git says it is locked, run `git worktree unlock` first.
-- **The periodic sweep** removes subagent and background-session worktrees older than `cleanupPeriodDays`. It skips any worktree with changes or unpushed commits, any worktree you made with `git worktree add`, and any worktree without Claude Code's marker. While an agent runs, Claude Code holds a `git worktree lock` on its worktree, and the sweep releases a lock left by a session whose process exited (never one you set yourself).
-- A session that ended inside a worktree without exiting it returns to that worktree on resume (interactive, `--continue`/`--resume` with `-p`, and the Agent SDK). If the worktree directory is gone, the session continues in the launch directory. `--fork-session` starts in the launch directory. A worktree Claude made with git records the transcript under its directory; a hook-made one keeps it at the launch directory.
+- **The periodic sweep** removes subagent and background-session worktrees older than `cleanupPeriodDays`. It skips any worktree with changes or unpushed commits, and any worktree you made with `git worktree add` outside `.claude/worktrees/`. While an agent runs, Claude Code holds a `git worktree lock` on its worktree, and the sweep releases a lock left by a session whose process exited (never one you set yourself).
+- A session that ended isolated in a worktree without exiting it returns to that worktree on resume (interactive, `--continue`/`--resume` with `-p`, and the Agent SDK). If the worktree directory is gone, the session continues in the launch directory. `--fork-session` starts in the launch directory. A worktree Claude made with git records the transcript under its directory; a hook-made one keeps it at the launch directory.
 
 ### Non-git VCS
 
@@ -114,7 +114,7 @@ In stream-json output, `startup_failure_reason` is `worktree_unverified` or `wor
 |---|---|
 | Shell | `claude --bg "investigate the flaky test"` (the prompt is positional; `--bg` can't be combined with `-p`). Add `--name`, `--agent code-reviewer`, `--model`, or `--resume <session-id>` |
 | Shell, no model | `claude --bg --exec 'pytest -x'` runs a PTY-backed shell job |
-| Inside a session | `/background` or `/bg` (optionally followed by a prompt), or `←` on an empty prompt |
+| Inside a session | `/background` or `/bg` (optionally followed by a prompt), or `←` on an empty prompt. While a `/ship` or `/steward` watch is on, `/bg` leaves the session in the foreground, and a watch doesn't start in a background session (v2.1.331 or later) |
 | Copy of a session | `/fork` copies the conversation into a new background session while the original keeps going. `/subtask` starts a forked subagent instead |
 | Agent view | Type a prompt and press `Enter`. Each prompt starts a new session |
 
@@ -176,6 +176,6 @@ To turn agent view off, set `disableAgentView: true` or `CLAUDE_CODE_DISABLE_AGE
 - Deleting a session in agent view removes its Claude-created worktree, uncommitted changes included; `claude rm` keeps a worktree with uncommitted changes and refuses to delete one with unpushed commits unless you push them or use the `--discard-unpushed` command the refusal prints. A worktree you made yourself, or one whose `.git` file is gone, stays on disk. Commit first.
 - Each session draws on your subscription usage separately, so ten sessions use quota roughly ten times as fast.
 - After a reboot, sessions show as failed (within 48 hours) or stopped. Attach or reply to resume them.
-- `Could not resolve authentication method` on dispatch: run `claude daemon stop --any --keep-workers`, then dispatch again.
+- A background session shows `Not logged in` while interactive sessions work: confirm `/login` or an API key, run `claude daemon stop --any --keep-workers`, run `claude agents` to start a fresh supervisor (from a shell where `CLAUDE_CODE_OAUTH_TOKEN` is set, if you use it), then `claude respawn <id>` and resend your message.
 
 For resuming and naming sessions in general, see [[sessions-and-checkpoints]]. To run agents from a script instead, see [[headless-mode]].

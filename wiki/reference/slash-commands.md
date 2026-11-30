@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[cli-reference]]", "[[skills]]", "[[context-window]]", "[[sessions-and-checkpoints]]", "[[models-and-effort]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [slash-command-list, claude-commands, in-session-commands, built-in-commands]
 ---
 
@@ -23,7 +23,7 @@ Commands control Claude Code from inside a session; type `/` to list and filter 
 
 - **Position.** A command is recognized only at the start of a message; the text after it becomes its arguments. Skills are the exception: `/skill-a /skill-b do XYZ` loads every leading skill (up to six), each receiving the trailing text.
 - **Mid-response.** A command sent while Claude is responding queues until the turn ends. Some run immediately, such as `/status`, `/tasks` and `/usage`; in fullscreen rendering, dialogs such as `/theme` and `/help` open immediately too.
-- **Availability.** Platform, plan, provider and policy decide which commands appear. An unmatched name returns `Unknown command` in an interactive terminal; in `-p` runs, the SDK, the Desktop Code tab, the VS Code chat panel, cloud sessions and routines it reaches Claude as a prompt, with a note and the commands available there, unless it names a built-in that can't run in that session. A command your organization's policy disables answers for itself, as the cloud-session commands do when `allow_remote_sessions` is off.
+- **Availability.** Platform, plan, provider and policy decide which commands appear. An unmatched name returns `Unknown command` in an interactive terminal; in `-p` runs, the SDK, the Desktop Code tab, the VS Code chat panel, cloud sessions and routines it reaches Claude as a prompt, with a note and the commands available there, unless it names a built-in that can't run in that session. An unavailable command returns `Unknown command` or a message saying why it is unavailable, as the cloud-session commands do when `allow_remote_sessions` is off.
 - **Menu matching.** The top suggestion is highlighted only when your letters match a name or alias from the start of the name or of a word in it, ignoring `:`, `_` and `-`: `/adddir` highlights `/add-dir`, `/new` highlights `/clear`. After a typo nothing is highlighted and `Enter` submits your text as typed.
 - **Hidden commands** such as `/heapdump` appear only once you type the full name.
 
@@ -48,7 +48,7 @@ Commands control Claude Code from inside a session; type `/` to list and filter 
 | `/cd <path>` | Move the session to another working directory, keeping the conversation |
 | `/add-dir <path>` | Add a working directory for file access |
 | `/copy [N]` | Copy the Nth-latest response; picker for code blocks, `w` writes to a file |
-| `/export [filename]` | Export the conversation as plain text |
+| `/export [filename]` | Export the conversation as plain text; with a filename, v2.1.327+ refuses one that already exists |
 | `/exit` | Exit; in an attached background session, detach. Alias `/quit` |
 
 Context management is on [[context-window]]; resuming and rewinding on [[sessions-and-checkpoints]].
@@ -80,7 +80,7 @@ See [[models-and-effort]].
 | `/update-config [request]` | (S) Describe a settings change (allow a command, set an env var, add a hook) and Claude edits the matching `settings.json` |
 | `/hooks` | View hook configurations |
 | `/keybindings` | Open your keybindings file |
-| `/privacy-settings` | View and update privacy settings (Pro and Max) |
+| `/privacy-settings` | View and update privacy settings, or get a link to them on claude.ai (Pro, Max and Ultra) |
 
 See [[permissions-and-modes]], [[settings]] and [[claude-md-and-memory]].
 
@@ -130,6 +130,9 @@ See [[worktrees-and-background-work]], [[workflows]] and [[routines-and-scheduli
 | `/verify` | (S) Build, run and observe the app to confirm a change works |
 | `/run` | (S) Launch and drive the app |
 | `/run-skill-generator` | (S) Write a per-project skill teaching `/run` and `/verify` to launch the app |
+| `/ship [level] [pr] [+bot]` | (S) Commit and push, open a PR if the branch has none, review the change, then watch the PR in this session and push fixes for feedback and failing checks; `/ship stop` ends the watch. `/ship:review` aliases `/code-review` |
+| `/steward [pr] [+bot]` | (S) Watch your open PR and push fixes for feedback and failing checks, without `/ship`'s review; `/steward stop` ends it. Alias `/ship:steward` |
+| `/claude-approvals [what to change or explain]` | (S) Edit, explain or tune a Claude Approvals policy file or classifier (v2.1.331+; needs feature-flag fetching) |
 | `/install-github-app` | Install the Claude GitHub App, optionally with Actions workflows |
 
 See [[ci-cd-and-code-review]].
@@ -169,7 +172,7 @@ See [[costs-and-usage]].
 | :--- | :--- |
 | `/theme`, `/color [color\|default]` | Color theme, including `auto`, daltonized, ANSI and custom themes; prompt bar color for this session |
 | `/output-style [style]` | List output styles or switch to one, e.g. `/output-style concise` |
-| `/tui [default\|fullscreen]` | Switch renderer and relaunch with the conversation intact |
+| `/tui [classic\|fullscreen]` | Switch renderer and relaunch; `default`, or `classic` on v2.1.327+, selects the classic renderer |
 | `/focus` | Toggle the focus view (fullscreen only) |
 | `/scroll-speed` | Mouse-wheel scroll speed (fullscreen only) |
 | `/output-style [style]` | List output styles or switch, e.g. `/output-style concise` |
@@ -193,8 +196,10 @@ See [[interface]].
 | `/artifacts` | List (this session's first), attach, open or copy links to your artifacts; the `⧉` footer pill opens it |
 | `/slides [brief]` | (S) New Claude Slides presentation artifact from your brief (v2.1.265+; needs artifacts and the Slides template) |
 | `/artifact-capabilities`, `/artifact-diagramming` | (S) Load the reference for runtime capabilities a published artifact can use (connectors, file download); load diagramming guidance with inline SVG that reads in light and dark themes |
+| `/motion [brief]` | (S) New Claude Motion animation artifact from your brief (v2.1.323+; Desktop app local sessions and cloud sessions; Team or Enterprise with the Motion template) |
+| `/whiteboard [brief]` | (S) New Claude Whiteboards artifact from your brief (v2.1.323+; needs artifacts and the Whiteboards template) |
 | `/design [brief]` | (S) Draft artboards on a canvas artifact you can edit, export or implement ([[artifacts]]) |
-| `/design-sync [hint]`, `/design-login` | (S) Upload your repo's React design system to Claude Design; authorize its design-system access |
+| `/design-sync [hint]`, `/design-login` | (S) Publish your repo's React design system to claude.ai as a Design System artifact (v2.1.329+ and a session meeting the artifact requirements; otherwise it stops or uploads to standalone claude.ai/design); authorize design-system access |
 | `/dataviz [request]` | (S) Chart and dashboard design guidance |
 | `/claude-api [subcommand]` | (S) Claude API and Managed Agents reference, with subcommands such as `migrate`, `prompt-audit`, `latency-optimize`, `api-version` and `managed-agents-secure` |
 | `/plugin-authoring` | Load the reference Claude works from to write a mod; from a built-in plugin you can turn off in `/plugin` (v2.1.287+) |

@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[headless-mode]]", "[[slash-commands]]", "[[environment-variables]]", "[[permissions-and-modes]]", "[[worktrees-and-background-work]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 ---
 
@@ -38,7 +38,7 @@ aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 | Command | Purpose |
 |---|---|
 | `claude update`, `claude install [version]` | Update to the latest version; install or reinstall the native binary at a version such as `2.1.118`, `stable` or `latest` |
-| `claude auth login`, `claude setup-token` | Sign in: `--email` pre-fills the address, `--sso` forces SSO, `--console` bills API usage to Anthropic Console instead of a subscription. Or print a long-lived, unsaved OAuth token for CI (Claude subscription required) |
+| `claude auth login`, `claude setup-token` | Sign in: `--email` pre-fills the address, `--sso` forces SSO, `--console` bills API usage to Anthropic Console instead of a subscription. When managed settings require a Claude apps gateway sign-in, run it with no flags in a terminal (v2.1.316+); if it points you to `/login`, run that inside `claude`. Or print a long-lived, unsaved OAuth token for CI (Claude subscription required) |
 | `claude auth logout`, `claude auth status` | Log out; auth status as JSON (`--text` for human-readable), exit 0 when logged in, 1 when not; includes `loginExpiresAt`, the date a stored claude.ai sign-in ends, and `claude -p` warns on stderr starting 10 days before |
 | `claude doctor` | Read-only install, settings and Remote Control diagnostics without starting a session |
 
@@ -103,12 +103,12 @@ See [[models-and-effort]].
 | Flag | Effect |
 |---|---|
 | `--permission-mode` | `default` (alias `manual`), `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`. Overrides `defaultMode` |
-| `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions`; or add `bypassPermissions` to the `Shift+Tab` cycle without starting in it |
+| `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions`; or add `bypassPermissions` to the `Shift+Tab` cycle without starting in it; while it is in the cycle of an interactive terminal session, most edits and commands in plan mode run with no prompt, before you approve a plan |
 | `--allowedTools`, `--allowed-tools`, `--disallowedTools`, `--disallowed-tools` | Rules that run without prompting, e.g. `"Bash(git log *)" "Read"`; deny rules, where a bare name removes the tool (`"*"` all tools, `"mcp__*"` all MCP tools) and a scoped rule like `Bash(rm *)` denies matching calls only |
 | `--tools` | Restrict built-in tools: `""` none, `"default"`, or a list like `"Bash,Edit,Read"`; MCP tools unaffected |
 | `--permission-prompt-tool`, `--permission-prompts` | MCP tool that answers permission prompts in non-interactive mode; in print mode, `host` (default) sends prompts to the SDK host or prompt tool and `none` denies them |
 | `--add-dir` | Extra working directories for file access; most `.claude/` configuration isn't discovered there |
-| `--restricted` | For evaluation harnesses: removes command- and code-running tools and WebFetch unless named in `--tools`, confines file tools to the working directories, loads only managed settings and `--settings`, refuses `bypassPermissions` and cloud sessions. Same as `CLAUDE_CODE_RESTRICTED=1` |
+| `--restricted` | For evaluation harnesses: removes command- and code-running tools and WebFetch unless named individually in `--tools`; hooks, plugins and MCP servers passed with flags can still run commands. Confines file tools to the working directories and some of Claude Code's own files, loads only managed settings and `--settings`, refuses `bypassPermissions` and new cloud sessions. Same as `CLAUDE_CODE_RESTRICTED=1` |
 
 Rule syntax and modes: [[permissions-and-modes]]. Tool names: [[tools-reference]].
 
@@ -136,7 +136,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 
 ### Configuration loading
 
-- `--settings`, `--setting-sources`: settings file path or inline JSON, overriding matching keys for the session (file up to 2 MiB); load only some sources: `user`, `project`, `local`.
+- `--settings`, `--setting-sources`: settings file path or inline JSON, overriding matching keys for the session, though most lists merge with the file-based ones (file up to 2 MiB); load only some sources: `user`, `project`, `local`.
 - `--mcp-config`, `--strict-mcp-config`: load MCP servers from JSON files or strings (with `-p`, waits for pending servers up to `MCP_TIMEOUT`); use only servers from `--mcp-config`.
 - `--plugin-dir`, `--plugin-url`: load a plugin directory, `.zip`, or folder of plugins for this session, repeated per path; fetch a plugin `.zip` from a URL.
 - `--agent`, `--agents`, `--disable-slash-commands`: run the session as a named agent (overrides the `agent` setting); define subagents as JSON, where invalid JSON exits at startup; disable all skills and commands.
@@ -146,7 +146,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 
 - `--bg`, `--background`: start as a background agent and return the session ID; can't be combined with `-p`. `--exec` runs a shell command as a PTY-backed background job.
 - `--worktree`, `-w`, `--tmux`: start in a git worktree at `<repo>/.claude/worktrees/<name>`, accepting `#<number>`, a GitHub PR URL or a GitLab MR URL; create a tmux session for it, where `--tmux=classic` forces classic tmux over iTerm2 panes.
-- `--cloud`, `--environment <environment-id>`: with a task, create a cloud session; with a session ID or URL plus `-p`, queue a follow-up (`--remote` is a deprecated alias). Or create the cloud session on a self-hosted environment (`ccpool_` IDs), where `--ref <branch>` sets the checkout base.
+- `--cloud`, `--environment <environment-id>`: with a task, create a cloud session; with a session ID or URL plus `-p`, queue a follow-up (`--remote` is a deprecated alias). Or create the cloud session on a self-hosted environment (`ccpool_` IDs), where `--ref <branch>` bases the checkout on a named ref (v2.1.224+), `--metadata <key=value>` (repeatable; no secrets) labels the session for the orchestrator's `--hook-label`, and `--correlation-id <id>` reaches the `spawn-runner` hook as `CLAUDE_RUNNER_CORRELATION_ID` (the last two v2.1.328+).
 - `--remote-control`, `--rc`: interactive session with Remote Control enabled; `--remote-control-session-name-prefix <prefix>` prefixes auto-generated names.
 - `--teammate-mode`, `--channels`: agent team display `in-process` (default), `auto`, `tmux`, `iterm2`; listen for channel notifications from `plugin:<name>@<marketplace>` entries, where `--dangerously-load-development-channels` enables channels off the approved allowlist, for development.
 

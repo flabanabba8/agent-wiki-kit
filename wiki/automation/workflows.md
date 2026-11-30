@@ -9,9 +9,9 @@ sources:
   - raw/docs/official/env-vars.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[skills]]", "[[models-and-effort]]", "[[costs-and-usage]]", "[[worktrees-and-background-work]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [dynamic-workflows, workflow-tool, ultracode, deep-research, orchestrate-subagents]
 valid_until: 2027-03-15
 ---
@@ -42,7 +42,7 @@ A workflow fits a codebase-wide bug sweep, a 500-file migration, research whose 
   ```text
   ultracode: audit every API endpoint under src/routes/ for missing auth checks
   ```
-  The keyword works only in prompts you type yourself. It does nothing in a `-p` prompt, a scheduled task, a webhook payload, or a relayed PR comment. Dismiss the highlight with `Option+W` (macOS) or `Alt+W`, or turn off "Ultracode keyword trigger" in `/config`.
+  The keyword works only in prompts you type yourself. It does nothing in a `-p` prompt, a scheduled task, a webhook payload, or a relayed PR comment. To use the word without asking for a workflow, put it in backticks for one prompt. If it is already highlighted, press Backspace right after the word or press `Alt+W` (`Option+W` on macOS with Option as Meta). To stop it for every prompt, turn off "Ultracode keyword trigger" in `/config`.
 - Turn on **ultracode** for the whole session: press `Tab` on the `/effort` slider to flip the **Ultracode** toggle then `Enter`, run `/effort ultracode`, or launch with `claude --effort ultracode` (which also sets `xhigh` effort). Claude then plans a workflow, sometimes several in a row, for every substantive task, at whichever effort level the session runs at. That uses more tokens and time per request and reaches subscription limits sooner. Turn it off with `/effort ultracode off`. The `ultracode` setting makes it the default for new sessions (see [[models-and-effort]]). While ultracode is on, the `Large workflow` warning, the session's concurrent-subagent limit for Agent-tool subagents and the first-launch approval in auto mode don't apply.
 
 Example prompt shapes: "use a workflow to run npx tsc --noEmit and keep fixing until the type check passes or two rounds make no progress", or "…migrate every component under src/components/ to TypeScript, each file in its own isolated copy".
@@ -138,10 +138,10 @@ The prompt cache for workflow agents lasts 5 minutes by default. Set `subagentPr
 - Try a small slice first, such as one directory. Token use per agent shows in `/workflows`.
 - A `Large workflow` warning appears above 25 agents or 1.5 million projected tokens. It is advisory only and doesn't appear when ultracode is on.
 - **Size guideline** (advice to Claude, not a hard cap): `workflowSizeGuideline` is `unrestricted`, `small` (<5 agents), `medium` (<10, the default), or `large` (<50). Pro defaults to `small`. Set it with `/config workflowSizeGuideline=small` or in a settings file.
-- Agent models follow the same order as subagents, and a model the script names counts as the per-invocation choice. Ask Claude to use a smaller model for easy stages. See [[costs-and-usage]].
+- Agent models follow the same order as subagents, and a model the script names counts as the per-invocation choice. Ask Claude to use a smaller model for easy stages. `CLAUDE_CODE_SUBAGENT_EFFORT` (`low` to `max`, v2.1.315 or later) sets the default effort for subagents and workflow agents. See [[costs-and-usage]].
 
 ## Turn workflows off
 
-Toggle Dynamic workflows off in `/config`, set `"disableWorkflows": true` (in user settings, or in managed settings for an organization), or set `CLAUDE_CODE_DISABLE_WORKFLOWS=1`. That removes `/workflows`, the bundled workflow commands, `/workflow-authoring`, the `ultracode` keyword and the **Ultracode** toggle in `/effort`; a run already in progress keeps going. No managed setting disables ultracode alone, and an effort cap lowers a session's effort level without turning ultracode off.
+Toggle Dynamic workflows off in `/config`, set `"disableWorkflows": true` (in user settings, or in managed settings for an organization), or set `CLAUDE_CODE_DISABLE_WORKFLOWS=1`. That removes the `/workflows` progress view, the bundled workflow commands, `/workflow-authoring`, the `ultracode` keyword and the **Ultracode** toggle in `/effort`; a run already in progress keeps going. No managed setting disables ultracode alone, and an effort cap lowers a session's effort level without turning ultracode off.
 
 For running independent sessions in parallel instead, see [[worktrees-and-background-work]].

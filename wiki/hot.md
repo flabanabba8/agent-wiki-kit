@@ -10,11 +10,12 @@ Recent decisions, fixes and gotchas. Read this first in a new session, then `ind
 ## Wiki State
 
 - **79 pages**: start (3), using (9), extending (7), automation (7), surfaces (7), deployment (6), reference (7), sdk-and-api (8), research (14), ecosystem (9), project (2)
-- **~160K words**, 1,399 wikilinks (76 unique), 520 raw files
+- **~165K words**, 1,401 wikilinks (76 unique), 536 raw files
 - Sources are not in the repo: run `./scripts/sources.py fetch` to rebuild `raw/` from the manifest.
 
 ## Compressed Observations (newest first)
 
+✅ 2026-11-30 Parity with source wiki: 55 page(s) updated by the automated export
 ✅ 2026-11-30 Parity with source wiki: 75 pages re-verified to 2.1.332, honcho page, 520 sources
 🔧 2026-11-30 Removed disposable-vision/tasks and write-a-skill; refetch HTML guard and OpenCode banner fixed
 💡 2026-10-29 Ponytail mandatory for coding in every harness; bundled 5.3.3; evidence on coding-principles

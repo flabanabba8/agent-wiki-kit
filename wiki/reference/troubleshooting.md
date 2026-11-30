@@ -13,9 +13,9 @@ sources:
   - raw/docs/official/jetbrains.md
 related: ["[[install-and-setup]]", "[[settings]]", "[[network-config]]", "[[context-window]]", "[[mcp]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [claude-code-not-working, fix-claude-code, claude-doctor, common-error-messages]
 ---
 

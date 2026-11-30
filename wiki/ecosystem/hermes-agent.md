@@ -35,7 +35,7 @@ sources:
 related: ["[[openai-codex]]", "[[skills]]", "[[hooks]]", "[[mcp]]", "[[subagents]]", "[[agent-standards]]"]
 created: 2026-09-17
 updated: 2026-09-25
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 confidence: high
 aliases: [hermes-agent, nous-research-hermes, hermes-vs-claude-code, hermes-config-yaml, moving-a-claude-code-setup-to-hermes]
 valid_until: 2027-03-15

@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[install-and-setup]]", "[[permissions-and-modes]]", "[[mcp]]", "[[plugins]]", "[[chrome-and-computer-use]]", "[[desktop-app]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-14
+last_verified: 2026-11-30
 aliases: [vs-code-extension, jetbrains-plugin, cursor-extension, ide-mcp-server, claude-code-in-intellij]
 ---
 
@@ -52,19 +52,19 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
   - hooks and permission rules that come from managed settings or plugins are read-only there
 - **Context**:
   - Selected text is sent automatically, except from files matching `files.exclude`, `search.exclude` or (with `respectGitIgnore` on) `.gitignore`, where Claude gets at most the path (chat panel only; the integrated terminal can still receive it, so add a `Read` deny rule). The open file's name is sent too. Turn off `attachSelection` (v2.1.300 or later) or `attachOpenFile` (v2.1.271 or later) to stop either, in the panel and in the integrated terminal; `Option+K` / `Alt+K` still inserts a selection as an @-mention.
-  - Type `@` for fuzzy file or folder mentions, and `@terminal:name` to include a terminal's output.
+  - Type `@` for fuzzy file or folder mentions, and `@terminal:name` to include a terminal's output. Right-click files or folders in the Explorer and choose **Claude Code: Add to Chat** to @-mention them (v2.1.327 or later).
   - Type `@browser` for Chrome tasks ([[chrome-and-computer-use]]).
   - Paste images, or hold `Shift` while dragging files in. An image can be sent without text. A paste over 800 characters or 2 line breaks is marked so Claude can tell it from typing, and invisible Unicode formatting characters are stripped.
 - **Indicators**:
-  - a context-window meter
+  - a context-window meter, shown once usage passes `contextUsageThreshold` (50% by default; v2.1.330 or later)
   - a prompt-cache clock that counts down the cache lifetime and turns red once the cache has likely expired
-  - an agent count such as **2 agents**, which opens a map of subagents, background shells and other running tasks, each with a Stop; typed `/tasks` opens the same map
+  - an agent count such as **2 agents**, which opens a map of subagents, background shells and other running tasks, each with a Stop; typed `/tasks` opens the same map, and typed `/workflows` does too (v2.1.330 or later)
 - **Side questions**: `/btw <question>` answers in a side panel without adding to the conversation (v2.1.227 or later).
 - **Suggested prompts**: gray italic text in the empty prompt box; `Tab` accepts it, and `promptSuggestionEnabled: false` in `~/.claude/settings.json` (or `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `false`) turns it off. Each costs a short background request.
 - **Bookmarks**: **Bookmark response** on a response, reviewed in the Bookmarks panel or with `/bookmarks` (v2.1.286 or later).
 - **Files Claude sends you**: over Remote Control, the `SendUserFile` tool shows a row you click to open the file (v2.1.295 or later); network-host paths aren't linked.
 - **Math**: LaTeX in responses is typeset from v2.1.301 (`$$ $$`, `\[ \]`, `$ $`, `\( \)` and fenced `math` blocks), not in terminal mode.
-- **Stop**: clicking **Stop** or `Esc` ends the turn; background agents keep running until they finish or you stop them from the map (v2.1.286 or later).
+- **Stop**: stopping Claude ends the turn (`Esc` does so unless `escapeStopsClaude` is off, v2.1.330 or later); background agents keep running until they finish or you stop them from the map (v2.1.286 or later).
 - **Focus view**: `Ctrl+Option+F` / `Ctrl+Alt+F` hides tool calls and thinking behind expandable rows.
 - **Typed commands open dialogs**:
   - `/usage` opens Account & usage; on Vertex, Bedrock, Foundry and API keys it shows session cost and tokens instead of plan limits, plus recommendations such as trimming a large `CLAUDE.md` with a **Fix** button (v2.1.305 or later, hidden while Remote Control is connected).
@@ -81,6 +81,7 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 - **Shared history**: the extension and CLI share conversation history, so `claude --resume` in a terminal can pick up an extension conversation.
 - **Reviewing edits**: the proposed-change diff has **Accept this change** / **Reject this change** buttons under each change (also **Accept/Reject Change at Cursor** in the Command Palette); diffs over 100 changes are reviewed as a whole file.
 - **After a reload**: Claude continues an interrupted step (`continueAfterReload`); a step interrupted in plan mode stops with a notice instead. A conversation whose last two opens didn't finish stays closed with an **Open it anyway** notice. `CLAUDE_CODE_RESUME_*` variables have no effect in the panel.
+- **Fork from the latest message**: type `/fork` in the prompt box once Claude finishes; text after it, as in `/fork try the other approach`, waits unsent in the fork's prompt box (v2.1.330 or later).
 - **Rewind**: hover a message and choose **Fork conversation from here**, **Rewind code to here**, or **Fork conversation and rewind code** ([[sessions-and-checkpoints]]).
 
 ### Key extension settings
@@ -100,9 +101,19 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 | `attachSelection` / `attachOpenFile` | `true` | Send your selected text / open file with messages |
 | `lockEditorGroups` | `true` | Lock the editor groups Claude opens tabs in, so your files open elsewhere |
 | `scrollToBottomOnSend` | `true` | Scroll to the bottom when you send |
+| `pinPrompt` | `true` | Keep your message pinned at the top while Claude's reply scrolls (v2.1.330 or later) |
+| `escapeStopsClaude` | `true` | Stop Claude mid-turn with `Esc`; when off, click **Stop** (v2.1.330 or later) |
+| `contextUsageThreshold` | `50` | Show the context indicator above this usage percentage (v2.1.330 or later) |
+| `showFixActions` | `true` | Show **Fix with Claude Code** on editor errors, warnings and failed tests (v2.1.331 or later) |
 | `continueAfterReload` | `true` | Continue the step a window reload interrupted (under an hour old, not open elsewhere) |
 
 Shared configuration (permissions, hooks, MCP, env) belongs in `~/.claude/settings.json`, which the extension and the CLI both read ([[settings]]).
+
+### Font and Command Palette additions
+
+- The panel follows VS Code's chat font settings: `chat.fontSize` and `chat.fontFamily` (VS Code 1.104 or later) for conversation text and the prompt box, `chat.editor.fontSize` (v2.1.300 or later) for diffs, and `chat.editor.fontFamily` for code blocks and tool output.
+- **Open in Side Bar** can prefill a new conversation: bind a key to `claude-vscode.sidebar.open` with `"args": { "prompt": "Review this file" }` (v2.1.330 or later).
+- **Add Cell to Chat** puts a notebook cell, its output or error and an @-mention of the notebook in the prompt box; **Resolve Merge Conflicts** puts a conflict-resolution request there (both v2.1.331 or later).
 
 ### Launch from other tools
 
@@ -127,7 +138,7 @@ For CLI-only features, run `claude` in the integrated terminal. If you run `clau
 ### Trust, sign-in and plugins
 
 - The extension asks for Claude Code trust before the first session in an untrusted folder; declining leaves the folder's settings and MCP servers unused. In an untrusted folder the extension is off, and the note says how to turn it on.
-- Sign-in offers a Console sign-in that creates no API key, and a Claude apps gateway sign-in from the panel. A warning shows above the prompt box when both an auth token and an API key are set.
+- Sign-in offers a Console sign-in that creates no API key, and a Claude apps gateway sign-in from the panel (v2.1.316 or later; type `/` and pick **Sign in to Cloud gateway**, or **Switch account**, then click **Cloud gateway** and check the gateway URL and fingerprint against what your administrator published). If the panel says `Login is managed by your organization and must be completed in the terminal.`, update the extension, or run `/login` in the CLI. A warning shows above the prompt box when both an auth token and an API key are set.
 - Pasting a redirect URL finishes MCP server sign-in from the panel in SSH, WSL and container windows.
 - Prompts over 50,000 characters stay in the box with a notice instead of being cut off.
 - The plugin manager asks **Disable for me** or **Disable for everyone** (or **Uninstall for everyone**, which keeps saved data) for plugins your project's shared `.claude/settings.json` turns on, and shows a short reason when a plugin failed to load. A plugin install link validates the plugin name (at most 100 ASCII characters) and a `marketplace` source (no local path, `http://` or credentials in an `https://` URL; pin a ref with `%23`); failures read `Invalid plugin installation URL`.
@@ -192,7 +203,7 @@ In auto-edit modes, Claude can modify IDE configuration files the IDE may execut
 
 | Symptom | Fix |
 |---|---|
-| Spark icon missing | Open a file (a folder alone isn't enough), run "Developer: Reload Window", disable conflicting AI extensions, and check workspace trust (no Restricted Mode) |
+| Spark icon missing | Open a file, run "Developer: Reload Window", disable conflicting AI extensions, and check workspace trust (no Restricted Mode) |
 | `Cmd+Esc` does nothing on macOS Tahoe | Clear the Game Overlay shortcut under Keyboard Shortcuts → Game Controllers, or rebind `Claude Code: Focus input` |
 | `Not logged in · Please run /login` with no sign-in screen | Run "Developer: Reload Window" |
 | JetBrains "command not found" | Check `claude --version` and set the Claude command path in plugin settings |
