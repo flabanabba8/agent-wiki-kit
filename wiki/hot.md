@@ -15,6 +15,7 @@ Recent decisions, fixes and gotchas. Read this first in a new session, then `ind
 
 ## Compressed Observations (newest first)
 
+✅ 2026-11-30 Parity with source wiki: 2 page(s) updated by the automated export
 🔧 2026-11-30 Weekly job re-verifies queued pages itself (work-queue.sh) and merges when checks pass
 ✅ 2026-11-30 Parity with source wiki: 55 page(s) updated by the automated export
 ✅ 2026-11-30 Parity with source wiki: 75 pages re-verified to 2.1.332, honcho page, 520 sources

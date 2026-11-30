@@ -20,7 +20,7 @@ sources:
   - raw/docs/changelog-2.1.326-to-2.1.332.md
 related: ["[[overview]]", "[[glossary]]", "[[models-and-effort]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-11-25
+updated: 2026-11-30
 confidence: high
 last_verified: 2026-11-30
 aliases: [claude-code-release-timeline, new-features-2026, weekly-digest, feature-history]

@@ -10,6 +10,10 @@ corrections belong here, never on the pages.
 
 > Older entries: `wiki/log-2026-10.md`, `wiki/log-2026-09.md` (not indexed).
 
+## 2026-11-30 - Parity with the source wiki
+
+Automated export: 2 page(s) brought level with the source wiki's latest re-verification; the manifest lists the sources they cite.
+
 ## 2026-11-30 - weekly maintenance works its own queue
 
 `scripts/work-queue.sh` re-verifies each queued page in a headless Claude Code session, and `weekly-maintenance.sh` merges its branch when the checks pass instead of leaving it for a person ([[harness]]).
