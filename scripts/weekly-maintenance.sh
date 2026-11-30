@@ -7,13 +7,16 @@
 # cited sources actually changed. It never pushes and never touches a dirty working tree.
 #
 # Steps: refetch official docs -> find changed raw/docs/official files -> map them to citing
-# wiki pages -> fetch any new Claude Code changelog versions -> bump frozen pages -> reindex ->
-# lint -> commit everything to a local branch maintenance/YYYY-MM-DD and return to the
-# original branch. doctor.sh reports the queue and the unmerged branch at the next session.
+# wiki pages -> fetch any new Claude Code changelog versions -> work the queue with headless Claude
+# Code (scripts/work-queue.sh, skipped when `claude` is not installed) -> bump frozen pages ->
+# reindex -> commit to a local branch maintenance/YYYY-MM-DD -> if tests, lint, temporal and
+# identifier checks pass, fast-forward the original branch. A failed check leaves the branch
+# unmerged; doctor.sh reports it at the next session.
 #
 # Usage: ./scripts/weekly-maintenance.sh            (installed in crontab by install-maintenance-cron.sh)
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
+export PATH="$HOME/.local/bin:$PATH"   # cron's PATH often has neither claude nor uv
 TODAY=$(date +%F)
 echo "=== weekly maintenance $TODAY ==="
 
@@ -57,6 +60,19 @@ python3 scripts/reverify_queue.py merge --new outputs/.reverify-queue.new \
   || cp outputs/.reverify-queue.new outputs/reverify-queue.md
 rm -f outputs/.reverify-queue.new
 
+if grep -q '^- \[ \]' outputs/reverify-queue.md && command -v claude >/dev/null; then
+  python3 - "$TODAY" <<'PY'
+import re, sys
+p = "wiki/log.md"; t = open(p, encoding="utf-8").read()
+entry = f"## {sys.argv[1]} - weekly maintenance\n\nAutomated run: sources re-snapshotted and the queued pages re-verified against the changed sources by scripts/work-queue.sh.\n\n"
+m = re.search(r"(?m)^## ", t)
+open(p, "w", encoding="utf-8").write(t[:m.start()] + entry + t[m.start():] if m else t + "\n" + entry)
+PY
+  ./scripts/work-queue.sh "$START_BRANCH"
+  # Every queued page was re-verified: record the new source snapshot as the verified one.
+  grep -q '^- \[ \]' outputs/reverify-queue.md || python3 scripts/sources.py manifest >/dev/null
+fi
+
 ./scripts/freshness.py --bump >/dev/null 2>&1 || true
 python3 scripts/log-archive.py >/dev/null 2>&1 || true
 python3 scripts/build-context-guide.py >/dev/null 2>&1 || true
@@ -64,9 +80,17 @@ python3 scripts/build-context-guide.py >/dev/null 2>&1 || true
 SCORE=$(./scripts/wiki-lint.sh --json 2>/dev/null | grep -m1 '"health_score"' | grep -oE '[0-9]+')
 QN=$(grep -c '^- \[ \]' outputs/reverify-queue.md || true)
 
-git add -A raw wiki outputs/reverify-queue.md || { echo "git add failed (is a staged path gitignored?)" >&2; exit 1; }
+git add -A raw wiki sources outputs/reverify-queue.md CLAUDE.md || { echo "git add failed (is a staged path gitignored?)" >&2; exit 1; }
 if git diff --cached --quiet; then
   echo "nothing changed"; git switch -q "$START_BRANCH"; git branch -q -D "$BRANCH"; trap - EXIT; exit 0
 fi
 git commit -q -m "Weekly maintenance $TODAY: $(echo "$CHANGED" | grep -c . || true) official page(s) changed, ${QN:-0} item(s) queued, lint ${SCORE:-?}"
 echo "committed to $BRANCH; queue: ${QN:-0} item(s); lint ${SCORE:-?}"
+
+# Merge only what passes the same checks CI runs.
+if python3 scripts/lint_identifiers.py --ci >/dev/null 2>&1 && ./scripts/wiki-lint.sh --ci --threshold 90 >/dev/null 2>&1 \
+   && ./scripts/wiki-temporal.sh >/dev/null 2>&1 && .venv/bin/python -m pytest -q tests >/dev/null 2>&1; then
+  git switch -q "$START_BRANCH" && git merge -q --ff-only "$BRANCH" && git branch -q -d "$BRANCH" && echo "checks passed; merged into $START_BRANCH"
+else
+  echo "checks FAILED; $BRANCH left unmerged for review"
+fi

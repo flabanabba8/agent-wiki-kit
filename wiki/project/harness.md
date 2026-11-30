@@ -12,6 +12,7 @@ sources:
   - scripts/refetch-docs.sh
   - scripts/changelog-delta.sh
   - scripts/weekly-maintenance.sh
+  - scripts/work-queue.sh
   - scripts/reverify_queue.py
   - scripts/build-context-guide.py
   - scripts/log-archive.py
@@ -62,7 +63,7 @@ This repo keeps its wiki healthy with scripts, Claude Code hooks, a weekly cron 
 | `./scripts/freshness.py [--bump\|--refetch\|--days N\|--json]` | Sorts stale pages by why they're stale |
 | `./scripts/refetch-docs.sh [--dry-run]` | Re-downloads the official docs into `raw/docs/official/` |
 | `./scripts/changelog-delta.sh [--dry-run]` | Saves new Claude Code changelog versions as a new raw file |
-| `./scripts/weekly-maintenance.sh` | Weekly refresh committed to a local branch |
+| `./scripts/weekly-maintenance.sh` | Weekly refresh: refetch, re-verify queued pages, merge when checks pass |
 | `./.venv/bin/python scripts/wiki-eval.py [--json\|--ci 0.8]` | Retrieval eval, hit@k and MRR |
 | `./.venv/bin/python scripts/answer-eval.py [--limit N\|--model sonnet]` | Answer-quality eval (spends tokens) |
 | `./scripts/hot-compact.py [--check]` | Enforces the `hot.md` format |
@@ -163,8 +164,9 @@ The manifest hashes each file's **body**, not its bytes: the SOURCE header carri
 
 1. Refetches the official docs and runs the changelog delta.
 2. Writes `outputs/reverify-queue.md`, listing each page that cites a changed official doc plus any new changelog file, merged by `scripts/reverify_queue.py` with the earlier queue and the newest four `maintenance/*` branches. Marks `[~]` (reviewing) and `[-]` (rejected) survive, an item marked `[x]` that reappears goes back to `[ ]`, and unfinished items carry over under **Carried over from earlier weeks** until their page is re-verified or its file is cited.
-3. Runs `freshness.py --bump`, reindexes and runs lint.
-4. Commits the result and switches back to the original branch.
+3. If Claude Code is installed, runs `scripts/work-queue.sh`, which starts one headless Claude Code session per queued page (Sonnet, four at a time, advisor off) with permission to edit only that page, then one session per new changelog file. A page is ticked only when its session exits 0, so a failed or offline run is retried the next week. When every item is ticked, `sources.py manifest` records the new snapshot as the verified one.
+4. Runs `freshness.py --bump`, reindexes, runs lint and commits.
+5. Runs the identifier lint, lint at 90 or above, the temporal check and the tests. If they pass it fast-forwards the original branch; if not, the branch stays for review and `doctor.sh` reports it.
 
 It never pushes. `./scripts/install-maintenance-cron.sh` installs the cron entry, which runs Mondays at 06:17 and logs to `outputs/.maintenance.log`.
 
