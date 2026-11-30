@@ -31,6 +31,7 @@ echo "llms.txt lists ${#URLS[@]} English pages"
 [ "$DRY" = 1 ] && { printf '  %s\n' "${URLS[@]}"; exit 0; }
 
 OK=0; FAIL=0; TODAY=$(date +%F)
+is_html() { grep -qiE '^[[:space:]]*<(!doctype|html)|challenge-platform|cf_chl_opt' <<<"${1:0:2000}"; }
 for u in "${URLS[@]}"; do
   slug="${u#$BASE/en/}"; slug="${slug%.md}"
   f="$OUT/${slug//\//__}.md"
@@ -38,8 +39,13 @@ for u in "${URLS[@]}"; do
   # A bot wall (e.g. Cloudflare "Just a moment...") comes back as HTML with status 200. Keep the
   # previous snapshot rather than overwrite a real page with it; the docs pages are always Markdown.
   # Here-string, not printf | head: under pipefail the writer's SIGPIPE made the check always false.
-  if grep -qiE '^[[:space:]]*<(!doctype|html)|challenge-platform|cf_chl_opt' <<<"${body:0:2000}"; then
-    echo "  FAIL $u (HTML or bot challenge, kept previous snapshot)" >&2; FAIL=$((FAIL+1)); continue
+  if is_html "$body"; then
+    # A page that moved redirects to an HTML page on another site. Its new home usually serves
+    # Markdown at the same path plus .md, so try that before giving up.
+    moved=$(curl -sL --max-time 30 -o /dev/null -w '%{url_effective}' "$u"); moved="${moved%/}.md"
+    alt=""; [ "$moved" != "$u" ] && [ "$moved" != "$u.md" ] && alt=$(curl -sL --max-time 30 "$moved")
+    if [ -n "$alt" ] && ! is_html "$alt"; then body=$alt; u=$moved
+    else echo "  FAIL $u (HTML or bot challenge, kept previous snapshot)" >&2; FAIL=$((FAIL+1)); continue; fi
   fi
   {
     echo "<!-- SOURCE: $u | publisher: Anthropic (code.claude.com) | fetched: $TODAY | via scripts/refetch-docs.sh -->"
