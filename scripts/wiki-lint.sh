@@ -135,6 +135,8 @@ declare -A STORED_HASH=() NEW_HASH=()
 if [[ -f "$HASH_FILE" ]]; then
   while IFS=$'\t' read -r hp hh; do [[ -n "$hp" ]] && STORED_HASH["$hp"]="$hh"; done < "$HASH_FILE"
 fi
+# One sha256sum run for all of raw/ instead of one process per cited file.
+while read -r hh hp; do NEW_HASH["$hp"]="$hh"; done < <(find raw -type f -print0 2>/dev/null | xargs -0 -r sha256sum)
 for f in "${PAGES[@]}"; do
   # Extract sources from frontmatter
   in_sources=0
