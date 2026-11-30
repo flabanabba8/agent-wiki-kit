@@ -12,17 +12,18 @@ sources:
   - raw/articles/getting-the-most-out-of-opus-5-5.md
   - raw/docs/prompting-claude-opus-5-5.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[claude-md-and-memory]]", "[[subagents]]", "[[permissions-and-modes]]", "[[prompting-claude-models]]", "[[models-and-effort]]", "[[coding-principles]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-code-best-practices, explore-plan-implement-commit, common-workflows, prompt-tips, debugging-with-claude, steering-long-runs, opus-5-5-playbook]
 ---
 
 # Prompting and Workflows
 
-Almost every best practice here follows from one constraint: **the context window fills fast, and performance degrades as it fills**. Mechanics are in [[context-window]]; this page covers how to work in Claude Code. Prompt design for the Claude API (system prompts, effort calibration, progress updates) is in [[prompting-claude-models]].
+Most best practices here follow from one idea: **a focused context gets better answers and costs less**. Claude can't see what isn't in the repo, so tell it, and give it a check to run. With 1M windows and automatic compaction, running out of context is rare. Mechanics are in [[context-window]]; this page covers how to work in Claude Code. Prompt design for the Claude API (system prompts, effort calibration, progress updates) is in [[prompting-claude-models]].
 
 ## 1. Give Claude a way to verify its work
 
@@ -40,7 +41,7 @@ Choose how hard the check gates the stop:
 |---|---|---|
 | In one prompt | Ask Claude to run the check and iterate | Any task |
 | Across a session | `/goal <condition>`, re-checked every turn | Below |
-| Deterministic | A Stop hook blocks the turn from ending until the check passes (at most 8 consecutive blocks) | [[hooks]] |
+| Deterministic | A Stop hook blocks the turn from ending until the check passes (exit code 2; at most 8 consecutive blocks, raised with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`) | [[hooks]] |
 | Second opinion | A verification subagent or workflow that tries to refute the result | [[subagents]], [[workflows]] |
 
 Ask for **evidence** (test output, a screenshot), not a claim of success. After the check passes, `/verify` builds and runs your app to confirm the change live.
@@ -57,6 +58,8 @@ Ask for **evidence** (test output, a screenshot), not a claim of success. After 
 | `claude -p "/goal <condition>"` | Runs the loop to completion non-interactively |
 
 The evaluator never runs commands or reads files: it judges only what appears in the transcript. Name a measurable end state, the check that proves it (`npm test` exits 0), and anything that must not change. Conditions run to 4,000 characters; `or stop after 20 turns` bounds the loop.
+
+With the default text output a many-turn goal run looks stuck because only the final response prints; add `--output-format stream-json --verbose` to see each message. An unrecoverable error (auth failure when Claude Code manages its own credentials, or a disk too full to renew the login) clears the goal with `Goal cleared after an unrecoverable error`; set it again with `/goal <condition>`. The evaluator runs on the small fast model, so `ANTHROPIC_DEFAULT_HAIKU_MODEL` changes it. `/goal` is unavailable when `disableAllHooks` is true or `allowManagedHooksOnly` is set.
 
 A goal doesn't change your permission mode: run it in auto mode for unattended turns ([[permissions-and-modes]]). Failed auth, an exhausted credit balance, an unclearable context overflow or an unavailable model clears it; pending background work defers evaluation until a check-in (`CLAUDE_CODE_GOAL_CHECKIN_MINUTES`). The evaluator is a session-scoped prompt-based Stop hook, so `/goal` needs hooks enabled and a trusted folder ([[hooks]]); resuming restores an active goal.
 
@@ -80,6 +83,8 @@ Use plan mode to keep research separate from edits, so Claude doesn't solve the 
 | Describe the symptom | "fix the login bug" | "login fails after session timeout. check token refresh in src/auth/. write a failing test that reproduces it, then fix it" |
 
 Vague prompts suit exploration: `what would you improve in this file?`
+
+**Tell Claude what it can't see.** Name the file, the symptom and what "fixed" looks like, state a preference between two reasonable approaches, and hand over screenshots, `@` files or piped output rather than describing them. Skip anything Claude finds by reading the repo. "Be ambitious" plus a list of the cases you want (empty and error states, keyboard navigation) widens scope; it controls scope, not thinking depth.
 
 **Hand over the whole task with a finish line.** Opus 5.5 keeps going on long, multi-part work, so give the task in one message, say what "done" looks like, and say when to stop and ask:
 
@@ -107,6 +112,10 @@ Skip obvious questions; dig into the hard parts. Then write a complete spec to S
 ```
 
 Then implement in a **fresh session**. Good specs name files and interfaces, state what's out of scope, and end with an end-to-end verification step.
+
+## Deterministic or non-deterministic
+
+A prompt, CLAUDE.md or a skill is an instruction Claude decides how to apply; a hook, deny rule, sandbox or managed setting is enforced by Claude Code every time. Let Claude decide by default. Move a rule into a hook or deny rule when it can't have exceptions ("never edit the generated client", "always run the license script"), and delete hooks that only encode preferences. If you keep adding emphasis to a CLAUDE.md line Claude still misses, the line belongs in a hook. A review prompt should end with `skip style`, or the reviewer invents findings.
 
 ## 4. Steer a long run
 
@@ -147,6 +156,17 @@ Go broad, then narrow, when learning a codebase (`give me an overview of this co
 - **Adversarial review.** Before calling unattended work done, have a fresh-context subagent check the diff against the plan (`Check that every requirement is implemented and nothing outside the task's scope changed. Report gaps, not style preferences.`); `/code-review` checks correctness. A reviewer asked for gaps always finds some, so act only on ones affecting correctness or requirements.
 - **Writer/Reviewer.** Session A implements; session B reviews with fresh context. A variant: one session writes tests, another writes code to pass them.
 - **Parallel sessions and fan-out** with worktrees, background agents, or `/batch`: [[worktrees-and-background-work]]. Scripted `claude -p` loops scoped with `--allowedTools`: [[headless-mode]].
+
+## What you can stop doing
+
+| Old advice | Current guidance |
+|---|---|
+| Manage the context window aggressively | Most current models have a 1M window and compact on their own. `/clear` between tasks is still worth it for focus and cost |
+| IMPORTANT or ALL CAPS on instructions | Plain wording works; emphasis makes Claude over-apply. Use a hook or deny rule for a rule that can't bend, or shorten the file |
+| Subagents to protect context, or for a better answer | Use them for parallel work, noisy output and independent review, each of which costs tokens |
+| "think hard" or "be thorough" | Ordinary text. Effort is the control; `ultrathink` still lifts one turn |
+| "Keep going until done" | Models carry on through an agreed task. If a run stops short, say `continue`; use `/goal` or a Stop hook for unattended runs |
+| Describe architecture and file layout in CLAUDE.md | Claude reads the repo; write down only what isn't there |
 
 ## Failure patterns
 

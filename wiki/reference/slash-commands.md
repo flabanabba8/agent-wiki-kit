@@ -6,11 +6,12 @@ sources:
   - raw/docs/official/commands.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[cli-reference]]", "[[skills]]", "[[context-window]]", "[[sessions-and-checkpoints]]", "[[models-and-effort]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [slash-command-list, claude-commands, in-session-commands, built-in-commands]
 ---
 
@@ -69,7 +70,7 @@ See [[models-and-effort]].
 | Command | Purpose |
 | :--- | :--- |
 | `/permissions` | Allow, ask and deny rules by scope, working directories, recent auto mode denials, and an **Auto mode** tab for classifier rules. Alias `/allowed-tools` |
-| `/auto-mode-setup` | Draft `autoMode.environment` entries from your project into user settings (Pro, Max, Team) |
+| `/auto-mode-setup` | Draft `autoMode.environment` entries from your project and recent sessions into user settings; also on Enterprise and Console API keys (v2.1.283+) |
 | `/sandbox` | Toggle sandbox mode on supported platforms |
 | `/config [key=value ...]` | Open settings, or set keys directly (`/config theme=dark`); `/config --help` lists keys. Alias `/settings` |
 | `/status` | Status tab: version, model, account, connectivity, auto mode server, ignored telemetry variables |
@@ -141,7 +142,7 @@ See [[ci-cd-and-code-review]].
 | `/debug [description]` | (S) Turn on debug logging and analyze the session log |
 | `/heapdump` | (Hidden) Write a heap snapshot and memory breakdown |
 | `/feedback [report]` | Send product feedback; with no argument, opens the queue of Claude-drafted reports where available |
-| `/bug [report]` | Report a bug or share the conversation after a consent screen. Alias `/share` |
+| `/bug [report]` | Report a bug or share the conversation after a consent screen; first-party sign-ins send to Anthropic, otherwise a local archive under `~/.claude/feedback-bundles/` is written for you to forward. Alias `/share` |
 | `/insights` | HTML report analyzing your recent sessions, with an estimate of the permission prompts auto mode could have handled |
 | `/release-notes` | Changelog in a version picker |
 
@@ -186,13 +187,18 @@ See [[interface]].
 | :--- | :--- |
 | `/ide` | Manage IDE integrations |
 | `/chrome` | Claude in Chrome settings |
+| `/claude-in-chrome [task]` | (S) Carry out a task in your browser, such as testing a page, filling a form or reading console logs; available when Chrome integration is on, for example `claude --chrome` |
 | `/install-slack-app` | Install the Claude Slack app |
 | `/web-setup` | Connect GitHub for cloud sessions using local `gh` credentials |
 | `/artifacts` | List (this session's first), attach, open or copy links to your artifacts; the `⧉` footer pill opens it |
+| `/slides [brief]` | (S) New Claude Slides presentation artifact from your brief (v2.1.265+; needs artifacts and the Slides template) |
+| `/artifact-capabilities`, `/artifact-diagramming` | (S) Load the reference for runtime capabilities a published artifact can use (connectors, file download); load diagramming guidance with inline SVG that reads in light and dark themes |
 | `/design [brief]` | (S) Draft artboards on a canvas artifact you can edit, export or implement ([[artifacts]]) |
 | `/design-sync [hint]`, `/design-login` | (S) Upload your repo's React design system to Claude Design; authorize its design-system access |
 | `/dataviz [request]` | (S) Chart and dashboard design guidance |
-| `/claude-api [subcommand]` | (S) Claude API and Managed Agents reference, with subcommands such as `migrate` and `prompt-audit` |
+| `/claude-api [subcommand]` | (S) Claude API and Managed Agents reference, with subcommands such as `migrate`, `prompt-audit`, `latency-optimize`, `api-version` and `managed-agents-secure` |
+| `/plugin-authoring` | Load the reference Claude works from to write a mod; from a built-in plugin you can turn off in `/plugin` (v2.1.287+) |
+| `/restart` | Restart Claude Code and resume this session to apply an installed update; Pro, Max or Ultra on a native macOS or Linux install, not WSL (v2.1.288+). Alias `/update` |
 | `/team-onboarding` | Onboarding guide from your last 30 days |
 | `/mobile` | Mobile app QR code. Aliases `/ios`, `/android` |
 | `/stickers`, `/radio` | Order stickers; open Claude FM in the browser |

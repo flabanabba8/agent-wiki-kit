@@ -9,11 +9,14 @@ sources:
   - raw/articles/anthropic-trustworthy-agents-in-practice.md
   - raw/docs/official/skills.md
   - raw/docs/official/memory.md
+  - raw/docs/agentic-2026-11/mcp-spec-2026-07-28-changelog.md
+  - raw/docs/agentic-2026-11/aaif-a2a-joins.md
+  - raw/docs/agentic-2026-11/anthropic-agent-skills-donation.md
 related: ["[[skills]]", "[[mcp]]", "[[plugins]]", "[[skill-evolution]]", "[[trustworthy-agents]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-25
 aliases: [agent-skills-open-standard, agentskills-io, agentic-ai-foundation, aaif, skill-md-spec]
 ---
 
@@ -123,6 +126,20 @@ Adoption reported at the time of the donation:
 - Official SDKs in all major languages, with 97M+ monthly SDK downloads across Python and TypeScript.
 - A November 25 spec release that added asynchronous operations, statelessness, server identity and official extensions.
 - More than 75 MCP-powered connectors in Claude's directory.
+
+### Projects in the foundation
+
+| Layer | Project |
+|---|---|
+| Instructions and context | AGENTS.md |
+| Agent runtime | goose |
+| Agent to tool connectivity | MCP ([[mcp]] has the protocol details) |
+| Traffic mediation and control | agentgateway |
+| Agent to agent interoperability | A2A |
+
+On August 17, 2026 the AAIF announced that Agent2Agent (A2A) joins as a hosted project. A2A defines how independent agents discover each other through published agent cards, delegate tasks and exchange results across frameworks and vendors. Google launched it in April 2025 and donated it to the Linux Foundation; IBM's Agent Communication Protocol merged into it in August 2025. The post reports backing from over 150 organizations. A2A v1.0, the first stable specification (March 2026), added multi-protocol bindings and version negotiation, multi-tenancy and signed agent cards.
+
+On October 22, 2026 Anthropic donated Agent Skills to the AAIF. Moved: the Agent Skills name and logo, the GitHub organization and the agentskills.io domain. Not changed: the standard stays open, and anyone can use or contribute to it without joining the AAIF. Engineers from Anthropic, Google, OpenAI and others maintain it as individuals, with David Soria Parra and Mahesh Murag as Lead Maintainers. Anthropic reports more than 70 agent platforms integrating skills, 1 million skills published and nearly 280 million installed. The proposed roadmap covers versioned releases, a formal proposal process and security guidance for people who write and install skills.
 
 ### Skills and MCP together
 

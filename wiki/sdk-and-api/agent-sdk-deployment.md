@@ -14,9 +14,9 @@ sources:
   - raw/docs/official/agent-sdk__subagents.md
 related: ["[[agent-sdk]]", "[[sandboxing-and-security]]", "[[enterprise-admin]]", "[[costs-and-usage]]", "[[managed-agents]]", "[[network-config]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [agent-sdk-hosting, secure-agent-deployment, agent-sdk-observability, agent-sdk-cost-tracking, session-store]
 ---
 
@@ -45,11 +45,11 @@ This state sits on local disk and is lost when the container restarts, scales do
 | Hybrid | Ephemeral containers that load from a `SessionStore` on start and shut down when idle | Research that pauses for hours, support agent with ticket history |
 | Multi-agent container | Several SDK subprocesses in one container | Simulations where agents interact |
 
-For long-running sessions in TypeScript, `streamInput()` adds turns to a live session and `startup()` pre-warms subprocesses; in Python, `ClaudeSDKClient` holds a session open. Behind a load balancer, pin each session to one container with consistent hashing on the session ID.
+For long-running sessions in TypeScript, `streamInput()` adds turns to a live session and `startup()` pre-warms subprocesses (or alpha `prewarm()` when the working directory isn't known until the first request, see [[agent-sdk]]); in Python, `ClaudeSDKClient` holds a session open. Behind a load balancer, pin each session to one container with consistent hashing on the session ID.
 
 ## Provision
 
-- **Runtime.** Python 3.10+ or Node.js 18+. The bundled CLI is pinned to the SDK package version, so upgrading the SDK upgrades the CLI. Take patch releases as they come, and read the changelog before taking a minor release.
+- **Runtime.** Python 3.10+ or Node.js 18.14+. The bundled CLI is pinned to the SDK package version, so upgrading the SDK upgrades the CLI. Take patch releases as they come, and read the changelog before taking a minor release.
 - **Resources.** Start with 1 GiB RAM, 5 GiB disk and 1 CPU per agent. Treat that as a floor: memory grows with session length, so measure peak RSS on a representative session.
 - **Network.** Allow outbound HTTPS to `api.anthropic.com` (or your cloud provider's endpoint) and to any MCP endpoints. The subprocess itself doesn't listen on the network. Proxy and CA setup are in [[network-config]].
 - **Cost.** Token spend usually outweighs container cost by an order of magnitude or more. A minimal container runs roughly $0.05 per hour, while one long session can spend dollars in tokens.
@@ -70,10 +70,11 @@ async for message in query(
 What to design around:
 
 - **It's a mirror, not a replacement.** The subprocess always writes locally first. A fresh session's local transcript outlives the run. A run resumed from the store deletes its local copy at the end, so the store then holds the only durable copy.
-- **Writes are best-effort.** A failed `append` batch gets up to three attempts in total, then is dropped with a `mirror_error` system message. Deduplicate on `entry.uuid` and alert on `mirror_error`.
+- **Writes are best-effort.** A call that times out isn't retried, since it may still land. A failed `append` batch gets up to three attempts in total, then is dropped with a `mirror_error` system message. Deduplicate on `entry.uuid` and alert on `mirror_error`.
 - **Resume from a matching working directory.** The store key encodes the original `cwd`.
 - **Some options conflict.** A store can't be combined with `persistSession: false` or with file checkpointing.
 - **It stores transcripts only.** CLAUDE.md and working-directory files need their own volume or sync. The SDK never deletes anything from your store, so use your backend's expiry mechanism or run cleanup yourself.
+- **No transcript left behind.** To keep a fresh session off local disk, set `CLAUDE_CONFIG_DIR` to a private temp directory in `options.env` (spread `process.env` in TypeScript). A claude.ai login or user `apiKeyHelper` then fails with `Not logged in`; set an API key, set `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (model requests only, no claude.ai connectors), or copy the config files in.
 - **Python auth on resume.** When resuming from a store, Python copies only credentials and `.claude.json` into the temporary config directory. An `apiKeyHelper` in user settings then fails with `Not logged in`, so set `ANTHROPIC_API_KEY` in `env` instead.
 
 ## Isolate tenants
@@ -107,6 +108,8 @@ A hardened container uses `--cap-drop ALL`, `--security-opt no-new-privileges`, 
 - **`HTTP_PROXY` / `HTTPS_PROXY`** routes all traffic, but the proxy sees only opaque CONNECT tunnels unless it terminates TLS and the agent trusts its CA.
 
 For other services, prefer a custom tool or MCP server whose backend adds credentials outside the sandbox. Proxy options include Envoy (with its `credential_injector` filter), mitmproxy, Squid and LiteLLM.
+
+In `default` mode, an `rm` or `rmdir` recognized as removing the working directory or another critical path needs approval even when an allow rule matches; this is a permission gate, not a sandbox. The sandbox proxy allowlists by client-supplied hostname and does no TLS inspection, so domain fronting can reach hosts outside the allowlist unless you add a TLS-terminating proxy. Node.js `fetch()` ignores `HTTP_PROXY` by default; Node 24+ honors `NODE_USE_ENV_PROXY=1`.
 
 Never mount `~/.ssh`, `~/.aws` or `~/.config`. Strip `.env`, `~/.git-credentials`, `~/.kube/config`, `.npmrc`, `*.pem` and similar files from any mounted code. Authenticate inbound requests at a gateway in front of the agent, not in the agent itself.
 
@@ -144,6 +147,7 @@ Organization-wide monitoring setup is in [[enterprise-admin]].
 | `total_cost_usd` | Yes |
 | `modelUsage` / `model_usage` | Yes, broken down per model |
 
+- **Estimates, not billing.** `total_cost_usd` comes from a bundled price table unless `modelPricing` is set, so it drifts when the SDK doesn't know a model. It does apply the 1.1x data-residency multiplier when a response reports `inference_geo: "us"` (TypeScript v0.3.239+, Python v0.2.144+). Don't bill end users from it.
 - **Across calls.** Independent `query()` calls (no `resume` or `continue`) report only their own totals, so sum them yourself. A call that resumes or forks a session restores the session's saved totals, so its results already include earlier spend: read the latest result rather than summing. In streaming input mode, each turn's result carries a running total, which starts over after `/clear`.
 - **Per step.** Assistant messages carry usage. Deduplicate by message ID, because parallel tool calls share one. Their `output_tokens` is a placeholder, so read output tokens from the result.
 - **Crashes.** After a crash, the `error_during_execution` result may carry zeroed cost fields. Recover totals from the previous turn's result.

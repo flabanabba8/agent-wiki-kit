@@ -36,7 +36,7 @@ related: ["[[harness]]", "[[openai-codex]]", "[[opencode]]", "[[hermes-agent]]",
 created: 2026-09-17
 updated: 2026-09-19
 confidence: high
-last_verified: 2026-09-19
+last_verified: 2026-11-14
 aliases: [use-this-repo-from-codex, opencode-and-hermes-setup, agents-md-symlink, cross-agent-compatibility, share-skills-between-coding-agents]
 ---
 

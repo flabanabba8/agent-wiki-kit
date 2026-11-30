@@ -8,11 +8,12 @@ sources:
   - raw/docs/official/costs.md
   - raw/docs/official/sub-agents.md
   - raw/docs/official/hooks.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[subagents]]", "[[hooks]]", "[[multi-agent-systems]]", "[[worktrees-and-background-work]]", "[[costs-and-usage]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [teammates, team-lead, claude-code-experimental-agent-teams, teammate-mode]
 ---
 
@@ -88,7 +89,7 @@ Claude Code picks each teammate's model from the first source that applies:
 3. `CLAUDE_CODE_SUBAGENT_MODEL`, unless set to `inherit`
 4. The lead's current model
 
-`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` skips the first two sources. Teammates inherit the lead's effort level. The full subagent order is on [[subagents]].
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` skips the first two sources. Teammates inherit the lead's effort level, unless they run on a different model, which uses that model's saved or default level. The full subagent order is on [[subagents]].
 
 To define a reusable role, write a subagent definition and name it in the spawn prompt: "Spawn a teammate using the security-reviewer agent type to audit the auth module." Claude Code applies parts of the definition:
 
@@ -106,6 +107,7 @@ When Claude messages an in-process teammate that has stopped, Claude Code brings
 - **Messaging.** Messages arrive automatically, so the lead doesn't poll. When a teammate stops, it notifies the lead with its final answer. Message one teammate by name; there is no broadcast, so everyone gets one message per recipient. Name teammates in your spawn prompt to reference them later.
 - **Plans.** A teammate spawned while the lead is in plan mode works read-only until its plan is ready, then sends an approval request that the lead grants automatically.
 - **Revival.** When Claude messages an in-process teammate that is no longer running, Claude Code brings it back in the same session with its saved conversation and the message as its next prompt. A definition from a project `.claude/agents/` or `--add-dir` directory is re-applied only if you trusted the folder holding that file; otherwise the teammate returns without its tools or instructions.
+- **Split-pane teammates** (tmux and iTerm2) start in the session's folder, check that requests come from their team lead (a teammate that outlives its lead has its asks refused, and plan approvals must be re-sent after `/clear` or `/resume`), and inherit the leader's tool deny and `--tools` rules. An unrecognized `teammateMode` value is listed as a skipped entry by `claude -p`, the startup warning and `claude doctor`.
 - **Shutdown.** "Ask the researcher teammate to shut down." The teammate can approve or reject with an explanation. Shared team directories are cleaned up when the session ends.
 
 Teammates load CLAUDE.md, MCP servers and skills like a normal session, plus the spawn prompt, but not the lead's conversation history. Put task-specific detail in the spawn prompt.
@@ -128,7 +130,7 @@ Each session has exactly one team, named `session-` plus the first eight charact
 
 - Team config: `~/.claude/teams/{team-name}/config.json`, holding a `members` array; removed when the session ends. Don't edit it; runtime updates overwrite changes. A project file such as `.claude/teams/teams.json` is not recognized.
 - Mailboxes: `~/.claude/teams/{team-name}/inboxes/{agent-name}.json`.
-- Task list: `~/.claude/tasks/{team-name}/`, kept locally for resumed sessions and swept by `cleanupPeriodDays`.
+- Task list: `~/.claude/tasks/{team-name}/`, kept locally for resumed sessions and swept by `cleanupPeriodDays`. Resuming with `--resume`, `--continue`, `/resume` or `--session-id` restores the task list.
 
 ## Practical guidance
 

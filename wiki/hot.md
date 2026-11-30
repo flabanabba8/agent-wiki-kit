@@ -1,6 +1,6 @@
 ---
 title: Hot Cache
-updated: 2026-10-11
+updated: 2026-11-30
 ---
 
 # Hot Cache
@@ -9,12 +9,17 @@ Recent decisions, fixes and gotchas. Read this first in a new session, then `ind
 
 ## Wiki State
 
-- **78 pages**: start (3), using (9), extending (7), automation (7), surfaces (7), deployment (6), reference (7), sdk-and-api (8), research (14), ecosystem (8), project (2)
-- **~129K words**, 1,269 wikilinks (75 unique), 442 raw files
+- **79 pages**: start (3), using (9), extending (7), automation (7), surfaces (7), deployment (6), reference (7), sdk-and-api (8), research (14), ecosystem (9), project (2)
+- **~160K words**, 1,399 wikilinks (76 unique), 520 raw files
 - Sources are not in the repo: run `./scripts/sources.py fetch` to rebuild `raw/` from the manifest.
 
 ## Compressed Observations (newest first)
 
+✅ 2026-11-30 Parity with source wiki: 75 pages re-verified to 2.1.332, honcho page, 520 sources
+🔧 2026-11-30 Removed disposable-vision/tasks and write-a-skill; refetch HTML guard and OpenCode banner fixed
+💡 2026-10-29 Ponytail mandatory for coding in every harness; bundled 5.3.3; evidence on coding-principles
+✅ 2026-10-28 Research: folded subagents, MemComposer, evidence audits, training comparisons and review loops
+✅ 2026-10-28 CLM/SCR research parity; source evidence only, no context-runtime implementation imported
 📝 2026-10-11 Queue marks survive weeks; wiki map in CLAUDE.md; log archive; near-duplicate lint
 🔧 2026-10-11 Changelog 2.1.283-296 ingested into 20 pages; Sonnet/Haiku 5.5 and auto-by-default now current
 ✅ 2026-10-11 Parity with source wiki: 64 pages merged, Opus 5.5, changelog to 2.1.282, plugin docs split

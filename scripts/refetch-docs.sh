@@ -37,7 +37,8 @@ for u in "${URLS[@]}"; do
   body=$(curl -sL --max-time 30 "$u") && [ -n "$body" ] || { echo "  FAIL $u" >&2; FAIL=$((FAIL+1)); continue; }
   # A bot wall (e.g. Cloudflare "Just a moment...") comes back as HTML with status 200. Keep the
   # previous snapshot rather than overwrite a real page with it; the docs pages are always Markdown.
-  if printf '%s' "$body" | head -c 2000 | grep -qiE '^[[:space:]]*<(!doctype|html)|challenge-platform|cf_chl_opt'; then
+  # Here-string, not printf | head: under pipefail the writer's SIGPIPE made the check always false.
+  if grep -qiE '^[[:space:]]*<(!doctype|html)|challenge-platform|cf_chl_opt' <<<"${body:0:2000}"; then
     echo "  FAIL $u (HTML or bot challenge, kept previous snapshot)" >&2; FAIL=$((FAIL+1)); continue
   fi
   {

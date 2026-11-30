@@ -33,11 +33,12 @@ sources:
   - raw/docs/claude-tag/users__models.md
   - raw/docs/claude-tag/users__proactivity.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[claude-code-on-the-web]]", "[[claude-projects]]", "[[ci-cd-and-code-review]]", "[[channels]]", "[[enterprise-admin]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-code-in-slack, claude-tag, slack-app-setup, at-claude-in-slack]
 ---
 
@@ -48,11 +49,11 @@ Two Slack integrations put `@Claude` in your channels. Both run the work as clou
 | | Claude Tag | Claude Code in Slack |
 |---|---|---|
 | Identity | Its own service accounts, provisioned by an admin | The mentioning user's own Claude account |
-| Plans | Team and Enterprise, first-party service only | Pro, Max, Team or Enterprise with Claude Code access |
+| Plans | Team and Enterprise, first-party service only | Pro, Max or Ultra, in a workspace no organization has connected to Claude Tag |
 | Access | Set per channel by admins | Whatever that person connected |
 | Billing | The organization's usage balance | The user's seat |
 
-Both answer through the same app, and each scope chooses which generation replies: **New** (Claude Tag), **Legacy** (the per-user app, deprecated), **Off**, or **Inherit**. Claude Tag is in public beta, and is unavailable on Pro and Max and through third-party deployments.
+Both answer through the same app, and each scope chooses which generation replies: **New** (Claude Tag), **Legacy** (the per-user app), **Off**, or **Inherit**. The legacy bot is retired effective October 5, 2026 for connected workspaces: where a scope still selects Legacy, @Claude replies "The legacy Claude in Slack bot is retired..." and an Owner must turn on Claude Tag for the channel, workspace or organization default at claude.ai/admin-settings/claude-tag. Claude Tag is in public beta, and is unavailable on Pro, Max and Ultra and through third-party deployments.
 
 ## Set up Claude Tag
 
@@ -92,27 +93,27 @@ Claude follows instructions others write in the conversation, so use it only whe
 
 ## Set up Claude Code in Slack
 
-Prerequisites: a plan with Claude Code access, cloud sessions ([[claude-code-on-the-web]]) enabled for your account with GitHub connected at claude.ai/code and at least one repository authenticated, and your Slack account linked to your Claude account.
+Prerequisites: a Pro, Max or Ultra plan, a Slack workspace that isn't connected to Claude Tag by any organization, cloud sessions ([[claude-code-on-the-web]]) enabled for your account with GitHub connected at claude.ai/code and at least one repository authenticated, and your Slack account linked to your Claude account.
 
 1. **Install the app.** A workspace administrator adds the Claude app from the Slack App Marketplace; from a session, `/install-slack-app` opens the OAuth flow ([[slash-commands]]).
-2. **Connect your Claude account.** In Claude's **App Home** tab, click **Connect** and authenticate in the browser. Every user does this individually.
+2. **Connect your Claude account.** In Claude's **App Home** tab, click **Connect Claude account** and authenticate in the browser. Every user does this individually.
 3. **Configure cloud sessions.** Sign in at claude.ai/code with the same account, connect GitHub, and authenticate at least one repository.
-4. **Choose a routing mode** in App Home: **Code only** makes every mention a cloud session; **Code + Chat** routes coding tasks to a cloud session and the rest to Claude Chat, with **Retry as Code** to switch a thread.
+4. **Choose a routing mode** in App Home: **Code only** makes every mention a cloud session; **Code + Chat** routes coding tasks to a cloud session and the rest to Claude Chat, with **Switch to code repo...** on a chat reply (pick a repository) to start a coding session instead.
 5. **Invite Claude to channels.** Installation joins none. It answers mentions only in channels it has joined, public or private, never in DMs.
 
-Mention `@Claude` with the task; a thread mention gathers that thread, a top-level one recent channel messages. Claude creates a session on claude.ai/code and mentions you with a summary when done. Messages carry action buttons:
+Mention `@Claude` with the task; a first thread mention gathers your messages and Claude's in that thread, a top-level one your recent messages and Claude's in the channel plus its name, topic and description. Paste a teammate's error report into your mention, since Claude doesn't read it otherwise. Claude creates a session on claude.ai/code, then updates its message with the final response and DMs you a link. Messages carry action buttons:
 
 | Button | Effect |
 |---|---|
-| **View Session** | Opens the full transcript at claude.ai/code, where you can continue the work |
-| **Create PR** | Opens a pull request from the session's changes |
-| **Retry as Code** | Re-runs a chat reply as a Claude Code session |
-| **Change Repo** | Picks a different repository when Claude chose wrongly |
+| **View session** | Opens the full transcript at claude.ai/code, where you can continue the work |
+| **Create PR** | On the session's start message once it finishes; opens GitHub's compare page for the branch |
+| **Switch to code repo...** | Re-runs a chat reply as a Claude Code session in a repository you pick |
+| **Select repository** | Appears when Claude can't tell which repository you mean |
 
 ## Access, limits and billing
 
 - **Claude Code in Slack, per user**: sessions run under the individual's account, count against their plan limits, reach only repositories they connected, and appear in their history at claude.ai/code. On Team and Enterprise they carry Team visibility.
-- **Claude Tag, per channel**: everyone in a channel gets the same access, and actions appear under the agent's service accounts in each tool's audit log. Channel work bills to the organization's usage balance under the spend limit plus any per-channel limit; reading a channel and deciding whether to reply isn't billed. A DM runs on the sender's own account and connectors, billed to their seat. Owner toggles restrict who can invoke Claude — by role on Enterprise, to organization members on Team — and disable DMs.
+- **Claude Tag, per channel**: everyone in a channel gets the same access, and actions appear under the agent's service accounts in each tool's audit log. Channel work bills to the organization's usage balance under the spend limit plus any per-channel limit; reading a channel and deciding whether to reply isn't billed. A DM runs on the sender's own account and connectors, billed to their seat. Claude Tag sessions are listed, with transcripts, in the Compliance API on Enterprise (beta); the admin settings ask for confirmation before Claude Tag is turned off for the organization, the Network events tab of Activity filters by scope, and saving auto mode allow rules is refused if another admin changed them meanwhile. Owner toggles restrict who can invoke Claude — by role on Enterprise, to organization members on Team — and disable DMs.
 - **Workspace level**: removing the app revokes access and deletes that workspace's Claude data; in Enterprise Grid, organization admins choose workspaces. A workspace pairs with one Claude organization at a time.
 - **GitHub only** for repositories, and **one pull request per session** for Claude Code in Slack. Without cloud sessions enabled, it answers with ordinary chat replies instead of starting a session.
 
@@ -127,6 +128,7 @@ Claude Tag replaces local Claude Code configuration with admin settings: a sessi
 | A Claude Tag channel's sessions fail immediately | The channel points at a personal cloud environment. An Owner shares their own environment from the environment selector, or recreates it as organization-shared on the **Cloud environments** admin page, then sets it as the default or on the scope ([[enterprise-admin]]) |
 | Claude can't reach a host | Add it to the bundle's **Domains** tab or use a broader network level, then retry in a fresh thread |
 | A new connection doesn't work in a running thread | Threads keep the skills, plugins and instructions they started with; start a new top-level thread |
-| Repository missing, or the wrong one chosen | Connect it at claude.ai/code and check GitHub permissions; use **Change Repo**, or name the repository in the request |
+| Repository missing, or the wrong one chosen | Connect it at claude.ai/code and check GitHub permissions; name the repository in the request |
+| "This workspace isn't set up for Claude Tag yet" | The workspace isn't connected to Claude Tag and your linked account isn't Pro, Max or Ultra; start with `@Claude connect` and the Claude Tag setup |
 
 For review automation on the pull request, see [[ci-cd-and-code-review]].

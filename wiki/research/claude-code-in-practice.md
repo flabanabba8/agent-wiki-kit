@@ -1,16 +1,18 @@
 ---
 title: Claude Code in Practice
 type: research
-tldr: "Domain expertise matters more than coding"
+tldr: "Expertise, review loops and agent-scale CI"
 sources:
+  - raw/articles/scion-source-control-2026-10-13.md
+  - raw/articles/claude-code-team-review-2026-10-15.md
   - raw/articles/anthropic-claude-code-expertise.md
   - raw/articles/measuring-agent-autonomy.md
   - raw/articles/agentic-coding-straining-ci.md
 related: ["[[permissions-and-modes]]", "[[prompting-and-workflows]]", "[[how-claude-code-works]]", "[[headless-mode]]", "[[enterprise-admin]]", "[[long-running-agents]]", "[[code-modernization]]", "[[slack-and-claude-tag]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-10-28
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-10-28
 aliases: [claude-code-usage-study, agentic-coding-ci-load, test-impact-analysis, anthropic-engineering-practice, domain-expertise-vs-coding-skill, does-domain-knowledge-matter-more-than-coding-skill, returns-to-expertise, auto-approve-rates, agent-autonomy-study]
 ---
 
@@ -125,6 +127,22 @@ The author's lessons:
 - Give agents a specific set of valid tests instead of every test on every change, so they can self-verify.
 - Instrument services as Claude's eyes and ears; check that CI jobs in equal jobs out.
 - Keep state out of the process, and don't run a critical service as a single instance you can't measure.
+
+## Review throughput and convergence
+
+The Claude Code team's October 15 engineering report describes layered verification, automated bug/security review, required CI, risk-based human approval, a merge queue and rollback. Its own repository's merged PRs more than doubled from June to September while the share reverted fell over 40%. These are company-reported observations, not a controlled causal comparison.
+
+A noisy reviewer can create an endless author/reviewer loop: one PR exceeded fifty rounds. The team limits rounds before reconsidering the approach, narrows later passes to the diff, suppresses repeated findings and asks authors to fix the whole bug class. It measures review rounds alongside recall, turns expert-confirmed incidents into daily evals, and checks false positives on clean PRs. Human approval requirements depend on change risk; automated approval does not count as a required person.
+
+The public Code Review product reports findings rather than granting approvals. The team's internal merge policy is a separate system, and does not authorize other agents to merge. Practical adoption should measure human time together with reverts and incidents. See [[agent-evals]] for evidence checks.
+
+## Source control as an agent-scale bottleneck
+
+Anthropic's October 13 Scion report concerns its **monorepo**, separate from the Claude Code repository. It reports growth from about 2,500 daily merged changes in May to over 30,000 in September, around 25 million daily CI checkouts, and a five-month migration from git.
+
+Scion moves history queries, commits and merges to an online service. Clients use bounded caches and sparse or on-demand working copies; content-addressed objects support shared, tiered caches. Many CI queries need no checkout. Reported outcomes are a 200-fold reduction in source-control CPU/memory footprint, checkouts roughly two orders of magnitude faster, and a 25% CI CPU-capacity gain.
+
+These are vendor measurements for an unusually large, always-online workload, not independent benchmarks or a reason for ordinary repositories to replace git. The transferable design question is which jobs actually need files or history materialized locally. Engineers still supplied system constraints and rejected over-engineering during the migration.
 
 ## What this means for Claude Code users
 

@@ -12,13 +12,20 @@ sources:
   - raw/docs/official/cli-reference.md
   - raw/docs/official/commands.md
   - raw/docs/official/feature-availability.md
+  - raw/docs/official/code-review-costs.md
+  - raw/docs/official/code-review-customize.md
+  - raw/docs/official/code-review-local.md
+  - raw/docs/official/code-review-pull-requests.md
+  - raw/docs/official/code-review-setup.md
+  - raw/docs/official/code-review-troubleshooting.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
 related: ["[[claude-code-on-the-web]]", "[[cloud-providers]]", "[[headless-mode]]", "[[costs-and-usage]]", "[[claude-md-and-memory]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [github-actions, gitlab-ci-cd, code-review-command, automated-pr-review, ultrareview]
 valid_until: 2027-03-15
 ---
@@ -38,7 +45,7 @@ Four separate things run Claude against a pull request; pick by who hosts the ru
 
 `anthropics/claude-code-action` runs Claude Code inside your repository's workflows. Either path needs admin access to the repository.
 
-- **Quick setup**: run `/install-github-app` in the repository. It installs the Claude GitHub App, stores the auth secret, and pushes a branch with the workflow files plus a ready-to-create pull request. It needs github.com remotes and an authenticated GitHub CLI.
+- **Quick setup**: run `/install-github-app` in the repository. It installs the Claude GitHub App, stores the auth secret, and pushes a branch with the workflow files plus a ready-to-create pull request. It needs github.com remotes and an authenticated GitHub CLI. Press Esc to stop setup partway: the step in progress finishes, no later step starts, and the closing message lists what already happened (a pushed branch, a saved secret).
 - **Manual setup**: install the [Claude GitHub App](https://github.com/apps/claude), add the secret yourself, and copy `examples/claude.yml` into `.github/workflows/`.
 
 ### Authentication and secrets
@@ -129,9 +136,35 @@ For GitLab API operations the job uses `CI_JOB_TOKEN`, or a Project Access Token
 
 ## Code Review on pull requests
 
-Code Review is a research preview for Team and Enterprise subscriptions, unavailable to organizations with Zero Data Retention. An Owner enables it at claude.ai/admin-settings/claude-code, installs the Claude GitHub App, selects repositories, and sets each repository's **Review Behavior**: once after PR creation, after every push, or manual. Parallel agents analyze the diff against the whole codebase, a verification step filters false positives, and findings post as inline comments plus a summary. Reviews average 20 minutes.
+Code Review is a managed service for Team and Enterprise subscriptions on GitHub repositories, including GitHub Enterprise Server and GitHub Enterprise Cloud with data residency (enter the `ghe.com` hostname in the admin setup). It isn't available with Zero Data Retention, the HIPAA configuration or customer-managed encryption keys, and developers on Bedrock, Google Cloud or Foundry still need a Claude organization on a qualifying plan. Several agents read each change with the surrounding code, a verification step filters false positives, the survivors are deduplicated and ranked, and the review posts inline comments, a summary and a check run. Reviews run on Anthropic infrastructure with read-only repository access, never build or run your code, don't offer a model choice, and can't run in self-hosted environments.
 
-Anyone with write, maintain or admin permission can comment `@claude review` to start one review, `@claude review always` to also subscribe the PR to push-triggered reviews, or `@claude review once` (same as the bare command). Manual triggers work on draft PRs, and a fork pull request is reviewed only when someone comments.
+### Setup (Owner)
+
+1. In **Admin settings > Claude Code** at claude.ai, switch on **Allow code review**.
+2. Connect GitHub (pick your instance first for GitHub Enterprise Server) and install the Claude GitHub App; you need the Owner role in Claude, GitHub organization ownership to install the app, and write access to each repository you add.
+3. Choose repositories and click **Finish**, then open a non-draft test PR; a **Claude Code Review** check run appears within minutes.
+
+Defaults an Owner sets:
+
+| Setting | Options |
+|---|---|
+| **Review level** (organization default, per-repository override) | Quick (fastest, cheapest), Standard (default), Deep (most thorough) |
+| **Review runs** (per repository) | Once after PR creation (open, reopen, ready for review), After every push, Manual (`@claude review`) |
+| **Show tips on pull requests** | On by default; Claude posts a short comment when no review starts and why |
+
+A repository added from the dialog starts at After every push, which runs the most reviews. An organization row in the **Repositories** table covers every repository the app can access, including later ones, with the three options plus Off; it needs a github.com organization you own and a monthly spend limit, and personal accounts and GitHub Enterprise Server aren't eligible. Individually changed repositories show as **Custom**. Unlinking a GitHub organization turns off its All repositories setting.
+
+### Reading and requesting reviews
+
+Anyone with write, maintain or admin permission can comment on a PR, as a new top-level comment with the command alone at the start of the first line:
+
+| Command | Effect |
+|---|---|
+| `@claude review` or `@claude review once` | One review, no subscription to later pushes |
+| `@claude review always` | A review plus a subscription to push-triggered reviews |
+| `@claude review stop`, `off` or `pause` | Ends the subscription without starting or cancelling a review |
+
+A misspelled `always` or `stop` is read as a plain `@claude review`. In an After-every-push repository you can't stop reviews by comment; convert the PR to a draft instead. Drafts and fork PRs are skipped by automatic reviews; commands still work on them, but pushes to a draft don't start reviews even when subscribed, and on a fork `always` doesn't subscribe and **Re-run** does nothing. A review already running on the latest commit isn't duplicated. If the repository also runs the GitHub Action with the default `@claude` phrase, `@claude review` triggers both; set the Action's `trigger_phrase` to something else.
 
 | Marker | Severity | Meaning |
 |---|---|---|
@@ -139,31 +172,49 @@ Anyone with write, maintain or admin permission can comment `@claude review` to 
 | 🟡 | Nit | Minor, worth fixing, not blocking |
 | 🟣 | Pre-existing | A bug the PR didn't introduce |
 
-The **Claude Code Review** check run always concludes neutral, so it never blocks a merge; to gate merges yourself, parse the severity counts from the check run's output text with `gh api` and jq. Findings also appear as annotations in **Files changed**, which survive when GitHub rejects an inline comment on a moved line. To dismiss a finding without a code change, resolve its thread; replying doesn't dismiss it.
+Findings may carry a collapsed **Why this was flagged** section. The check run concludes neutral (or skipped), never failure, and its **Details** table lists every finding, including ones GitHub refused as inline comments; those also appear as **Files changed** annotations, and findings without an inline location sit under **Additional findings** in the review body. Resolve a thread to dismiss a finding without a code change; a reply alone doesn't dismiss it, and the next review reads replies and may resolve the thread or post one follow-up. A push that leaves the PR adding and removing the same lines keeps the earlier result: the check run reads **Code review skipped — no new changes** (no Important finding open) or **Code review not repeated — earlier findings still open**. Later automatic reviews focus on what changed and say in the review body how many findings they left out; `@claude review` covers the whole PR again.
 
-Tune the review with two files: `CLAUDE.md` gives project context, and newly introduced violations of it become nits; `REVIEW.md` at the repository root is review-only instruction text that reaches the finding, verification and ranking agents — use it to redefine severity, cap nit volume, skip paths, add repo-specific checks, raise the verification bar, and shape the summary.
+To gate a merge from CI, read the last line of the check run's `output.text` (via `gh api repos/OWNER/REPO/check-runs/CHECK_RUN_ID`), an HTML comment `<!-- bughunter-severity: {"nit":1,"normal":2,"pre_existing":0} -->`. `normal` counts Important findings. Handle in order: title starting `Code review not repeated` (no severity line; open Important findings), title ending `no new changes` (pass), `normal` above zero, and a missing line, which means no verdict, not zero findings.
 
-Billing is separate from your plan's included usage, through usage credits: roughly $15-25 per review, scaling with PR size. Set a monthly cap at claude.ai/admin-settings/usage; when it's hit, Claude posts one comment saying the review was skipped and reviews resume next period or when an admin raises the cap. A failed or timed-out run never blocks the PR and never retries itself — comment `@claude review` or click **Re-run**.
+### Customizing reviews
+
+`CLAUDE.md` gives project context, and violations become findings at a fitting severity (the root file and parent-directory files of each changed file are read, plus a subdirectory's when the PR changes a file under it). `REVIEW.md` is review-only text for the finding and verification agents and the final step; use it to redefine Important, cap nits, skip paths, add checks, or demand evidence. The local `/code-review` command reads `CLAUDE.md` but not `REVIEW.md`.
+
+- **Branch**: `REVIEW.md` is read from the PR's base branch or the default branch, never from the PR's own changes. Severity lowering, exclusions and nit caps are honored only from a protected branch (a classic rule or ruleset on the default branch; a ruleset only on another branch). With an unprotected default branch only the root file is read; if protection can't be confirmed, nothing is read.
+- **Subdirectory files** apply only on a protected branch and not under test, example, generated or third-party directory names such as `tests`, `fixtures`, `examples`, `generated`, `vendor` or `node_modules`; they share 150,000 bytes beyond the root file.
+- **Includes**: a line holding only `@file-name` in the root `REVIEW.md` is replaced by that root-level file's content, on a protected branch only; at most 8 files, 150,000 bytes combined, 64 Markdown links (http, https, mailto and `#` links don't count; exceeding it skips the whole root file). Included files can't include more.
+- **Skill files**: `@.claude/skills/<folder>/SKILL.md` includes the skill body only (no frontmatter semantics, `!` commands, `$ARGUMENTS` or supporting files); at most 8 skill lines, 30,000 bytes each, regular files only, and exclusions or nit caps must live in `REVIEW.md`, not the skill.
+
+### Cost and usage
+
+Billing is per token through usage credits, separate from plan usage and charged to the organization, not the PR author, even on Bedrock, Google Cloud or Foundry. There is no flat price; it scales with review level, change size, code complexity and number of candidate issues, multiplied by how often reviews run. To estimate, pilot a few repositories on Once or Manual, read the **Average cost** column in the **Repositories** table, then multiply by monthly PRs (and pushes per PR for After every push). Set a monthly limit for the Claude Code Review service at claude.ai/admin-settings/usage; reviews are also skipped when the organization limit or credits balance runs out or what remains is below one review's expected cost. A skipped review gets a PR comment starting "⚠️ Code review skipped" (and sometimes a **Code review declined** check run) naming the cap, empty credits or "too low" cause; after an admin restores budget, comment `@claude review`. The analytics page at claude.ai/analytics/code-review shows PRs reviewed, cost this month, auto-resolved comments, findings by severity and a per-repository breakdown (estimated at list price, so it can differ from the invoice); admin settings can export costs as CSV.
+
+### Troubleshooting
+
+Start with the check run title: **queued** or **in progress** means wait; **found no issues** means none posted; **failed** or **timed out** means comment `@claude review` or click **Re-run** (not on forks; a review whose session was interrupted is retried once automatically); **declined** means read the budget message. With no check run, confirm **Allow code review** is on, the repository is listed and the app can access it, the PR isn't a draft, and for Manual repositories that someone commented. A 👀 reaction doesn't prove a review started. A repository missing from **Add a repository** needs the app installed with access to it. Check-run notes about `REVIEW.md` say the default branch is unprotected (root file only), protection couldn't be confirmed (nothing read), links or changed linked files caused the root file or some subdirectory files to be skipped, or include lines were skipped.
 
 ## Review locally with /code-review
 
 `/code-review` reviews your branch's commits ahead of upstream plus uncommitted changes, reporting correctness bugs and, depending on your model and effort level, cleanup opportunities; `/review` is an alias. Pass a target instead: a path, a PR number, a branch, or a range like `main...my-feature`.
 
 - `--fix` applies findings to the working tree. A background review's edits sit outside session checkpoints, so `/rewind` won't undo them.
-- `--comment` posts findings as inline comments on a GitHub pull request, or one note on a GitLab merge request through the `glab` CLI (pass the MR as a URL or `!123`).
-- Effort levels `low` through `max` trade coverage for confidence; with no level, the review reuses the last level you typed.
+- `--comment` posts findings as inline comments on a GitHub pull request, or one note on a GitLab merge request through the `glab` CLI (v2.1.257 or later; pass the MR as a URL or `!123`, since a bare number or branch counts as an MR only when origin is on gitlab.com; without `glab` the findings print in the terminal).
+- `--max-findings <n>`, `all` or `default` raises or resets the findings limit (32 where the review reports through the findings tool); later reviews reuse the value until you pass `default`, but a value typed in a `-p` run isn't remembered (v2.1.288 or later).
+- Effort levels `low` through `max` trade coverage for confidence: `low` reports only what it is most confident in, `medium` through `max` broaden coverage. With no level, the review reuses the last level you typed (a level typed in `-p` or with `ultra` doesn't update it); if none was ever typed it uses the session's effort.
+- Text after the level and flags is the review target, even if it starts with another command name; with `ultra`, a single word is a base branch or PR number and longer text becomes a note attached to the review. Run `/code-review` without `ultra` in scheduled tasks, since a session-scoped scheduled task never launches the cloud review.
+- In a host that asks for a findings list, such as the desktop app, findings come back through the `ReportFindings` tool as a list with file location, one-sentence summary and a category tag; later fixes mark each entry fixed, skipped or no change needed.
 
 It runs as a background subagent with its own context window, so it doesn't fill your conversation, and runs in the foreground when another review is already going, in non-interactive runs ([[headless-mode]]), or with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` set to `1`. Claude can start it unprompted, and a scheduled task can too; a `skillOverrides` entry of `"code-review": "user-invocable-only"` restricts it to commands you type.
 
 ## The multi-agent ultra review
 
-`/code-review ultra` runs the deep review as a cloud session on Anthropic's infrastructure: a fleet of reviewer agents in a cloud sandbox, every finding independently reproduced and verified, nothing running locally. Where it's available, `/ultrareview` is an alias. It needs claude.ai authentication and isn't available on cloud providers or with Zero Data Retention, where `/code-review ultra` runs a local review instead.
+`/code-review ultra` runs the deep review as a cloud session on Anthropic's infrastructure: a fleet of reviewer agents in a cloud sandbox, every finding independently reproduced and verified, nothing running locally. Where it's available, `/ultrareview` is an alias. Branch review uploads the repository state under the same rules as sending a local repository to a cloud session ([[claude-code-on-the-web]]). It needs claude.ai authentication and isn't available on cloud providers or with Zero Data Retention, where `/code-review ultra` runs a local review instead.
 
-- Scope with no argument: your branch against the default branch, including staged and uncommitted work. Pass a base branch or commit (`/code-review ultra develop`) to change the base, a PR number (`/code-review ultra 1234`) to review a pull request, or plain words to attach a note to the review.
-- Limits: up to 500 changed files and 8,000 changed lines for a branch review; if the repository is too large to bundle, push a draft PR and review by number.
+- Scope with no argument: your branch against the default branch, including staged and uncommitted work. Pass a base branch or commit (`/code-review ultra develop`) to change the base, a PR number (`/code-review ultra 1234`) to review a pull request (github.com only: for a GitHub Enterprise Server repository, run it without a number to review your local branch), or plain words to attach a note to the review.
+- Limits: up to 500 changed files and 8,000 changed lines for a branch review; if a github.com repository is too large to bundle, push a draft PR and review by number. In PR mode the sandbox clones from github.com with the GitHub account connected to your Claude account, which needs read access, and nothing is uploaded from your machine.
 - Edge cases: an empty diff is refused with a hint (switch branch, commit, or pass another base). A repository's first commit, or a branch with no merge base, is reviewed whole only after you confirm in the launch dialog or run the subcommand yourself; `claude -p` refuses both.
 - On a github.com PR you can post the findings as one plain comment from your own GitHub account (`--post`; `--no-post` is the default). Claude Code sends the review's session ID to the Anthropic API, which posts the stored findings, so keep the session open until the review finishes.
-- A run takes 5 to 10 minutes as a background task; track or stop it with `/tasks` (stopping asks for confirmation). Key files such as `id_rsa` and `kubeconfig` stay on your machine. If the review's cloud session is archived or deleted, or you switch accounts, Claude reports it stopped or not found.
-- Pricing: 3 one-time free runs on Pro and Max, none on Team or Enterprise, then roughly $5-25 per review in usage credits, which must be turned on (check with `/usage-credits`).
+- A run takes 5 to 15 minutes as a background task; track or stop it with `/tasks` (stopping asks for confirmation). Key files such as `id_rsa` and `kubeconfig` stay on your machine. If the review's cloud session is archived or deleted, or you switch accounts, Claude reports it stopped or not found.
+- Pricing: 3 one-time free runs on Pro, Max and Ultra, none on Team or Enterprise, then roughly $5-25 per review in usage credits, which must be turned on (check with `/usage-credits`).
 
-From CI or a script, use the subcommand, which blocks until findings arrive and prints them to stdout: `claude ultrareview 1234 --json`, with `--timeout <minutes>` (default 45) and `--post`. It exits 0 when the review completes, 1 on failure, stop or timeout, and 130 on Ctrl-C; progress goes to stderr. Running it yourself is consent to the charge; when Claude runs it through the Bash tool, the whole-repository fallback is refused. In a `claude -p '/code-review ultra'` run Claude Code launches the review and prints a tracking link without waiting, and stops before launching if the run would bill usage credits.
+From CI or a script, use the subcommand, which blocks until findings arrive and prints them to stdout: `claude ultrareview 1234 --json`, with `--timeout <minutes>` (default 45) and `--post`. It requires workspace trust: on a terminal it asks `Trust <folder>? [y/N]`; otherwise (and with `CI` set) it exits with `Error: Workspace not trusted` unless you append `--trust-workspace` (no value, v2.1.309 or later; put the PR number or base branch before it) or set `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK=1`. It exits 0 when the review completes, 1 on failure, stop or timeout, and 130 on Ctrl-C; progress goes to stderr. Running it yourself is consent to the charge; when Claude runs it through the Bash tool, the whole-repository fallback is refused. In a `claude -p '/code-review ultra'` run Claude Code launches the review and prints a tracking link without waiting, and stops before launching if the run would bill usage credits.

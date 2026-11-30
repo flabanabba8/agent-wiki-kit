@@ -27,6 +27,9 @@ const out = {
 const sys = { system: [] }
 await hooks["experimental.chat.system.transform"]({}, sys)
 await hooks["experimental.chat.system.transform"]({}, sys)
+const nextSys = { system: [] }
+await hooks["experimental.chat.system.transform"]({}, nextSys)
+out.bannerStableAcrossRequests = JSON.stringify(sys.system) === JSON.stringify(nextSys.system)
 out.bannerLines = sys.system.length
 out.bannerMentionsDoctor = sys.system.join("\n").includes("doctor")
 console.log(JSON.stringify(out))

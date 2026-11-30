@@ -3,6 +3,8 @@ title: Cloud Sessions, Remote Control and Mobile
 type: reference
 tldr: "Cloud sessions, teleport, Remote Control, mobile"
 sources:
+  - raw/docs/official/self-hosted-environments.md
+  - raw/docs/official/self-hosted-environments-reference.md
   - raw/docs/official/claude-code-on-the-web.md
   - raw/docs/official/web-quickstart.md
   - raw/docs/official/cloud-environments.md
@@ -11,11 +13,12 @@ sources:
   - raw/docs/official/commands.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[desktop-app]]", "[[ci-cd-and-code-review]]", "[[slack-and-claude-tag]]", "[[routines-and-scheduling]]", "[[hooks]]", "[[channels]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 valid_until: 2027-03-15
 aliases: [cloud-sessions, cloud-session, claude-code-on-the-web, claude-teleport, remote-control, claude-code-mobile, cloud-environments]
 ---
@@ -27,34 +30,34 @@ A cloud session is a Claude Code session running on cloud infrastructure instead
 | | Cloud session | Local session with Remote Control |
 |---|---|---|
 | Code runs on | Cloud VM, Anthropic-managed by default | Your machine |
-| Start it from | claude.ai/code ("Claude Code on the web"), the mobile Code tab, Desktop with **Cloud** selected, `claude --cloud`, routines | Your terminal, the VS Code extension, or the Desktop app |
+| Start it from | claude.ai/code ("Claude Code on the web"), the mobile Code tab, a Desktop environment under **Cloud**, `claude --cloud`, cloud scheduled tasks | Your terminal, the VS Code extension, or the Desktop app |
 | You chat from | claude.ai, the mobile app, or Desktop | claude.ai or the mobile app, plus where you started it |
 | Uses your local config | No, only what's in the repo | Yes |
 | Requires GitHub | Yes, or a local repo bundled with `--cloud` | No |
 | Keeps running if you disconnect | Yes | While the session stays open on your machine |
-| Permission modes | Accept edits, Plan, Auto | Manual, Accept edits, Plan (from claude.ai and mobile) |
+| Permission modes | Accept edits, Plan, Auto | Manual, Accept edits, Plan, Auto (from claude.ai and mobile) |
 | Network | Configurable per environment | Your machine's network |
 
-Both require a claude.ai account; neither works with a Console API key or through Bedrock, Agent Platform or Foundry. Chat events into a local session: [[channels]]. Scheduled cloud runs: [[routines-and-scheduling]]. For Claude to start and track many cloud sessions for one body of work, see [[claude-projects]].
+Both require a claude.ai account; neither works with a Console API key or a Console sign-in, or through Bedrock, Agent Platform or Foundry. Chat events into a local session: [[channels]]. Scheduled cloud runs: [[routines-and-scheduling]]. For Claude to start and track many cloud sessions for one body of work, see [[claude-projects]].
 
 ## Cloud sessions
 
-Available on Pro, Max and Team plans, and for Enterprise users with premium or Chat + Claude Code seats; Zero Data Retention organizations can't use it. Sessions share your plan's rate limits, with no separate compute charge.
+Available on Pro, Max, Ultra and Team plans, and for Enterprise users with premium or Chat + Claude Code seats. Zero Data Retention, HIPAA-configured and customer-managed-key organizations can't use it. Where custom roles govern access you also need a role with the cloud sessions permission (Organization settings > Roles). Sessions count toward your plan's usage limits, with no separate charge for the VM.
 
 ### Connect GitHub
 
 - **Claude GitHub App**, via browser onboarding at claude.ai/code: all public repos, plus private repos where the App is installed. Also enables PR auto-fix.
-- **`/web-setup`** in the CLI: every repo your `gh auth token` can access; sends that token to your Claude account. On Team/Enterprise, an Owner must turn on **Quick web setup** first; where an admin disabled cloud sessions it returns `Cloud sessions are disabled by your organization's policy`.
+- **`/web-setup`** in the CLI: every repo your `gh auth token` can access; sends that token to your Claude account. On Team/Enterprise, an Owner must turn on **Quick setup** (Organization settings > Claude Code) first, which also skips the GitHub App prompt and creates the **Default** environment during browser onboarding; where an admin disabled cloud sessions it returns `Cloud sessions are disabled by your organization's policy`.
 - Project threads need the Claude GitHub App on each repository they clone, whichever method you used.
 
-On Team and Enterprise the Owner also enables the GitHub connector under Admin settings > Connectors. Onboarding creates a **Default** environment with Trusted network access. Project threads need the Claude GitHub App on every repository they clone.
+On Team and Enterprise the Owner also enables the GitHub connector under Admin settings > Connectors. Onboarding creates a **Default** environment with **Limited** network access. GitHub credentials stay encrypted on Anthropic's servers and never enter the VM. Project threads need the Claude GitHub App on every repository they clone.
 
 ### How a session runs
 
 1. The repo is cloned into a fresh Ubuntu 24.04 x86_64 VM; the environment's setup script runs.
 2. Network access follows the environment's access level.
 3. Claude works; watch and steer, or leave it.
-4. Claude pushes a branch. Review the diff (against the base branch, or any branch via **Compare against**), leave inline comments, then **Create PR** (full, draft, or GitHub's compose page). For CI and review-comment watching, use auto-fix ([[ci-cd-and-code-review]]). A running session can attach another repository, even from a different GitHub owner.
+4. Claude pushes a branch. The **Changes** card beside the chat shows lines added and removed; open it to see the diff (against the base branch, or any branch via **Compare against**), leave inline comments, then **Create PR** (right-click it to switch to a draft PR). The diff omits changes made by commands Claude ran, and edits after the last push, until Claude commits and pushes. For CI and review-comment watching, use auto-fix ([[ci-cd-and-code-review]]). A running session can attach another repository, even from a different GitHub owner.
 
 Pre-fill a new session with claude.ai/code URL parameters `prompt` (`q`), `prompt_url`, `repositories` (`repo`) and `environment`.
 
@@ -65,44 +68,45 @@ claude --cloud "Fix the authentication bug in src/auth/login.ts"
 claude -p "your message" --cloud <session-id>   # queue a follow-up, then exit
 ```
 
-- `--cloud` clones your GitHub remote at the current branch, not your local checkout, so push first. Each call creates a separate session; several run in parallel.
-- With no git remote, or no Claude GitHub App on its github.com repo, Claude Code bundles the local repo: full history plus uncommitted changes to tracked files, but not untracked files or uncommitted credential-like files (`.env`, `*.tfvars`, `id_rsa`, `*.pem`), under 100 MB. `CCR_FORCE_BUNDLE=1` always bundles, which also runs GitLab or Bitbucket repos, though results can't be pushed back.
-- Follow-ups accept a bare `session_...`/`cse_...` ID or a claude.ai/code URL. `--output-format json` returns `{ok, session_id, url}`. The org's `allow_remote_sessions` policy must be on.
+- `--cloud` clones your GitHub remote at the current branch, not your local checkout, so push first. Each call creates a separate session; several run in parallel. If the terminal prints `Branch <name> is not on GitHub`, the session still starts, but from a pushed commit or the default branch instead of your branch.
+- With no git remote, or no Claude GitHub App on its github.com repo, Claude Code bundles the local repo: full history plus uncommitted changes to tracked files, but not untracked files, under 100 MB. On macOS, Linux and WSL, uncommitted changes to credential-like files (`.env`, `*.tfvars`, `id_rsa`, `*.pem`) and Git LFS-managed files are left out and named in a `Left on this machine:` notice; native Windows uploads tracked changes as they are. The upload needs git 2.31 or later and a supported checkout layout (not a submodule, `--separate-git-dir`, `--shared`, `--reference`, `core.worktree`, reftable or a sparse linked worktree), else it stops with `Not uploading this working tree:`. `CCR_FORCE_BUNDLE=1` always bundles, which also runs GitLab or Bitbucket repos, though results can't be pushed back.
+- Follow-ups accept a bare `session_...`/`cse_...` ID or a claude.ai/code URL. `--output-format json` returns `{ok, session_id, url}`. The org's `allow_remote_sessions` policy must be on. Send failures name their cause (third-party provider, policy off or unverifiable, `Session not found: <id>`, archived session); a bare `--cloud <session-id>` without `-p` is refused.
 
 ### From cloud to terminal: teleport
 
-`claude --teleport` (a picker), `claude --teleport <session-id>`, `/teleport` (alias `/tp`) inside a session, or `t` in `/tasks` pulls a cloud session into your terminal. It needs a clean git state (prompting a stash), the same repository rather than a fork, the branch pushed (fetched and checked out), and the same account — API-key auth fails with `Unable to get organization UUID`, so run `/login`.
+`claude --teleport` (a picker), `claude --teleport <session-id>`, `/teleport` (alias `/tp`) inside a session, or `t` in `/tasks` pulls a cloud session into your terminal. It needs a clean git state (prompting a stash), the same repository rather than a fork, the branch pushed (fetched and checked out), and the same account — API-key or Console auth fails with `Unable to get organization UUID` or a "need a claude.ai sign-in" message, so run `claude auth login` (or `/login` in a session).
 
-The terminal gets its own copy; local work doesn't sync back, and `--resume` lists only local history. Desktop's **Continue in** menu sends a local session the other way ([[desktop-app]]).
+A compacted cloud session arrives as its summary, not the earlier messages. Teleport's branch fetch never prompts: load your key into `ssh-agent` and run `git fetch` once by hand if git or ssh would ask for a passphrase or host confirmation. The terminal gets its own copy; local work doesn't sync back, and `--resume` lists only local history. Desktop's **Continue in** menu sends a local session the other way ([[desktop-app]]).
 
 ### Inside a cloud session
 
-- **Commands**: text-output ones such as `/compact` and `/context` work, `/clear` doesn't, and picker commands take an argument, e.g. `/model sonnet`. `/config` opens your claude.ai settings instead of setting a value: change a setting through an environment variable, or commit it to the repo's `.claude/settings.json` in a single-repository session. A message you send while Claude works queues until read; its ✕ takes it back into the message box.
+- **Commands**: text-output ones such as `/compact`, `/context` and `/clear` (fresh context in the same session) work, and picker commands take an argument, e.g. `/model sonnet`. `/config` opens your claude.ai settings instead of setting a value: change a setting through an environment variable, or commit it to the repo's `.claude/settings.json` in a single-repository session. A message you send while Claude works queues until read; its ✕ takes it back into the message box.
+- **Plugin suggestions**: a card with an **Add** button means Claude suggests plugins; Add turns one on for your claude.ai account. Deny the `SearchPlugins` and `SuggestPluginInstall` tools under `permissions.deny` to stop suggestions (ignored where managed settings set `allowManagedPermissionRulesOnly`).
 - **Subagents and teams**: subagents in `.claude/agents/` work; agent teams need `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in the environment.
 - **Compaction**: the session sets `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` itself, overriding the environment's value, so compaction triggers partway through the window; `CLAUDE_CODE_AUTO_COMPACT_WINDOW` changes the window size.
 - **Session links**: commits get a `Claude-Session: <url>` trailer and PR bodies the session URL unless `attribution.sessionUrl` is `false`; the ID is in `CLAUDE_CODE_REMOTE_SESSION_ID`.
-- **Sharing**: Private or Team on Team and Enterprise, Private or Public on Pro and Max — check for secrets first. Archiving hides a session, deleting is permanent.
-- **Expiry**: idle sessions stop and their VM is reclaimed; waiting for you to approve or sign in to an MCP connector counts as idle. Reopening restores the conversation on a fresh VM, losing running subagents and shell jobs.
+- **Sharing**: Private or Team on Team and Enterprise, Private or Public on Pro, Max and Ultra — check for secrets first. Archiving removes a session from the sidebar (find it under claude.ai/code/sessions, **Archived** tab, to unarchive); deleting is permanent. Auto-fix is a per-PR toggle in the PR's **⋮** menu on the **Changes** card.
+- **Expiry**: idle sessions stop and their VM is reclaimed; waiting for you to approve or sign in to an MCP connector counts as idle. Reopening restores the conversation on a fresh VM, losing running subagents, shell commands and session-scoped scheduled tasks or `/loop`s (Claude is told which stopped). Commands time out after 2 minutes by default (up to 10, then they move to the background for up to 30 more); SessionStart hooks cancel after 600 seconds; raise command limits with `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` in the environment variables.
 
 ## Cloud environments
 
-An environment is a saved configuration used wherever a cloud session starts: claude.ai/code, `claude --cloud`, Desktop, mobile, routines and Claude Tag. Project threads use the environment in the project's settings. Edit one with the cloud icon above the message box at claude.ai/code; environments archive but don't delete. `/remote-env` sets the CLI default, saved as `remote.defaultEnvironmentId`.
+An environment is a saved configuration used wherever a cloud session starts: claude.ai/code, `claude --cloud`, Desktop, mobile, routines and Claude Tag. Project threads use the environment in the project's settings. Add or edit one from the environment selector under the message box on the new-session screen at claude.ai/code (the selector disappears after the first message; edit a running session's via the caret after its title); environments archive but don't delete. `/remote-env` sets the CLI default, saved as `remote.defaultEnvironmentId`.
 
-Access levels: **None** (no outbound traffic), **Trusted** (default: package registries, GitHub, cloud SDKs), **Full** (any domain), or **Custom** (your domain list, at least one, with `*.` for subdomains, optionally plus the defaults).
+Access levels: **None** (no outbound traffic), **Limited** (default: package registries, GitHub and cloud SDKs while **Allow package managers** is checked, plus domains you list, one per line, with `*.` for subdomains), or **Full** (any domain). Changing an environment's access reaches its running sessions within about a minute.
 
 Every level still reaches GitHub (via proxy), MCP connectors, API-credential hosts and the Anthropic API. Other settings:
 
-- **Environment variables**: `.env` format, copied in at session start and readable by anyone using the environment, so no secrets.
-- **API credentials** (Pro and Max, admin required): the agent proxy adds the key for the hosts you list after requests leave the VM, so Claude never sees it; never attached to GitHub, the Anthropic API, public registries or setup scripts.
-- **GitHub proxy**: credentials stay outside the VM, `git push` reaches only the session's own branch, only a pinned set of GraphQL operations is allowed, and `gh` needs no setup because `GH_TOKEN` and `GITHUB_TOKEN` read as `proxy-injected`.
-- **Pre-installed tools**: Python, Node.js 20/21/22, Ruby, PHP 8.3, OpenJDK 21, Go, Rust, GCC/Clang, Docker, PostgreSQL 16 and Redis 7.0 (installed, not running), `gh`, `jq` and ripgrep; ask Claude to run `check-tools` for versions.
+- **Environment variables**: `.env` format, readable by anyone using the environment, so no secrets. Sessions read them at creation and again whenever the VM is restored or rebuilt (not on every edit); `OTEL_*` variables go only to Claude Code's own telemetry.
+- **Network secrets** (Anthropic-hosted environments on every plan, not self-hosted): the agent proxy adds the key for the hosts you list after requests leave the VM, so Claude never sees it; never attached to GitHub, Claude Code's telemetry export, the Anthropic API or setup scripts. On Team and Enterprise only an Owner (organization admin role) adds multi-host secrets or edits shared environments; others get a shorter single-host form on their own environments. Add one from the **Network secrets** row, then **Add secret**; to change one, delete and re-add. Unavailable with customer-managed keys.
+- **GitHub proxy**: credentials stay outside the VM, the proxy rejects branch deletions and tag pushes (use GitHub branch protection to limit which branches update), serves API requests only for attached repositories, and rejects GraphQL with a 403, so `gh pr` and `gh issue` fail while `gh api` REST calls and `gh workflow list` work; `GH_TOKEN` and `GITHUB_TOKEN` read as `proxy-injected`.
+- **Pre-installed tools**: Chrome for Testing at `/usr/bin/google-chrome` (`CHROME_PATH`), Python, Node.js 20/21/22, Ruby, PHP 8.3, OpenJDK 21, Go, Rust, GCC/Clang, Docker, PostgreSQL 16 and Redis 7.0 (installed, not running), `gh`, `jq` and ripgrep; ask Claude to run `check-tools` for versions.
 - **Resources**: about 4 vCPUs, 16 GB RAM, 30 GB disk; heavier jobs need Remote Control or a self-hosted environment.
 
 ### Shared environments
 
 A setup script runs as root in Bash before Claude Code launches, must exit 0 and should finish in about five minutes. The resulting filesystem is snapshotted and reused until the script or allowed hosts change or about seven days pass.
 
-A SessionStart hook lives in the repo, runs after launch on every start and resume, and works locally too. Use setup scripts for toolchains, hooks for project setup ([[hooks]]); to run a hook only in the cloud, exit early unless `CLAUDE_CODE_REMOTE` is `true`.
+To keep personal preferences out of a shared repo, have a setup script on one of your own environments write `~/.claude/CLAUDE.md`. A SessionStart hook lives in the repo, runs after launch on every start and resume, and works locally too. Use setup scripts for toolchains, hooks for project setup ([[hooks]]); to run a hook only in the cloud, exit early unless `CLAUDE_CODE_REMOTE` is `true`.
 
 ### What carries over
 
@@ -112,23 +116,32 @@ Not carried over: plugins a repo enables in `.claude/settings.json` (including f
 
 A session with several repositories starts above the clones: from each repository's `.claude/settings.json` it takes only the plugins and marketplaces declared there, not hooks, permission rules or `env`, and reads no `.mcp.json`. A repo SessionStart hook doesn't run either; use a setup script instead.
 
-Not carried over: `~/.claude/CLAUDE.md`, user-level skills, agents and plugins, MCP servers added at local or user scope (use `claude mcp add --scope project`), device MDM policy, and interactive logins such as AWS SSO.
+### Self-hosted environments
+
+A self-hosted environment runs cloud sessions on machines you provision, through a runner (`claude self-hosted-runner`). It is a public beta for Team and Enterprise; an Owner turns on **Allow self-hosted environments** on the Cloud environments admin page. It is unavailable with Zero Data Retention or the HIPAA configuration.
+
+- **Model inference** uses the Anthropic API unless the runner is configured to send model requests to Amazon Bedrock or Google Cloud's Agent Platform. Checkouts, build artifacts and secrets stay on your machines; the conversation still goes to `api.anthropic.com`.
+- **Repositories:** GitHub or GitHub Enterprise Server; a session started with an `--environment` dispatch can also use another git host.
+- **Billing** is the same organization Claude Code usage as Anthropic-hosted sessions.
+- **Runner lifecycle:** `--drain-wait-sec` holds shutdown for running sessions; after a turn the runner counts the session busy for at most `SELF_HOSTED_RUNNER_POST_TURN_SETTLE_MS` (default 7000). `--hold-idle-file` keeps an idle session while your host keeps changing that file, released anyway after `--max-hold-min` minutes (default 1440).
 
 ## Remote Control
 
 Remote Control connects claude.ai/code or the Claude app to a local session. Code and files stay local; the conversation syncs through Anthropic over outbound HTTPS only, no inbound ports.
 
-**Requirements**: any plan, with an Owner enabling the toggle on Team and Enterprise; a claude.ai login, since API keys and `claude setup-token` tokens don't work; a direct connection to `api.anthropic.com`, blocked by Bedrock, Agent Platform, Foundry, a custom `ANTHROPIC_BASE_URL` or the Claude apps gateway; none of `DISABLE_TELEMETRY`, `DO_NOT_TRACK`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or `DISABLE_GROWTHBOOK` set; and workspace trust in the project directory.
+**Requirements**: any plan, with an Owner enabling the toggle on Team and Enterprise; a claude.ai login, since API keys and `claude setup-token` tokens don't work; on Enterprise with custom roles, both the cloud sessions and **Claude Code remote control** permissions; a direct connection to `api.anthropic.com`, blocked by Bedrock, Agent Platform, Foundry, a custom `ANTHROPIC_BASE_URL` or the Claude apps gateway; neither `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` nor `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` set (`DISABLE_TELEMETRY` or `DO_NOT_TRACK` alone is fine from v2.1.283, unless the organization requires Trusted Devices, and they stop sessions auto-connecting through the admin default); and workspace trust: in an untrusted directory `claude remote-control` asks `Trust <directory>? [y/N]` and exits with `Workspace not trusted` when it can't ask.
 
-Server mode, for many sessions: `claude remote-control` (press space for a QR code). Interactive session: `claude --remote-control "My Project"` or `--rc`; from an existing session or VS Code's prompt box, `/remote-control` or `/rc`. Server-mode flags: `--name`, `--spawn same-dir|worktree|session`, `--capacity <N>` (default 32), `--permission-mode`, `--sandbox`, `--verbose`, plus `--continue` with `--session-id <id>`, which restore sessions for about four hours after the server stops.
+Server mode, for many sessions: `claude remote-control` (alias `claude rc`; press space for a QR code; `claude remote-control --help` lists flags). Interactive session: `claude --remote-control "My Project"` or `--rc`; from an existing session, VS Code's prompt box or the Desktop Code tab, `/remote-control` or `/rc`. Server-mode flags: `--name`, `--spawn same-dir|worktree|session`, `--capacity <N>` (default 32), `--permission-mode`, `--settings <file>` (v2.1.321 or later; a path, applied to every session the server starts), `--chrome` / `--no-chrome` (Chrome is off by default in server sessions), `-d`/`--debug[=<filter>]`, `--verbose`, plus `--continue` with `--session-id <id>`, which restore sessions for about four hours after the server stops. `--sandbox` and `--no-sandbox` are removed and make the server exit with an error; turn sandboxing on in a settings file. Other global `claude` flags placed before `remote-control` stop the server starting. `--spawn worktree` also works with a `WorktreeCreate` hook; press `w` in the server terminal to switch between `same-dir` and `worktree`, which saves the mode for that folder. The server exits with status 4 when it stops by itself and 69 when it can't register.
 
-- **Auto-connect**: **Enable Remote Control for all sessions** in `/config`, or `remoteControlAtStartup: true` in user or managed settings; project settings can only turn it off.
+- **Auto-connect**: **Enable Remote Control for all sessions** in `/config` (Desktop: **Connect new sessions to Remote Control**), or `remoteControlAtStartup: true` in user or managed settings; project settings can only turn it off.
+- **Fork**: select **Fork** in a session's menu at claude.ai/code (or fork from an earlier message) to branch an idle session into a new one; not possible for VS Code or Agent SDK hosts or a `--spawn session` server.
+- **Resume and teleport**: `/resume` and `/teleport` disconnect Remote Control first when the session has a share link; run `/remote-control` to reconnect. Resuming in a second terminal prints `Remote Control not started here` and leaves it off there.
 - **Connecting**: open the session URL, scan the QR code, or pick it in the app's Code tab.
 - **Forking**: the Claude app can fork a Remote Control session into a background session on your computer ([[worktrees-and-background-work]]).
 - **Push notifications**: in `/config`, enable **Push when Claude decides**, **Push when actions required**, or both. `CLAUDE_CLIENT_PRESENCE_FILE` names a marker file; pushes are skipped while it exists.
 - **Limits**: one remote session per interactive process (server mode for more); keep the local process running (`tmux` on remote hosts); terminal-only commands like `/plugin` don't work remotely.
 - **Diff pane**: on a branch ahead of the default branch it shows changes since the split, uncommitted edits included; otherwise only uncommitted changes.
-- **Admin controls**: `disableRemoteControl` turns it off, ZDR organizations can't enable it, and **Trusted Devices** (beta, off by default) needs an enrolled device and a sign-in under 18 hours old, refreshed with a biometric or passkey check. On Team and Enterprise an Owner turns it on under Organization settings > Capabilities > Remote sessions; on Pro and Max you turn on **Require trusted devices** yourself.
+- **Admin controls**: `disableRemoteControl` turns it off, ZDR organizations can't enable it, and **Trusted Devices** (beta, off by default; it also covers Computer access in Cowork) needs an enrolled device and a sign-in under 18 hours old, refreshed with a biometric or passkey check. On Team and Enterprise an Owner turns it on under Organization settings > Capabilities > Remote sessions; on Pro, Max and Ultra you turn on **Require trusted devices** yourself. HIPAA-configured organizations also can't enable Remote Control.
 
 **Common errors**:
 
@@ -143,12 +156,14 @@ The Claude app for iOS and Android is a client. Its **Code** tab reaches cloud s
 
 - Run `/mobile` to show a QR code that opens the app store.
 - Sign in with the same claude.ai account and organization as Claude Code.
-- Bypass permissions can't be selected from the app, and Auto isn't offered for Remote Control sessions.
+- Bypass permissions can't be selected from the app; Dispatch needs a Pro, Max or Ultra plan.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | Private repo missing | Install the Claude GitHub App on the account that owns it, or rerun `/web-setup` |
+| New session couldn't start (prompt returned) | Check your connection or VPN, or wait and resend; check status.claude.com if it repeats |
+| "Rewind to here" fails on all but the newest message | The self-hosted runner is older than v2.1.246; ask its operator to upgrade |
 | Every cloud session fails authentication | Your org's IP allowlist blocks Anthropic-hosted sessions; ask Anthropic support for an exemption |
 | `Remote Control session expired` on teleport | Run `/login` and confirm you're signed in to the session's owning account |

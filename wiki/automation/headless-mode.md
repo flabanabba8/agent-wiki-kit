@@ -6,11 +6,12 @@ sources:
   - raw/docs/official/headless.md
   - raw/docs/official/cli-reference.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[agent-sdk]]", "[[cli-reference]]", "[[permissions-and-modes]]", "[[ci-cd-and-code-review]]", "[[agent-sdk-control]]", "[[hooks]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-p, print-mode, non-interactive-mode, bare-mode, json-output]
 ---
 
@@ -28,7 +29,7 @@ claude -p "Find and fix the bug in auth.py" --allowedTools "Read,Edit,Bash"
 - **Exit status:** 0 on success and non-zero on failure. Invalid flags go to stderr before the run starts. A failure inside the run, such as missing auth, is printed as the result on stdout.
 - **Stdin** is read, so piping works: `cat build-error.txt | claude -p 'concisely explain the root cause of this build error' > output.txt`. Piped input is capped at **10MB**. For larger inputs, write a file and reference it.
 - **Incompatible flags:** `--bg` is rejected, and so is `--cloud` with a task description.
-- **Skills and custom commands** work: put `/skill-name` in the prompt. Terminal-only built-ins such as `/login` don't. `/model`, `/effort`, `/fast`, `/color` and `/rename` take their value as an argument, `/output-style` switches or lists output styles, `/mcp` prints a server-status summary, and `/config key=value` changes a setting.
+- **Skills and custom commands** work: put `/skill-name` in the prompt. Terminal-only built-ins such as `/login` don't. `/model`, `/effort`, `/fast`, `/color` and `/rename` take their value as an argument, `/output-style` switches or lists output styles, `/mcp` prints a server-status summary, and `/config key=value` changes a setting (for example `/config verbose=true`).
 - **Session persistence:** add `--no-session-persistence` to keep a run from being saved or resumed.
 
 ## Bare mode
@@ -47,10 +48,16 @@ claude --bare -p "Summarize README.md" --allowedTools "Read"
 | System prompt additions | `--append-system-prompt`, `--append-system-prompt-file` |
 | Settings | `--settings <file-or-json>` |
 | MCP servers | `--mcp-config <file-or-json>` |
-| Custom agents | `--agents <json>` |
+| Custom agents | `--agents <file-or-json>` |
 | A plugin | `--plugin-dir <path>`, `--plugin-url <url>` |
 
 `--add-dir` directories still load their `.claude/skills/` in bare mode, but not their commands or agents.
+
+Hooks passed with `--settings`, or in the `hooks/hooks.json` or `hooks` manifest key of a plugin loaded with a flag, still don't run in bare mode. Bare mode also limits the running session:
+
+- **MCP servers:** only servers supplied on the command line (for example `--mcp-config`) connect. An interactive bare session skips the automatic IDE connection unless you pass `--ide`.
+- **System reminders:** Claude gets prompts and tool results without system reminders. It isn't told when a file it read changes on disk, and it doesn't get the skill list, including skills from an `--add-dir` folder.
+- **Background tasks:** background commands and background subagents are unavailable, as with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`. A command that hits its timeout stops instead of moving to the background.
 
 > **Security note.** Without `--bare`, a `-p` run in a folder you never trusted still runs the hooks in that project's `.claude/settings.json` and connects the servers in its `.mcp.json`. There is no trust dialog and no per-server approval. Use `--bare` on untrusted checkouts. See [[hooks]] and [[permissions-and-modes]].
 
@@ -77,7 +84,7 @@ claude -p "Extract the main function names from auth.py" \
   | jq '.structured_output'
 ```
 
-If the schema itself is invalid, Claude Code exits with `Error: --json-schema is not a valid JSON Schema`. The `format` keyword is accepted as an annotation but not enforced.
+If the schema itself is invalid, Claude Code exits with `Error: --json-schema is not a valid JSON Schema`. The `format` keyword is accepted as an annotation but not enforced. If a run ends without valid structured output, such as when Claude declines the request, the response has no `structured_output` field, so check it is present before using it.
 
 ### Streaming
 
@@ -88,8 +95,9 @@ claude -p "Write a poem" --output-format stream-json --verbose --include-partial
 
 Useful events and fields:
 - **`system/init`** comes first, after any `plugin_install` or hook events. It lists the model, tools, `mcp_servers`, `plugins`, and a `capabilities` array for feature detection. **Fail CI on a non-empty `plugin_errors` or `mcp_server_errors`.** An `--mcp-config` entry that fails validation is skipped and the run still exits cleanly. With `-p`, Claude Code waits up to `MCP_TIMEOUT` (30 seconds by default) for pending MCP servers.
+- A `plugin_errors` entry for a `--plugin-dir` that fails to load carries the resolved absolute `path` (v2.1.283 or later). With a terminal on stderr, Claude Code also prints a startup warning for skipped MCP config entries; captured stderr gets none, so rely on `mcp_server_errors`.
 - **`system/api_retry`** reports `attempt`, `max_retries`, `retry_delay_ms`, `error_status` and an `error` category such as `rate_limit`, `overloaded` or `authentication_failed`.
-- **Subagent messages** (including forked skills) carry the ID of the Agent or Skill tool call that started them in `parent_tool_use_id`, which is `null` for the main conversation. By default only their `tool_use`/`tool_result` blocks appear. Add `--forward-subagent-text` or `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT` to include text and thinking at every nesting depth.
+- **Subagent messages** (including forked skills) carry the ID of the Agent or Skill tool call that started them in `parent_tool_use_id`, which is `null` for the main conversation. A forked skill started by passing `/<skill-name>` as the prompt has no tool call: its `parent_tool_use_id` starts with `forked-command-` and its messages arrive together after it finishes (match on the prefix). By default only their `tool_use`/`tool_result` blocks appear. Add `--forward-subagent-text` or `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT` to include text and thinking at every nesting depth. Minimum versions for complete forwarding: v2.1.86 for a forked skill's `tool_use`/`tool_result` blocks, v2.1.265 for its first `user` message and text, v2.1.275 for nested spawns, v2.1.287 for skills started from the prompt.
 - **`system/plugin_install`** events are emitted when `CLAUDE_CODE_SYNC_PLUGIN_INSTALL` is set.
 - If stdin is `stream-json`, use `--input-format stream-json`. `--replay-user-messages` echoes user messages back and needs both formats set to `stream-json`.
 
@@ -113,11 +121,12 @@ claude -p "Update the dependency pins and run the tests" --permission-mode auto 
 ```
 
 - `--allowedTools` uses permission rule syntax. `Bash(git diff *)` is a prefix match. The space before `*` matters, because `Bash(git diff*)` would also match `git diff-index`.
+- Listing `Read` and `Edit` skips prompts for file access (except reads from network paths); listing `Bash` does the same for shell commands except in a run that starts in auto mode. In Manual mode, an unlisted call that needs approval is denied unless a `PermissionRequest` hook or `--permission-prompt-tool` approves it.
 - `--permission-mode` options:
   - `auto`: a classifier reviews most actions.
-  - `dontAsk`: anything that would prompt is denied, while reads, read-only commands and allowed tools still run. Good for locked-down CI.
+  - `dontAsk`: anything that would prompt is denied, while reads, read-only commands and allowed tools still run. Good for locked-down CI, though an installed mod can still approve some calls.
   - `acceptEdits`: file writes and common filesystem commands are auto-approved.
-- `--permission-prompts none` fits runs with no one to answer. It doesn't consult or wait on a permission host (an SDK `canUseTool` callback or `--permission-prompt-tool`), and it denies anything that would prompt unless a `PermissionRequest` hook allows it. It tells Claude not to retry, removes `AskUserQuestion`, and cancels MCP elicitations that no `Elicitation` hook answers. Denials appear as `permission_denied` messages and in the result's `permission_denials`.
+- `--permission-prompts none` fits runs with no one to answer. It doesn't consult or wait on a permission host (an SDK `canUseTool` callback or `--permission-prompt-tool`), and it denies anything that would prompt unless a `PermissionRequest` hook allows it. It tells Claude not to retry, removes `AskUserQuestion`, and cancels MCP elicitations that no `Elicitation` hook answers. Denials appear as `permission_denied` messages and in the result's `permission_denials`. The flag lasts one run; to deny prompts in later runs too, set `permissions.denyInsteadOfPrompting` to `true` in user or managed settings.
 
 Details of modes and rule syntax: [[permissions-and-modes]]. For SDK-side callbacks, see [[agent-sdk-control]].
 
@@ -143,14 +152,27 @@ gh pr diff "$1" | claude -p \
   --output-format json
 ```
 
-In a `--system-prompt` that contains a `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` line, the text above the line is cached globally, as the SDK's array form is. `--system-prompt-file` and `--append-system-prompt-file` read the text from a file instead of the command line.
+In a `--system-prompt` that contains a `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` line, the text above the line is cached globally, as the SDK's array form is. Replacing the prompt with `--system-prompt` also drops the git status snapshot. `--system-prompt-file` and `--append-system-prompt-file` read the text from a file instead of the command line.
 
 ## Process lifecycle
 
-- **Background Bash tasks** that Claude started (dev servers, watchers) are killed about 5 seconds after the final result, once stdin has closed.
-- **Background subagents and workflows** keep `-p` open until they finish, up to 10 minutes of continuous idle waiting. Change that with `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` (`0` means no ceiling). **Monitor** watches are waited on until they time out, which is 5 minutes by default.
+- **Waiting for background work:** after Claude's final turn and stdin closing, `-p` stays open for background work Claude started. Idle waiting is capped at 10 minutes by default and the partial result is dropped; change the cap with `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` (`0` means no cap). If the run reaches `--max-budget-usd`, the remaining background work is stopped instead of waited on.
+  - **Background commands** started by the main conversation: wait until exit or their time limit, then Claude takes one more turn with the outcome.
+  - **Background subagents and workflows:** wait until each finishes or the cap ends the wait.
+  - **Monitor watches:** wait until the watch times out (5 minutes by default) or the cap hits.
+  - **Pending `/loop` wakeups:** waited on in text-prompt runs (not `--input-format stream-json`).
+  - After 5 seconds with stderr on a terminal, a `Waiting for background work to finish` line prints (with json or stream-json output, only when stdout isn't a terminal). When background work starts further turns, text output prints each turn's result and json output the last.
+- **Subagent commands that background at timeout** can let `-p` exit 0 before they finish. Raise `BASH_DEFAULT_TIMEOUT_MS` above the command's run time, for example `BASH_DEFAULT_TIMEOUT_MS=300000`.
+- **MCP work** isn't waited on: MCP tasks on a remote server keep going (resume the session to follow them), and results of auto-backgrounded MCP calls are lost.
+- **Deleted working directory:** the session keeps running, `stream-json` carries a warning when a turn starts without it, and shell commands fail until it exists again.
+- **Failures exit non-zero:** a startup failure, an auto-mode run whose actions were refused for lack of a safety check, and (in text and json output) lost transcript or `~/.claude.json` writes from a full disk or quota all exit 1 with an error.
+- **Heartbeat:** while hooks run long, `-p` and SDK sessions emit a progress heartbeat every 30 seconds so a host doesn't treat the turn as hung.
+- **Nested sessions:** a `claude -p` run inside a cloud or self-hosted runner session gets its own session ID. Set `CLAUDE_CODE_DISABLE_NESTED_SESSION_ID=1` on a self-hosted runner to have it use the outer session's ID and transcript.
+- **Sign-in expiry:** json results carry `credential_expires_at` for a stored claude.ai sign-in, and text output warns on stderr starting 10 days before it ends.
+- **Fork subagents** (`subagent_type: "fork"`) are on by default in `-p`; `CLAUDE_CODE_FORK_SUBAGENT=0` turns them off.
+- **Mods** in `.claude/skills` reload when files change in headless sessions; `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off.
 - **Internal errors** make `-p` and SDK sessions report the error and exit with code 1.
-- **SIGTERM** exits with code 143 and leaves the current turn unfinished. Claude Code kills running Bash process trees, runs `SessionEnd` hooks and exits. A later resume continues the unfinished turn. To end a turn cleanly, send SIGINT (or call the SDK's `interrupt()`) first.
+- **SIGTERM** exits with code 143 and leaves the current turn unfinished. Claude Code kills running Bash process trees, runs `SessionEnd` hooks and exits. On resume the interrupted turn is left as is and your next prompt drives the conversation; set `CLAUDE_CODE_RESUME_INTERRUPTED_TURN=1` to continue it instead. To end a turn cleanly, send SIGINT (or call the SDK's `interrupt()`) first.
 - `claude -p --worktree` skips the workspace trust check and never cleans up its worktree (see [[worktrees-and-background-work]]).
 
 ## Recipes

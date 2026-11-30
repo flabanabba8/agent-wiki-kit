@@ -1,8 +1,9 @@
 ---
 title: Agent Memory Architectures
 type: research
-tldr: "Temporal graph, structured and trigger memory"
+tldr: "Stores, retrieval and learned memory assembly"
 sources:
+  - raw/articles/memcomposer-2026-10-15.md
   - raw/articles/zep-temporal-kg.md
   - raw/articles/hindsight-agent-memory.md
   - raw/articles/t-mem.md
@@ -10,17 +11,23 @@ sources:
   - raw/articles/agentic-context-engineering.md
   - raw/articles/autoskill.md
   - raw/articles/how-we-contain-claude.md
-related: ["[[mem0]]", "[[claude-md-and-memory]]", "[[context-editing-and-memory-tool]]", "[[self-improving-agents]]", "[[context-engineering]]"]
+  - raw/docs/agentic-2026-11/claude-managed-agents-memory.md
+  - raw/docs/agentic-2026-11/arxiv-2609.24971.md
+  - raw/docs/agentic-2026-11/arxiv-2611.06049.md
+  - raw/docs/agentic-2026-11/arxiv-2610.06361.md
+  - raw/docs/agentic-2026-11/arxiv-2610.21170.md
+  - raw/docs/agentic-2026-11/arxiv-2610.24453.md
+related: ["[[mem0]]", "[[claude-md-and-memory]]", "[[context-editing-and-memory-tool]]", "[[self-improving-agents]]", "[[context-engineering]]", "[[managed-agents]]"]
 created: 2026-09-15
-updated: 2026-09-15
+updated: 2026-11-25
 confidence: medium
-last_verified: 2026-09-15
+last_verified: 2026-11-25
 aliases: [zep-graphiti, hindsight-memory, t-mem, long-term-conversational-memory, vector-memory-vs-structured-memory]
 ---
 
 # Agent Memory Architectures
 
-Long-term memory systems store what an agent learned across sessions and retrieve it later. This page compares three 2025–2026 designs: **Zep/Graphiti** (a temporal knowledge graph), **Hindsight** (four structured networks) and **T-Mem** (write-time triggers). It then contrasts them with plain vector memory and curated text. Claude Code's own file-based memory is on [[claude-md-and-memory]]. This repo's mem0 setup is on [[mem0]].
+Long-term memory systems store what an agent learned across sessions and retrieve it later. This page compares three 2025–2026 designs: **Zep/Graphiti** (a temporal knowledge graph), **Hindsight** (four structured networks) and **T-Mem** (write-time triggers). It contrasts these stores with plain vector memory, curated text and learned memory assembly. Claude Code's own file-based memory is on [[claude-md-and-memory]]. This repo's mem0 setup is on [[mem0]].
 
 | System | Structure | How it handles time | Retrieval | Best reported result |
 |---|---|---|---|---|
@@ -101,6 +108,36 @@ Memories reached through a trigger bypass the topic prefilter, so associative hi
 
 > [!contradiction]
 > The papers report different LoCoMo scores for the same baselines. Hindsight lists Zep at 75.1%. T-Mem, citing MemOS's official-pipeline numbers, lists Zep at 59.22% and Mem0 at 64.57%. The answer models and QA pipelines differ, so cross-paper comparisons are unreliable.
+
+## MemComposer: learning what to recall
+
+MemComposer (arXiv 2610.21091, October 2026) adds an assembly policy after retrieval: it chooses a variable-size subset of ten candidate experiences and their presentation order. ExPO trains the composer through complete task rollouts while keeping the executor, retriever and memory bank fixed. It updates composer weights; it is not a training-free memory-file technique.
+
+On three τ²-bench domains, macro-average success is 50.8% with Qwen3-4B and 63.5% with Ministral-3-8B. Average memory-token use is 16.9% and 4.9% lower than the strongest baseline for each executor; these are memory tokens, not total cost savings. Memory banks use training tasks only. Test sets contain 40 retail, 20 airline and 40 telecom tasks, with four trials each.
+
+Training also increases selection of lower-ranked and failed experiences. Useful procedural evidence need not come from a successful trajectory. Limits matter: this studies trajectories plus reviews, not personal conversational recall; some train/test tasks share customer or order context. Many per-executor performance gaps have overlapping confidence intervals, and benefit for frontier executors is untested. The practical implication is to evaluate selection and ordering against downstream outcomes, not similarity alone.
+
+## Managed memory stores
+
+Claude Managed Agents memory (public beta, Apr 23, 2026, per the Claude blog) is a file-based store mounted onto the agent's filesystem, so Claude uses its existing bash and code-execution abilities. Documented properties:
+
+- Memories are files that can be exported and managed through the API.
+- Stores are shared across agents with different scopes, for example an org-wide read-only store beside per-user read-write stores; several agents can write to one store concurrently without overwriting each other.
+- An audit log records which agent and session produced each memory; versions can be rolled back or content redacted. Updates appear in the Claude Console as session events.
+
+Anthropic says the layer is tuned on internal benchmarks; customer figures are vendor-published. Product context is on [[managed-agents]].
+
+## Recent preprints (self-reported)
+
+These arXiv abstracts (Sep to Nov 2026) are not peer-reviewed here; all results are reported by the authors and were not reproduced.
+
+- **DolphinBench** (2609.24971) judges memory through task completion rather than question answering: three knowledge-work personas of about 500k tokens each and 200 tasks per persona, each verified to succeed with the relevant history and fail without it. Submissions must report cost and latency alongside accuracy.
+- **Reglos** (2611.06049) is a personal memory agent with an append-only per-user record where new preferences supersede old ones and facts can be forgotten. A coding agent patches its harness from failure traces; a critic from a second model family screens patches for benchmark gaming, and later patches are tested on unseen users. The authors report 67.7% on PersonaMem-v2 and 84.0% on LongMemEval-S with Qwen3.8-27B, ahead of Mem0, MemOS and EverOS.
+- **PrisMem** (2610.06361) evolves executable memory programs per capability dimension instead of by overall score, then merges complementary gains using paired differential cases. The authors report gains of 10.54 and 7.83 points over the strongest baselines on BEAM-1M and LongMemEval-M.
+- **MemScope** (2610.21170) repairs an existing memory architecture with bounded, in-place code edits found by a Patch Agent that reads raw traces, runtime memory state and the architecture code. Reported: 86.67% on GAIA with trace-and-memory inspection versus 70.00% trace-only and 63.33% summary-only, and a median code-change ratio of 4.4%.
+- **Hippo** (2610.24453) is training-free: it compares attempts at the same task to extract reusable decisions, then merges them into existing memory with explicit applicability conditions. The authors report gains on SWE-bench Verified, WebArena and Mind2Web with fewer retained experiences than an accumulate-everything baseline, which they say eventually falls below no memory.
+
+Common thread: memory quality can be improved by evolving the memory program from fine-grained evidence, and consolidation beats raw accumulation. The benchmarks differ, so scores here are not comparable with the table above.
 
 ## Vector memory vs structured, curated memory
 

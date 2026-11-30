@@ -6,11 +6,12 @@ sources:
   - raw/docs/official/workflows.md
   - raw/docs/official/agents.md
   - raw/docs/changelog-2.1.275-to-2.1.278.md
+  - raw/docs/official/env-vars.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[skills]]", "[[models-and-effort]]", "[[costs-and-usage]]", "[[worktrees-and-background-work]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [dynamic-workflows, workflow-tool, ultracode, deep-research, orchestrate-subagents]
 valid_until: 2027-03-15
 ---
@@ -42,13 +43,13 @@ A workflow fits a codebase-wide bug sweep, a 500-file migration, research whose 
   ultracode: audit every API endpoint under src/routes/ for missing auth checks
   ```
   The keyword works only in prompts you type yourself. It does nothing in a `-p` prompt, a scheduled task, a webhook payload, or a relayed PR comment. Dismiss the highlight with `Option+W` (macOS) or `Alt+W`, or turn off "Ultracode keyword trigger" in `/config`.
-- Turn on **ultracode** for the whole session with `/effort ultracode` or `claude --effort ultracode`. It combines `xhigh` effort with automatic workflow planning for every substantive task. That uses more tokens and time per request. Go back with `/effort high`. The `ultracode` setting makes it the default for new sessions (see [[models-and-effort]]).
+- Turn on **ultracode** for the whole session: press `Tab` on the `/effort` slider to flip the **Ultracode** toggle then `Enter`, run `/effort ultracode`, or launch with `claude --effort ultracode` (which also sets `xhigh` effort). Claude then plans a workflow, sometimes several in a row, for every substantive task, at whichever effort level the session runs at. That uses more tokens and time per request and reaches subscription limits sooner. Turn it off with `/effort ultracode off`. The `ultracode` setting makes it the default for new sessions (see [[models-and-effort]]). While ultracode is on, the `Large workflow` warning, the session's concurrent-subagent limit for Agent-tool subagents and the first-launch approval in auto mode don't apply.
 
 Example prompt shapes: "use a workflow to run npx tsc --noEmit and keep fixing until the type check passes or two rounds make no progress", or "…migrate every component under src/components/ to TypeScript, each file in its own isolated copy".
 
 ## Approval
 
-In the CLI, a prompt shows the planned phases with these options: **Yes, run it**, **Yes, and don't ask again for `<name>` in `<path>`** (only for named bundled, saved or plugin workflows), **View raw script**, or **No**. `Ctrl+G` opens the script in your editor.
+In the CLI, a prompt shows the planned phases with these options: **Yes, run it**, **Yes, and don't ask again for `<name>` in `<path>`** (only for named bundled, saved or plugin workflows), **View raw script**, or **No**. `Ctrl+G` opens the script in your editor. With **Yes, run it** or **No** selected, `Tab` adds a comment to your answer.
 
 | Permission mode | When you are prompted |
 |---|---|
@@ -57,11 +58,11 @@ In the CLI, a prompt shows the planned phases with these options: **Yes, run it*
 | Bypass permissions | Never |
 | `claude -p`, Agent SDK | Never shown. The Workflow tool call goes through normal permission evaluation |
 
-In `-p` and the SDK, a workflow can start through an allow rule (`Workflow` or `Workflow(<name>)`), auto mode's classifier, bypass mode, a `PreToolUse` hook returning `allow`, or a host approval (`--permission-prompt-tool`, `canUseTool`, or a `PermissionRequest` hook). The spawned agents use your permission rules, so add the tools they need to your allow rules before a long run (see [[permissions-and-modes]]).
+In `-p` and the SDK, a workflow can start through an allow rule (`Workflow` or `Workflow(<name>)`), auto mode's classifier, bypass mode, a `PreToolUse` hook returning `allow`, or a host approval (`--permission-prompt-tool` or `canUseTool`). In plan mode a hook's `allow` alone doesn't start a workflow; use a permission rule or host approval. The spawned agents use your permission rules, so add the tools they need to your allow rules before a long run (see [[permissions-and-modes]]).
 
 ## Watch and manage runs
 
-Run `/workflows` to list runs and open one's progress view. You can also expand the run's line in the task panel below the input.
+Run `/workflows` to list runs and open one's progress view (it opens a lone run directly; `x` in the list stops a run). You can also expand the run's line in the task panel below the input.
 
 | Key | Action |
 |---|---|
@@ -72,14 +73,13 @@ Run `/workflows` to list runs and open one's progress view. You can also expand 
 | `r` | Restart the selected running agent |
 | `s` | Save the run's script as a command |
 
-**Resume semantics.** Resume a paused run with `p`. For a stopped run, ask Claude to relaunch it. On replay, completed agents return their cached results until the first agent whose prompt differs, and that agent and every later one run again. Agents that were running start over. A failed agent reruns along with every agent started after it, so a failure mid-fan-out reruns finished work. Stopping a single agent with `x` counts as a failure.
+**Resume semantics.** Resume a paused run with `p`. For a stopped run, ask Claude to relaunch it. On replay, completed agents return their cached results until the first agent whose prompt differs, and that agent and every later one run again. Agents that were running start over. A failed agent reruns along with every agent started after it, so a failure mid-fan-out reruns finished work. Stopping a single agent with `x` counts as a failure. A run that failed at a usage limit (v2.1.318 or later) reruns just that agent and returns saved results for completed ones, unless a later agent already returned a result. Reordering agents in an edited script reruns from the first changed position.
 
-What happens when you leave the session:
-- Backgrounding with `/bg` replays and continues the run in the background session.
-- On exit with agent view on, `Move to background and exit` carries the run over.
-- A session you reopen with `claude --resume` can replay saved results if you ask Claude to relaunch.
+What happens when you leave the session: a run doesn't continue on its own. After backgrounding with `/bg` or choosing `Move to background and exit`, ask Claude in the background session to relaunch the workflow (it may ask you to approve; attach if it shows under `Needs input`). A `nothing to resume` failure means starting over as a new run, which is the case for scripts started from a file path outside `~/.claude/projects/`. After `Exit and stop tasks`, `claude --resume` the session and ask Claude to relaunch; a fresh session starts over. Cloud sessions keep saved results with the conversation history.
 
-**Usage limits.** In an interactive claude.ai-subscription session with `autoContinueAtUsageLimit` on, the run pauses at a usage limit that resets within 24 hours and continues after the reset, up to two waits per run. In `-p`, SDK or background sessions, the affected agents fail instead.
+**Usage limits.** In an interactive terminal session, or a local Code-tab session (Desktop v2.1.319 or later), signed in with a claude.ai subscription without usage-based billing and with `autoContinueAtUsageLimit` on, the run pauses at a usage limit and continues after the reset (in the Code tab the **Auto-continue when limits reset** checkbox on the limit card, checked by default, and the app must stay open). In `-p`, SDK, background, Remote Control, agent-team, SSH, WSL, Dispatch or scheduled-task sessions the affected agents fail instead; relaunch after the reset.
+
+**Stalled agents.** An agent whose output stops is restarted automatically from the same prompt (name gains `(retry 1)`), at most five restarts counting your `r` presses. After six attempts the `agent()` call fails (`agent stalled on all 6 attempts`, `agent lost its reply on all 6 attempts` or `agent abandoned after 6 attempts`); inside `parallel()`/`pipeline()` the slot becomes `null`, awaited directly the run ends. Pass `stallMs` on `agent()` or set `CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS` to lengthen the window; `CLAUDE_STREAM_IDLE_TIMEOUT_MS` sets the streaming idle watchdog.
 
 ## Save and reuse
 
@@ -142,6 +142,6 @@ The prompt cache for workflow agents lasts 5 minutes by default. Set `subagentPr
 
 ## Turn workflows off
 
-Toggle Dynamic workflows off in `/config`, set `"disableWorkflows": true` (in user settings, or in managed settings for an organization), or set `CLAUDE_CODE_DISABLE_WORKFLOWS=1`. That removes the bundled workflow commands, `/workflow-authoring`, the `ultracode` keyword, and `ultracode` in `/effort`.
+Toggle Dynamic workflows off in `/config`, set `"disableWorkflows": true` (in user settings, or in managed settings for an organization), or set `CLAUDE_CODE_DISABLE_WORKFLOWS=1`. That removes `/workflows`, the bundled workflow commands, `/workflow-authoring`, the `ultracode` keyword and the **Ultracode** toggle in `/effort`; a run already in progress keeps going. No managed setting disables ultracode alone, and an effort cap lowers a session's effort level without turning ultracode off.
 
 For running independent sessions in parallel instead, see [[worktrees-and-background-work]].

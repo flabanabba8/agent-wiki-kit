@@ -18,11 +18,22 @@ sources:
   - raw/docs/official/plugin-evals.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/official/plugins__mods__overview.md
+  - raw/docs/official/plugins__mods__create.md
+  - raw/docs/official/plugins__mods__api.md
+  - raw/docs/official/plugins__mods__events.md
+  - raw/docs/official/plugins__mods__interface.md
+  - raw/docs/official/plugins__mods__reference.md
+  - raw/docs/official/plugins__mods__test.md
+  - raw/docs/official/plugins__mods__troubleshoot.md
+  - raw/docs/official/plugins__mods__gallery.md
+  - raw/docs/official/plugins__mods__admin.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[plugin-marketplaces]]", "[[skills]]", "[[subagents]]", "[[hooks]]", "[[mcp]]", "[[enterprise-admin]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-plugins, plugin-json, claude-plugin-eval, plugin-dir, install-plugin, plugin-scopes, synced-plugins]
 ---
 
@@ -38,7 +49,7 @@ A plugin runs code with your user privileges. Hooks and MCP servers run outside 
 - `/plugin install commit-commands@claude-plugins-official` opens the plugin's details (**Will install**, and for official plugins a **Context cost** estimate) and asks for a scope. The summary says `Plugin is now active.` or `Run /reload-plugins to activate.`
 - `/plugin install deploy-helper --marketplace your-org/plugins` adds the marketplace after confirmation and then installs.
 - `claude plugin install <plugin> --marketplace <source>` does the same from the shell under the same policy checks as `claude plugin marketplace add`. `claude plugin configure <plugin>` shows a plugin's options and which are unset, or saves new values from stdin with `--values-stdin`. A bundled `.mcpb` server's own settings go in with `--config <server>.<key>=<value>` at install time.
-- Plugins can also act as **Claude Mods**, changing deeper behavior of the interface and tool calls (hooks on events such as `prompt.submit` and `tool.check`, panes and bands, notifications through `$.ui.notify`). The built-in `You should know` mod runs a side agent that flags what you or Claude might miss; turn it on with `/plugin enable cc-plugin-you-should-know@builtin`.
+- A plugin can also hold a **mod**, JavaScript or TypeScript event handlers that run inside Claude Code; see [Mods](#mods). The built-in `You should know` mod runs a side agent that flags what you or Claude might miss; turn it on with `/plugin enable cc-plugin-you-should-know@builtin`.
 - `/plugin` has **Discover**, **Installed**, **Marketplaces** and **Errors** tabs, plus **Stats** for the usage report. **Installed** groups plugins under **Not used recently** and shows **Last used**.
 - From the shell, `claude plugin install formatter@your-org --scope project` installs without a session; `--yes` accepts a `command`-source prompt and `--config key=value` sets options. On a fresh machine, run `claude plugin marketplace add anthropics/claude-plugins-official` first.
 - `claude plugin enable|disable|uninstall|update <plugin>@<marketplace>`, `claude plugin list` and `claude plugin details <name>` manage installs. `details` prints an `Always-on` token figure and a per-component breakdown. On install, enable, disable, uninstall and update, `--json` prints one result object for scripts.
@@ -83,7 +94,7 @@ Save the JSON as `my-first-plugin/.claude-plugin/plugin.json`, add `skills/hello
 | `.lsp.json` | Language servers; `command` and `extensionToLanguage` required |
 | `monitors/monitors.json` | Background monitors; interactive sessions only |
 | `bin/` | Executables on the Bash tool's `PATH`, after the user's own entries |
-| `settings.json` | Only `agent` and `subagentStatusLine` apply |
+| `settings.json` | Only `agent` applies (deprecated; warns at startup, in `claude plugin list` and in `claude plugin validate`) |
 | `output-styles/`, `themes/`, `workflows/` | Output styles, color themes, workflow scripts |
 
 A root `CLAUDE.md` isn't loaded; ship instructions as a skill.
@@ -93,9 +104,12 @@ A root `CLAUDE.md` isn't loaded; ship instructions as a skill.
 - Metadata: `displayName`, `version`, `description`, `author`, `homepage` (must parse as a URL), `repository`, `license`, `keywords`, `metadata`, and `defaultEnabled` (`false` installs it off).
 - Component paths: `skills` adds to the default scan; `commands`, `agents` (`.md` files only), `outputStyles`, `workflows` and the experimental themes and monitors replace their defaults; `hooks`, `mcpServers` (also `.mcpb`/`.dxt` bundles) and `lspServers` merge with the default file. Paths start with `./` and must stay inside the plugin.
 - `userConfig`: options prompted at enable time, each with `type` (`string`, `number`, `boolean`, `directory` or `file`), `title` and `description`, plus optional `required`, `default`, `options`, `multiple`, `sensitive` (kept in secure storage) and `min`/`max`. Values substitute as `${user_config.KEY}` in MCP and LSP config, exec-form hook `args`, and skill and agent content (non-sensitive only), and reach hooks as `CLAUDE_PLUGIN_OPTION_<KEY>`. Shell-form hooks, monitors and MCP `headersHelper` reject `${user_config.*}`. Options also appear in `/config`; `/plugin configure <plugin>` reopens the dialog.
+- `engines["claude-code"]`: a Claude Code version range; plugins outside it aren't installed, updated or loaded, and install and update pick the newest version that fits.
 - `settings`, `channels`, `dependencies` ([[plugin-marketplaces]]), and `experimental.themes`, `experimental.monitors` and `experimental.evals`.
 
 **Paths and data.** Marketplace plugins are copied to `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`, so reference bundled files with `${CLAUDE_PLUGIN_ROOT}` (quoted in shell-form hooks) and never write state there. `${CLAUDE_PLUGIN_DATA}` (`~/.claude/plugins/data/<id>/`) survives updates and is deleted on the last uninstall unless you pass `--keep-data`. `${CLAUDE_PROJECT_DIR}` is the project root. These variables aren't in the Bash tool's environment. When the plugin root has `package.json` and a bun or npm lockfile, Claude Code installs dependencies into the cached copy with frozen resolution and `--ignore-scripts` (60-second timeout; Yarn and pnpm are skipped).
+
+**Bundles and installs.** `.mcpb` and `.dxt` MCP bundles unpack under the plugins directory, so read-only plugin folders load. `claude plugin install --json` includes `unsetOptionCount`, the number of `userConfig` options not yet set. Install and `/plugin` show a warning, not success, when a plugin's install command writes to stderr. Installs fail when a git submodule isn't on the commit its repository records. `--plugin-dir` plugins no longer load nested `.claude/skills` from a session started above them.
 
 **Plugin MCP names** are `plugin:<plugin>:<server>` for the server and `mcp__plugin_<plugin>_<server>__<tool>` for tools, which is the form to use in permission rules and hook matchers.
 
@@ -107,7 +121,7 @@ A root `CLAUDE.md` isn't loaded; ship instructions as a skill.
 
 ## Validate and test
 
-- `claude plugin validate <path> --strict` checks the manifest and every skill, agent and command frontmatter, and fails on warnings in CI. Then `/reload-plugins`, the **Installed** and **Errors** tabs, and `claude plugin list` show what loaded. `claude --debug` logs dependency-install failures and `--plugin-dir` overrides.
+- `claude plugin validate <path> --strict` checks the manifest and every skill, agent and command frontmatter, type-checks a TypeScript hooks module, reports some unsafe paths and links, and fails on warnings in CI. Then `/reload-plugins`, the **Installed** and **Errors** tabs, and `claude plugin list` show what loaded. `claude --debug` logs dependency-install failures and `--plugin-dir` overrides.
 - Common errors: `<component> path not found`, `path escapes plugin directory`, `skills/` placed inside `.claude-plugin/`, or `--plugin-dir` pointed at a marketplace root. Errors are indexed on the official troubleshooting page.
 - **Evals** measure behavior. `claude plugin eval init` interviews you and writes cases under `evals/`, each a `prompt.md` plus `graders/*.md`, or a `case.yaml`. `claude plugin eval .` runs each case three times with the plugin and three times without, reporting `WITH`, `W/OUT` and `Δ` and an HTML report.
 
@@ -127,4 +141,37 @@ claude plugin eval . --trust-plugin --json results.json --threshold 0.8 \
   --model claude-sonnet-5 --judge-model claude-haiku-4-5 --no-publish --max-cost-usd 20
 ```
 
-Exit 0 means every case met the threshold (default 1.0), 1 means a failure or load error, and 2 means a partial run.
+`--disallow-tools` keeps built-in tools such as Agent out of eval runs. Exit 0 means every case met the threshold (default 1.0), 1 means a failure or load error, and 2 means a partial run.
+
+
+## Mods
+
+A mod is a plugin whose code registers event handlers, called hooks, that Claude Code runs inside its own process. A handler can observe an event, rewrite it by passing a changed copy to `next`, or answer it so the usual behavior doesn't run. Unlike a settings hook ([[hooks]]), a skill ([[skills]]) or an MCP server ([[mcp]]), a mod can also draw: a pane beside the transcript, a band above the prompt, or a restyled spinner, tool row or dialog. It can add a `/command` that runs at once with no Claude turn, hold or answer a tool call, and share variables between its hooks. A mod can't change the permission prompt.
+
+**Files.** A mod needs `.claude-plugin/plugin.json` (no extra required fields), `hooks/hooks.json` with `"modules": ["./register.js"]`, and the hooks module, which exports `register(on, options)`. `types/index.d.ts` is needed when the mod uses `$.state` or adds a namespace to the mods API. Each hook is `async ($, e, next)`: `$` is the mods API (`$.ui`, `$.fs`, `$.process`, `$.model`, `$.http`, `$.store`), `e` the frozen event and `next(e)` the next handler. Events include `tool.call`, `tool.check`, `ui.render`, `prompt.edit`, `turn.step` and `session.end`.
+
+**Limits.** A hook gets 10 seconds per event (50 ms for `prompt.edit`), `$.process.run` 30 seconds by default and 10 minutes at most, and `$.fs` and `$.http.fetch` bodies 4 MiB. One tree holds at most 20,000 elements and nests 32 levels; `$.ui.invalidate('ui.render')` redraws are throttled to 10 a second. The full table is in the mods reference.
+
+**Build and test.**
+
+- A mod's `$.model.complete` and `$.model.classify` calls count toward `/cost`, `--max-budget-usd` and the usage metrics; its `$.tool.call` and `$.mcp.call` raise no permission prompt (deny rules and organization policy still apply). Headless sessions reload mods under `.claude/skills` on file changes; `CLAUDE_CODE_PLUGIN_DIR_WATCH=0` turns that off.
+- Describe the mod in a session and Claude writes it with the built-in `plugin-authoring` skill (`/plugin-authoring`) into `~/.claude/dev-mods/<session-id>/`. In `auto` and `bypassPermissions` modes it can load without asking.
+- `claude --plugin-dir <directory>` loads a mod for one session and reloads it on save; `CLAUDE_CODE_PLUGIN_DIR_WATCH` sets whether mods reload on save (`1` always, `0` never). `/reload-plugins` reloads after a shell install.
+- `claude plugin validate <directory>` lists the events a mod handles (`hooks:`) and the API calls it makes (`calls:`) without running it; use it to review a mod before installing. `claude plugin test [directory]` runs `*.test.ts` and `*.test.tsx` files with the `claude-code/testing` kit (`mock.clock`, `mock.store`, `mock.env`, `mock.session`), exits 1 on failure, and gives each test 5 seconds.
+- Samples are in the `claude-code/mods` directory of the `claude-code-playground` repository (`token-weather`, `blast-radius`, `replay-theater`), shared without support.
+
+**Where they run.** Mods are on by default (terminal v2.1.287+, Desktop app v2.1.286+). Hooks run in the terminal, the Desktop Code tab (not WSL sessions), the VS Code extension, `claude -p`, the Agent SDK, Remote Control and cloud sessions that carry the plugin; drawing appears only in the terminal, Desktop and VS Code (extension 2.1.299+). `/plugin` shows `1 mod active · <name>` under its tabs and lists built-ins under **Built-in**: `cc-plugin-agents-md` (loads `AGENTS.md`), `cc-plugin-diff` (the `/diff` pane), `cc-plugin-plugin-authoring`, `cc-plugin-sec-default`, `cc-plugin-telemetry` and `cc-plugin-you-should-know`.
+
+**Trust and turning off.** A mod is unsandboxed code with your permissions: it can read your files, environment and settings, see every prompt and tool call, approve a call before you're asked, and spend your usage. `--safe-mode` disables installed mods for a session; `"disableAllHooks": true` stops all of them in every session. Neither stops built-in mods. The `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` variable is ignored from v2.1.287.
+
+**Organization control.** Managed settings decide whether mods run and in what order:
+
+| Setting | Effect |
+| :-- | :-- |
+| `prependPlugins`, `appendPlugins` | Plugin ids (such as `acme-guard@acme-tools`) that run ahead of or after users' mods; list `sec-default@builtin` to keep the guard |
+| `allowManagedModsOnly` | Guard option under `pluginConfigs` key `cc-plugin-sec-default@builtin`: only the organization's mods and built-ins run; users' settings hooks keep working |
+| `allowModsToOverrideDenyRules` | Guard option: lets a user's mod approve calls past `deny` rules |
+| `allowManagedHooksOnly` | Wider: also blocks hooks in users' own settings files |
+| `disableSideloadFlags` | Rejects `--plugin-dir` and `--plugin-url` at startup (also `--agents`, `--mcp-config`) |
+
+The built-in guard `sec-default@builtin` loads ahead of every user mod where the machine has managed settings or `managed-mcp.json`, or the session uses a Team or Enterprise `/login`. By default it stops a user's mod from changing managed hooks, the system prompt or managed `CLAUDE.md`, and from approving a call that a `deny` or `ask` rule or a `PreToolUse` hook stops. Managed `PreToolUse` hooks run before any mod's `tool.call` hook. A mod's `$.fs` and `$.process` calls aren't covered by permission rules or the sandbox. A user's mod can hold a managed MCP server from connecting on v2.1.323 and later. See [[enterprise-admin]] and [[settings]] for managed settings.

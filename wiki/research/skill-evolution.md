@@ -13,7 +13,7 @@ sources:
   - raw/articles/openai-rethinking-skills-gpt-6-astra.md
 related: ["[[skills]]", "[[agent-standards]]", "[[self-improving-agents]]", "[[agent-evals]]", "[[plugins]]", "[[openai-codex]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-10-28
 confidence: medium
 last_verified: 2026-09-25
 aliases: [skill-description-length, skill-authoring-for-stronger-models, skillopt, skillsvote, hasp-program-functions, skill-kd, muse-autoskill]
@@ -161,6 +161,8 @@ OpenAI updated its `$skill-creator` skill to follow these rules.
 - **Keep edits small and traceable.** Bounded updates, edit histories and protected regions prevent drift and bloat.
 - **Control exposure.** Irrelevant skills in context cause regressions.
 - **Transfer is uneven.** Skills often move across models and harnesses, less reliably across roles.
+
+Skills can also replace tightly coupled specialist prompts inside one agent loop. Migration criteria and end-to-end comparisons belong to [[multi-agent-systems]].
 
 ## What this means for Claude Code users
 

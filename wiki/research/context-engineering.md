@@ -3,16 +3,19 @@ title: Context Engineering
 type: research
 tldr: "Context rot, just-in-time retrieval, compaction"
 sources:
+  - raw/articles/interpretable-context-methodology-2026-03-18.txt
   - raw/articles/context-engineering.md
   - raw/articles/harness-design-long-running-apps.md
   - raw/articles/opus-5-5-longer-coding-sessions.md
   - raw/articles/openai-rethinking-skills-gpt-6-astra.md
+  - raw/articles/context-language-models-2026-09-29.md
+  - raw/docs/context-language-models-implementation-2026-10-11.md
 related: ["[[context-window]]", "[[claude-md-and-memory]]", "[[context-editing-and-memory-tool]]", "[[long-running-agents]]", "[[subagents]]", "[[skill-evolution]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-10-29
 confidence: high
-last_verified: 2026-09-25
-aliases: [context-rot, attention-budget, just-in-time-context, compaction-strategy, structured-note-taking]
+last_verified: 2026-10-11
+aliases: [context-rot, attention-budget, just-in-time-context, compaction-strategy, structured-note-taking, context-language-models, suffix-cache-reuse, clm, scr, editable-context, icm, filesystem-orchestration, stage-contracts]
 ---
 
 # Context Engineering
@@ -52,6 +55,24 @@ The post defines agents simply as "LLMs autonomously using tools in a loop." Man
 
 **Hybrid strategy.** Claude Code drops CLAUDE.md files into context up front, and uses primitives like glob and grep to retrieve files just in time. This avoids stale indexes and complex syntax trees. The post suggests hybrids suit less dynamic content such as legal or finance work. Its standing advice is "do the simplest thing that works."
 
+## File-based stage contracts: ICM
+
+Van Clief and McDermott's March 2026 **Interpretable Context Methodology (ICM)**
+organizes repeatable workflows through files. Its five layers separate workspace
+identity, task routing, stage contracts, stable references and run-specific artifacts.
+Each stage declares inputs, process and outputs. Sections 6.2-6.3 propose tracing
+errors upstream and improving recurring instruction failures, rather than repeatedly
+patching generated output. Those debugging extensions are future work, not a supplied
+causal debugger. Evidence is informal practitioner experience, with no controlled
+staged-versus-monolithic comparison and testing confined to one model family.
+
+For this wiki, use explicit stage inputs and checks as an optional organizational
+pattern. Let new evidence reopen earlier work or change the route. Keep existing
+queues, locks, budgets and required approvals: directories do not enforce those
+controls. A sequential stage switch in one conversation also does not erase earlier
+context; actual isolation requires control over the next model input. Observable
+artifacts make inspection possible, but do not prove that the reasoning is correct.
+
 ## Long-horizon techniques
 
 Tasks lasting tens of minutes to hours outgrow any context window. Larger windows won't remove context pollution either. The post describes three techniques:
@@ -75,6 +96,22 @@ Claude playing Pokémon kept tallies across thousands of game steps, for example
 ### Compaction vs context reset
 
 A **context reset** clears the window and starts a fresh agent with a structured handoff. Compaction keeps continuity but doesn't give a clean slate. The harness-design post found Claude Sonnet 4.5 showed "context anxiety", wrapping up work early as it believed it was near its limit, strongly enough that resets were essential. Opus 4.5 largely removed that behavior, and automatic compaction was enough. See [[long-running-agents]].
+
+## Model-controlled context and suffix cache reuse
+
+**Context Language Models (CLMs)** let the model construct its next active context instead of only appending output. The September 2026 paper implements this by mirroring live messages into an editable file: after a shell action, the harness parses the edited file and sends the changed messages on the next inference request. External notes become a CLM context only when their edits change that next input. The official implementation preserves protected initial messages and can reject context growth.
+
+The paper measures **prefix-reuse FLOPs**, including re-prefilling everything after the first prefix mismatch. This distinguishes reducing context length from reducing computation. In its Qwen3.6-27B research harness, CLM reaches 59.4% accuracy on BrowseComp-Plus, 11.4% higher **relative** accuracy with 21.5% fewer FLOPs than the summary baseline. EdgeBench-10 uses ten selected tasks, three seeds and best-of-three scoring over 12 hours; Qwen CLM scores 44.6 versus 42.3 with 179 versus 437 PFLOPs. These are benchmark results, not expected Claude Code token or billing savings. Subagents add little benefit on this single-repository benchmark, while a six-agent Pi swarm improves downstream optimization at matched spend.
+
+**Suffix Cache Reuse (SCR)** is a separate serving optimization. For `[A B C] → [A B′ C]`, it keeps the exact matching prefix A and relocates surviving spans such as C into session-private K/V slots, re-rotating keys to their new positions. This corrects position but not their dependence on the previous B: keys, values and hidden representations remain stale. In Qwen's hybrid architecture, SCR also continues a saved linear-attention recurrent state rather than recomputing the edit there. Removed or superseded facts can remain encoded, so approximate reuse cannot guarantee forgetting or exact correction.
+
+The published SGLang 0.5.16 patch reports 35% less compute at matched BrowseComp-Plus performance. It relocates at most six spans; the K sensitivity study uses 64 questions. Part of the gain comes from reasoning-token stripping, not agent edits. GPU buffer allocation failures fall back to ordinary serving. This is not exposed by ordinary hosted prompt-caching APIs, and cannot be implemented by writing a memory file.
+
+Context management can be improved through learned policies. The paper evolves skill documents on training/development tasks before evaluating a frozen held-out test. Stepwise GRPO assigns trajectory rewards to segments under their original contexts; a success-gated efficiency advantage favors cheaper successful trajectories. Qwen3.5-9B improves from 28.8% to 42.5% on BrowseComp-Plus, with 12% fewer FLOPs, using substantial training infrastructure. The smaller model's untrained weaknesses show that context authority alone does not ensure good decisions.
+
+For this repository, selective retrieval, versioned handoffs and cache-aware guidance are immediately practical; live context editing requires runtime request-construction access, and SCR requires inference-server support. Implementation and evaluation details live on [[harness]]. Prompt caching behavior lives on [[context-window]]. See the technical report at `docs/context-management-report.md` for limitations, implementation categories and the proposed controlled experiment.
+
+Architecture should preserve useful shared context: see [[multi-agent-systems]] for testing whether specialists can become skills in one loop. Learned selection and ordering of retrieved experiences are covered on [[agent-memory]].
 
 ## What this means for Claude Code users
 

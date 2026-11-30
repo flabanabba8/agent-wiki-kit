@@ -1,8 +1,9 @@
 ---
 title: Multi-Agent Systems
 type: research
-tldr: "When multi-agent helps and how it fails"
+tldr: "When to keep or fold subagents"
 sources:
+  - raw/articles/fold-subagents-2026-10-22.md
   - raw/articles/agent-personas-dispatch-2026-10-10.md
   - raw/articles/agent-personas-compatibility-2026-10-10.md
   - raw/articles/agent-personas-evidence-2026-10-10.md
@@ -13,11 +14,14 @@ sources:
   - raw/articles/multi-agent-research-system.md
   - raw/articles/building-c-compiler.md
   - raw/articles/long-running-claude.md
-related: ["[[agentic-patterns]]", "[[agent-teams]]", "[[subagents]]", "[[worktrees-and-background-work]]", "[[trustworthy-agents]]"]
+  - raw/docs/agentic-2026-11/cursor-projects.md
+  - raw/docs/agentic-2026-11/cursor-projects-multiplayer.md
+  - raw/docs/agentic-2026-11/arxiv-2609.20804.md
+related: ["[[agentic-patterns]]", "[[agent-teams]]", "[[subagents]]", "[[worktrees-and-background-work]]", "[[trustworthy-agents]]", "[[managed-agents]]", "[[context-engineering]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-25
 confidence: high
-last_verified: 2026-09-15
+last_verified: 2026-11-25
 aliases: [multiagent-failure-modes, agent-swarms, agent-conformity, multi-agent-coordination, fan-out]
 ---
 
@@ -37,6 +41,19 @@ From the multi-agent research system post (Jun 2025):
 The long-running-agent posts show the same split. The C compiler parallelized well while there were many independent failing tests, but all 16 agents stalled on the Linux kernel, "one giant task". A tightly coupled Boltzmann solver suited "a single agent working sequentially, spawning subagents as needed" ([[long-running-agents]]).
 
 Agents coordinate efficiently when they treat each other like tool calls, with defined inputs and outputs. They "stumble" when they must act as long-lived peers with no clear hierarchy.
+
+## Folding specialists into one loop
+
+Anthropic's October 22 enterprise guidance recommends testing a single loop with progressively loaded skills and tools before keeping domain specialists as separate agents. Shared context avoids lossy handoffs between tightly coupled specialists. Keep separate agents when context bloat measurably hurts performance, independent tasks benefit from disposable windows, or tool selection and conflicting instructions remain difficult. Verification can still warrant an independent context.
+
+The migration method is incremental:
+
+1. Build a shared end-to-end task-completion eval, including every production chain and mandatory rule.
+2. Merge specialists that share data or routinely call each other; turn their procedures into skills and their actions into tools.
+3. Compare one change at a time, inspecting individual tasks that flip between pass and fail as well as aggregate quality, latency and cost. Repeat trials: an illustrated policy regression appeared in only one of two runs.
+4. Enforce budgets, validation and permissions in the harness or tools; keep an accountable owner for end-to-end quality.
+
+This is vendor-reported deployment guidance, not a controlled proof that one architecture wins universally. Parallel tool calls in one loop do not require parallel agents. See [[agent-evals]] for evaluating the complete system.
 
 ## Evidence from swarm experiments
 
@@ -93,6 +110,29 @@ Three instances of the same model ran in Claude Code for four hours. Each was to
 
 The research system's early agents spawned 50 subagents for simple queries, searched endlessly for nonexistent sources, and distracted each other with excessive updates. Vague delegation produced duplicated work. Synchronous subagents also block the whole system while it waits on the slowest one.
 
+## Coordinator products: Cursor Projects
+
+Cursor Projects (beta, launched Sep 10, 2026) puts one coordinator agent in front of a body of work such as a feature, a migration or a full app. The coordinator does not write code; it directs other agents that do, so it stays responsive. Cursor describes three capabilities:
+
+- **Cloud by default, local when needed.** A Project runs on its own computer, so closing a laptop does not stop it. The coordinator starts a local agent when something must be tested on the user's machine.
+- **Shared context.** Each Project keeps files that sync across every cloud and local machine its agents use: research, artifacts, and what agents learn about the codebase and preferences. One agent's test instructions are available to later agents.
+- **Subscriptions.** The coordinator can watch a Slack channel, run on a schedule, or follow PRs, fixing CI and acting when they open or merge.
+
+Cursor's own claims, not independently measured: new users merge 30% more PRs, and users who primarily use Projects merge six times as many. Cursor says Projects delegates to "thousands of subagents".
+
+The multiplayer extension (beta, Nov 10, 2026) lets teammates join one Project. Each teammate keeps a one-to-one chat with a coordinator, plus a shared layer of plans, docs, designs, tasks, skills and memories. A shared task board shows who is doing what, what each person's agents are working on and the PR behind each task. Coordinators of different teammates can exchange messages to plan around overlapping work, for example agreeing the order of changes when one feature reads a table another teammate is altering. In-progress work can be handed to a new person's agent, which Cursor describes for on-call rotations. These are product descriptions, not evaluated results. Whether this hierarchy avoids the conformity and conflict failures above is not tested in the sources.
+
+## Harness components for coding agents
+
+An empirical study (arXiv 2609.20804, Sep 2026) fixes a lightweight coding harness's execution loop and varies planning, action space and context management. The authors evaluated 176 matched settings across four models on SWE-Bench Verified and Terminal-Bench 2.1. Reported by the authors, from the abstract only:
+
+- Context management matters more as the context-window budget tightens, mostly by preventing context-overflow failures.
+- Rule-based elision before LLM summarization gave the best overall efficiency; making elided content recoverable added machinery models rarely used and no accuracy gain.
+- Planning acts as an accuracy scaffold for weaker models and mainly a cost saver for stronger ones.
+- Predefined tools help models with weaker bash skills; bash-capable models do well, at much lower cost, with a bash-only interface.
+
+This is a single preprint on one lightweight harness. See [[context-engineering]] for the context side.
+
 ## Fan-out hygiene
 
 This checklist is synthesized from the sources above:
@@ -118,4 +158,4 @@ The Agent Personas catalogue separates a role's responsibilities from reusable m
 
 Its compatibility and evidence documents distinguish file packaging, native skill discovery, and observed task behavior. A skill visible in a menu has not thereby passed a real task; a successful local test does not establish every platform or model combination. Record what was actually exercised and what remains unverified. Markdown persona files are not universal native subagent definitions.
 
-The kit applies these conventions in the task contract of its research, writing and audit agents, in the evidence states and fact grades of the `ingest` skill, in the `audit-scheduled-jobs` skill, which follows a job to its delivered result rather than its exit code, and to bounded image jobs in [[harness]]. It does not import the catalogue or treat installed instructions as permission to dispatch more agents.
+This repo applies these conventions in the task contract of its research, writing and audit agents, in the evidence states and fact grades of the `ingest` skill, and in the `audit-scheduled-jobs` skill, which follows a job to its delivered result rather than its exit code. It does not import the catalogue or treat installed instructions as permission to dispatch more agents. See [[harness]].

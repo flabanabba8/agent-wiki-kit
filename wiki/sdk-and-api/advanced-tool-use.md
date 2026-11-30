@@ -9,7 +9,7 @@ related: ["[[tool-design]]", "[[mcp]]", "[[context-engineering]]", "[[claude-mod
 created: 2026-09-15
 updated: 2026-09-15
 confidence: high
-last_verified: 2026-09-15
+last_verified: 2026-11-14
 aliases: [tool-search-tool, programmatic-tool-calling, tool-use-examples, defer-loading, allowed-callers]
 ---
 

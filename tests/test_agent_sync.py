@@ -87,4 +87,5 @@ def test_opencode_plugin_enforces_the_same_rules():
     assert "immutable" in out["editExistingRaw"] and "immutable" in out["patchExistingRaw"]
     assert out["writeNewRaw"] is False and out["patchAddRaw"] is False, "ingest must still create raw files"
     assert out["editWiki"] is False and out["readIsIgnored"] is False
-    assert out["bannerLines"] == 1, "the health banner is added once per session, not once per message"
+    assert out["bannerLines"] == 1, "do not duplicate the banner within one request"
+    assert out["bannerStableAcrossRequests"], "fresh request arrays must retain the cached system prefix"

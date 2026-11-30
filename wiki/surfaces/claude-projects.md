@@ -10,18 +10,18 @@ sources:
   - raw/docs/official/platforms.md
 related: ["[[claude-code-on-the-web]]", "[[routines-and-scheduling]]", "[[worktrees-and-background-work]]", "[[slack-and-claude-tag]]", "[[desktop-app]]", "[[agent-teams]]"]
 created: 2026-09-25
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 valid_until: 2027-03-25
 aliases: [projects, claude-code-projects, project-threads, coordinator-conversation, continue-as-a-project]
 ---
 
 # Claude Projects
 
-A project is one ongoing conversation where Claude acts as coordinator for a stream of related work: you send tasks, and it starts a **thread** for each. Threads are usually cloud sessions ([[claude-code-on-the-web]]) that run in parallel and keep going with your laptop closed; a thread that needs your computer can run there through Remote Control.
+A project is one ongoing conversation where Claude acts as coordinator for a stream of related work: you send tasks, and it starts a **thread** for each. Threads are usually cloud sessions ([[claude-code-on-the-web]]) that run in parallel and keep going with your laptop closed; a thread that needs your computer can run there through Remote Control ([Run a thread on your computer](#run-a-thread-on-your-computer)).
 
-**Availability**: public beta on Pro and Max, rolling out gradually. Not on Team or Enterprise yet, and no organization-level controls during the beta. Projects live at claude.ai/code, the desktop app's Code tab ([[desktop-app]]) and the Claude mobile app, not in the terminal CLI or through Bedrock, Agent Platform or Foundry. The CLI's `claude project` command is unrelated.
+**Availability**: public beta on Pro, Max and Ultra, rolling out gradually; if **Projects** isn't in the sidebar, check under **More** and otherwise join the waitlist. Not on Team or Enterprise yet, and no organization-level controls during the beta. Projects live at claude.ai/code, the desktop app's Code tab ([[desktop-app]]) and the Claude mobile app, not in the terminal CLI or through Bedrock, Agent Platform or Foundry. The CLI's `claude project` command is unrelated.
 
 ## When to use one
 
@@ -29,21 +29,21 @@ Use a project when a goal outlasts one session and keeps producing tasks, such a
 
 - One task that fits a session: a plain cloud session.
 - Work where every task needs your machine: local sessions or agent view ([[worktrees-and-background-work]]).
-- A recurring job with no conversation around it: a routine ([[routines-and-scheduling]]).
+- A recurring job with no conversation around it: a cloud scheduled task ([[routines-and-scheduling]]).
 - Several people steering Claude together in Slack: Claude Tag ([[slack-and-claude-tag]]). A project belongs to one user and can't be shared.
 
 ## Parts of a project
 
 - **Project conversation**: one long-running coordinator session. It sees what threads report, not each step, and works from recent messages, recent threads and project memory rather than its full history.
 - **Threads**: separate sessions, each with its own context window, one piece of work, its own branch, and a pull request when the work calls for one. A permission prompt waits inside its thread; approving in the project conversation doesn't reach it.
-- **Overview pane**: a **Threads** tab grouped as Ready for review, Waiting on you, Working, Landing, Idle and Resolved (threads auto-resolve after a week without activity), plus **Library** (uploaded and produced files), **Pull requests** and **Routines**.
+- **Overview pane**: a **Threads** tab grouped as Ready for review, Waiting on you, Working, Landing, Idle and Resolved (threads auto-resolve after a week without activity), plus **Library** (uploaded and produced files; the button beside **Threads**).
 
 ## Create a project
 
 Prerequisites for code work: repositories on github.com (not GitHub Enterprise Server, GitLab or Bitbucket), push access from your connected GitHub account, and the Claude GitHub App installed on each repository. A `/web-setup` token is not enough for project threads. Organizations that enforce SAML SSO need the Claude app authorized before their private repositories appear.
 
-- **From scratch**: **Projects** → **New project** (or claude.ai/code/projects/browse). Only **Name** is required; **Goal** and **Context** (repositories, files, folders, Google Drive folders) are optional. On your first project Claude may take a turn right away, exploring the repository read-only or posting **Setup recommendations** (repositories, routines, threads) you confirm with **Update setup**.
-- **From a cloud session**: **Continue as a project** creates a new project from the session; **Move to project** hands its work to an existing project. The original session stays in your list; a session mid-turn keeps running unless you started from the **Set up project** banner.
+- **From scratch**: **Projects** (or under **More**) → **New project** (or claude.ai/code/projects/browse); the button reads **Get started** if existing claude.ai projects must be upgraded or archived first. **What do you want to work on?** (becomes the goal) and **Context** (repositories, files, folders, Google Drive folders, added with **+**) are optional. On your first project Claude may take a turn right away, exploring the repository read-only or posting **Setup recommendations** (repositories, scheduled tasks, threads) you confirm with **Update setup**.
+- **From a cloud session**: in its sidebar menu choose **Continue in project**, then **Continue as new project** or an existing project. The original session stays in your list; a session mid-turn keeps running unless you started from the **Set up project** banner, which stops it. A session on your machine gets the same menu once Remote Control connects it, unless **Require trusted devices** is on.
 
 Before a first batch, write project instructions and send one small task to see how threads report.
 
@@ -57,9 +57,13 @@ Before a first batch, write project instructions and send one small task to see 
 
 Project memory is separate from local auto memory and from repository `CLAUDE.md` files ([[claude-md-and-memory]]). Keep repo-specific rules in `CLAUDE.md` and project-wide notes in memory. Settings changes reach new threads only.
 
-**Repositories**: add the one or two most tasks touch and name the rest in instructions; a thread can add another repository to itself mid-task (same prerequisites, same GitHub owner as existing ones, not inherited by later threads). With one repository, threads apply its `.claude/settings.json` permission rules, hooks and `env`; with several, threads start above the clones and read none of those, though `CLAUDE.md`, skills, agents and commands load from every repository. Repository-declared plugins never load: add them under **Project settings > Plugins**.
+**Repositories**: add the one or two most tasks touch and name the rest in instructions; a thread can add another repository to itself mid-task (same prerequisites, same GitHub owner as existing ones, not inherited by later threads). A project needs no repository at all: threads can research, write documents and run code in their sandbox, delivering files to **Library**. Whether the project has one repository or several, cloud threads load only each repository's root `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/` files (not subdirectory `CLAUDE.md` files or path-specific rules). Skills, agents, commands, `.mcp.json` servers, `.claude/settings.json` permission rules, hooks and `env`, and repository-declared plugins are not loaded. Get them in by enabling skills on your claude.ai account, using claude.ai connectors for MCP (the coordinator itself has none), adding plugins under **Project settings > Plugins**, setting variables and network secrets in the cloud environment, or running the thread on your computer.
 
-**Tools in threads**: cloud threads get nothing from your machine. Commit skills to a project repository, add plugins in project settings, use claude.ai connectors for MCP (the coordinator itself has none), and install CLI tools in the environment's setup script. Threads use a default Anthropic-hosted environment until you pick one; environment details are on [[claude-code-on-the-web]].
+**Tools in threads**: cloud threads get nothing from your machine; install CLI tools in the environment's setup script. Threads use a default Anthropic-hosted environment until you pick one; environment details are on [[claude-code-on-the-web]]. Approve tool calls inside each thread (auto mode helps), since repository permission rules don't apply.
+
+### Run a thread on your computer
+
+For a local database, device emulator or API behind your VPN, choose **Work locally** from the **+** menu beside the message box (or say so in the message). The thread is a Claude Code session in a folder on that machine through Remote Control: it uses that machine's files, tools, MCP servers, settings, hooks and permission rules instead of the cloud environment, and starts with project instructions but not memory files. In the desktop app turn on **Use this computer from your phone and claude.ai** under Settings and add the folder; for a terminal host run `claude remote-control` (its `--settings` file can set `permissions.defaultMode`). **Keep this computer awake for Remote Control** in Settings stops it sleeping. It needs Claude Code v2.1.280 or later and fails while **Require trusted devices** is on.
 
 ## Steering and pull requests
 
@@ -73,9 +77,9 @@ Models: a new project runs Opus everywhere, high effort for threads and low for 
 
 Projects draw on the same plan limits as other sessions, faster: each running thread is a full session, the coordinator spends tokens, and threads watching a PR wake on CI failures and comments. The hard cap is 200 new threads per day across projects. A thread at the plan limit waits and resumes when the limit resets (routine-started threads stop instead); usage credits extend it only if you enabled them ([[costs-and-usage]]). **Project settings > Usage** shows tokens by thread and model. An idle or archived project uses nothing.
 
-**Pause** stops everything; **Archive** hides the project; **Delete** removes threads, memory and files but not pushed branches or PRs.
+**Pause** stops everything; **Archive** hides the project; **Delete** removes threads, memory and files and turns off scheduled tasks, but not pushed branches or PRs.
 
-Other limits: running a thread on your machine needs Remote Control on that folder with Claude Code v2.1.280 or later, and fails while **Require trusted devices** is on. Cloud sandboxes pause between turns and may resume from a fresh clone, so ask Claude to commit and push long work. Threads can't move between projects.
+Other limits: on Pro, Max and Ultra within plan limits the prompt cache lasts an hour, so a thread idle longer re-reads its whole conversation on a follow-up (start a fresh thread for new work). **Auto-continue when usage limits reset** in **Project settings > General** can be turned off. Cloud sandboxes pause between turns and may resume from a fresh clone, so ask Claude to commit and push long work. Threads can't move between projects.
 
 ## Troubleshooting
 

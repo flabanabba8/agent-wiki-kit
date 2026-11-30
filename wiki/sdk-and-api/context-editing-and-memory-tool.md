@@ -11,7 +11,7 @@ related: ["[[context-engineering]]", "[[context-window]]", "[[agent-memory]]", "
 created: 2026-09-15
 updated: 2026-09-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [context-editing-api, memory-tool, clear-tool-uses, compaction-control, context-management-api]
 ---
 

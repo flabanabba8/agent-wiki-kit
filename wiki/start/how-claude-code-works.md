@@ -9,9 +9,9 @@ sources:
   - raw/docs/official/best-practices.md
 related: ["[[overview]]", "[[context-window]]", "[[tools-reference]]", "[[sessions-and-checkpoints]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [agentic-loop, claude-code-architecture, agentic-harness, how-claude-code-works-internally]
 ---
 
@@ -89,14 +89,14 @@ Because it sees the whole project, Claude makes coordinated edits across files, 
 - **Independent.** Each new session starts with a fresh context window and no earlier conversation. Knowledge carries over only through CLAUDE.md and auto memory.
 - **Tied to a directory.** `/resume` lists sessions from the current worktree by default. Switching git branches changes the files Claude sees but keeps the conversation. For parallel sessions, use git worktrees ([[worktrees-and-background-work]]).
 - **Resume vs fork.** `claude --continue` and `claude --resume` reopen the same session ID and append to it. `--fork-session` and `/branch` copy the history into a new session ID and leave the original unchanged.
-- **Context fills and compacts.** Conversation, file reads, command output, CLAUDE.md, and skills all share one window. As it nears the limit, Claude Code clears older tool outputs, then summarizes. Put durable rules in CLAUDE.md. Details are in [[context-window]].
+- **Context fills and compacts.** Conversation, file reads, command output, CLAUDE.md, and skills all share one window. As it nears the limit, Claude Code summarizes the conversation (and stops auto-compacting with an error if a single large output refills the window each time). Put durable rules in CLAUDE.md. Claude Code also adds its own context as system reminders, such as CLAUDE.md files, output-style instructions, hook output and commit attribution lines; if Claude follows a rule you didn't write, that is a likely source (`attribution` and `includeGitInstructions` switch the git ones off). Details are in [[context-window]].
 
 Naming, the picker, and rewind are covered in [[sessions-and-checkpoints]].
 
 ## Safety: checkpoints and permissions
 
 - **Checkpoints** make file edits reversible. Press `Esc` twice to rewind, or ask Claude to undo. They cover only file changes made through Claude's edit tools and are separate from git. Actions on remote systems (databases, APIs, deployments) can't be checkpointed.
-- **Permission modes** decide what runs without asking. `Shift+Tab` cycles through them: **Auto** (a classifier blocks risky actions; the starting mode on Pro, Max, and Team for interactive terminal and VS Code sessions), **Manual** (asks before edits and shell commands), **Accept edits**, and **Plan** (explore and propose, no source edits). You can also allow specific commands in `.claude/settings.json`. See [[permissions-and-modes]] and [[sandboxing-and-security]].
+- **Permission modes** decide what runs without asking. `Shift+Tab` cycles through them: **Auto** (a classifier blocks risky actions; the starting mode for interactive terminal and VS Code sessions from v2.1.283; earlier versions only on Pro, Max, Ultra and Team), **Manual** (asks before edits and shell commands), **Accept edits**, and **Plan** (explore and propose, no source edits). You can also allow specific commands in `.claude/settings.json`. See [[permissions-and-modes]] and [[sandboxing-and-security]].
 
 ## Working with it
 

@@ -9,11 +9,15 @@ sources:
   - raw/docs/official/commands.md
   - raw/docs/changelog-2.1.148-to-2.1.270.md
   - raw/docs/changelog-2.1.271-to-2.1.272.md
-related: ["[[agent-sdk]]", "[[agent-sdk-deployment]]", "[[long-running-agents]]", "[[context-engineering]]", "[[trustworthy-agents]]"]
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/agentic-2026-11/openai-agents-api.md
+  - raw/docs/agentic-2026-11/openai-agents-api-architecture.md
+  - raw/docs/agentic-2026-11/claude-managed-agents-memory.md
+related: ["[[agent-sdk]]", "[[agent-sdk-deployment]]", "[[long-running-agents]]", "[[context-engineering]]", "[[trustworthy-agents]]", "[[agent-memory]]", "[[multi-agent-systems]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-25
 confidence: medium
-last_verified: 2026-09-25
+last_verified: 2026-11-25
 aliases: [claude-managed-agents, managed-agents-api, brain-and-hands, meta-harness]
 ---
 
@@ -29,7 +33,7 @@ Managed Agents is a hosted agent harness on the Claude Platform for long-horizon
 | Anthropic to host the agent loop, with the sandbox managed by Anthropic or run by you | Managed Agents |
 | Direct Claude API calls from any client SDK language, writing the tool loop yourself or using the beta tool runner | Client SDK |
 
-In Claude Code, the bundled `/claude-api` skill loads Managed Agents reference material for your project's language. `/claude-api managed-agents-onboard` walks you through creating a new Managed Agent.
+In Claude Code, the bundled `/claude-api` skill loads Managed Agents reference material for your project's language. `/claude-api managed-agents-onboard` walks you through creating a new Managed Agent; new agents get the `auto` permission policy for built-in tools by default (say "run without asking" to opt out). `/claude-api managed-agents-secure` compares an agent's settings with Anthropic's published security guide without changing anything. The skill builds subagent teams on `multiagent_20261001` with dynamic workflows on by default, and leaves sessions in place unless you ask to archive or delete them.
 
 ## Architecture: session, brain, hands
 
@@ -62,6 +66,22 @@ This is the same credential-proxy principle recommended for self-hosted agents i
 ## The session is not the context window
 
 Compaction, memory files and context trimming all make irreversible decisions about what Claude keeps, and it is hard to know which tokens later turns will need. Managed Agents keeps the full event log durable, outside the context window. The harness chooses which events to fetch, and can transform them before they reach Claude, for example to raise prompt-cache hit rates. Recoverable storage (the session) is deliberately kept apart from context management (the harness), so context-engineering strategies for future models can change without touching the log. See [[context-engineering]] and [[context-editing-and-memory-tool]].
+
+## Memory stores
+
+Anthropic's Claude blog announced memory for Managed Agents on Apr 23, 2026 as a public beta on the Claude Platform. Memories are files mounted on a filesystem, exportable and manageable through the API; stores can be shared across agents with different access scopes, and changes are tracked in an audit log. The design and documented properties are on [[agent-memory]]. Customer figures in the post (for example Rakuten's reported 97% fewer first-pass errors) are vendor-published.
+
+## Comparison: OpenAI Agents API
+
+OpenAI's Agents API (public beta, announced Sep 10, 2026) is a comparable hosted harness: OpenAI runs the Codex harness, and the application sends input to a session that OpenAI maintains. As documented:
+
+- **Environment.** `environment.type` is `none`, `openai_hosted` (an OpenAI-managed sandbox) or `self_hosted` (your code starts the environment and connects an executor, and owns provisioning, reconnection and shutdown). Launch partners include Blaxel, Cloudflare, Daytona, DigitalOcean, E2B, Modal, Oracle, Runloop and Vercel.
+- **Compaction.** Earlier context is compacted automatically as a session nears its limit.
+- **Subagents.** The announcement's example sets `multi_agent: { enabled: true, max_concurrent_subagents: 3 }`; each subagent keeps its own context and the main agent merges results.
+- **Progress.** Streaming events or webhooks for session state changes.
+- **Pricing.** No additional fee beyond tokens and tools, per the announcement.
+
+Both products separate the harness from the sandbox. Customer results in the OpenAI post are vendor-published quotes. For multi-agent trade-offs see [[multi-agent-systems]].
 
 ## Other capabilities in the sources
 

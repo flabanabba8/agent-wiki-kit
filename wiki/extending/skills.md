@@ -8,11 +8,12 @@ sources:
   - raw/docs/official/features-overview.md
   - raw/docs/official/sub-agents.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[subagents]]", "[[plugins]]", "[[hooks]]", "[[claude-md-and-memory]]", "[[slash-commands]]", "[[agent-standards]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [skill-md, custom-slash-commands, skill-frontmatter, bundled-skills]
 ---
 
@@ -67,6 +68,10 @@ A skill directory can hold supporting files (`reference.md`, `scripts/helper.py`
 - Edits to `SKILL.md` under the watched skill directories apply in the running session. A top-level skills directory created mid-session needs a restart.
 - Cloud sessions and routines don't read `~/.claude/skills/`; enable the skill on your claude.ai account or commit it.
 - Account skills sync into terminal sessions signed in with that account: they download to `~/.claude/skills/synced/` at start, refresh about every 10 minutes without a restart, are listed under `claude.ai sync` in `/skills`, and never run `!` commands locally. A few Anthropic skills such as `pdf` and `xlsx` always sync. Syncing needs a `/login` sign-in and feature-flag fetching, so it is off with an API key, `apiKeyHelper`, Bedrock, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `--bare`, `--safe-mode`, a `--setting-sources` list without `user`, or managed settings locking skills to plugin sources. `CLAUDE_CODE_SYNC_SKILLS=1` makes a non-interactive run wait for the download; `syncClaudeAiSkills: false` stops syncing and moves synced skills to `~/.claude/skills/.trash/`.
+
+- Nested skill loading: with the Bash sandbox on, skills in `.claude/skills` folders below the starting folder load only if you start Claude Code there or `/cd` there. Skills in a `--add-dir` folder whose name another skill holds are offered as `<folder>:<name>`. A skill or command whose file or folder name has hidden, direction-changing or blank-like characters, `<` or `>` isn't offered until renamed, and such a `name:` is ignored.
+- Scheduled tasks and `/loop` ask before running a skill that declares `allowed-tools` or hooks; add `Skill(name)` to `permissions.allow` to run it unattended.
+- After compaction the skill list is sent to Claude again; `/reload-skills` re-sends the full list (how to get skills back after compaction) and otherwise only new or changed skills.
 
 **Name clashes.** Enterprise beats personal, and personal beats project. Your skill replaces a bundled skill of the same name but not its aliases. A skill beats a `.claude/commands/` file. Plugin skills are namespaced, so both load. With a root `deploy` and a nested one in `apps/web/`, `/deploy` runs the root skill and `/apps/web:deploy` runs the nested one. A synced claude.ai skill shows and runs by its short name unless another command uses it; then it runs only as `/anthropic-skills:<name>`.
 
@@ -129,7 +134,7 @@ The `skillOverrides` setting hides skills without editing their files. In the `/
 | `${CLAUDE_PROJECT_DIR}` | Project root |
 | `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` | Plugin install and persistent data directories (plugin skills only) |
 
-Escape a literal dollar before a digit as `\$1.00`. `${CLAUDE_SKILL_DIR}` and `${CLAUDE_PROJECT_DIR}` also expand in `allowed-tools`, e.g. `Bash(${CLAUDE_SKILL_DIR}/scripts/render.sh *)`. Stack skills at the start of a message (`/write-tests /fix-issue 123`) to load the first skill plus up to five more, each receiving the trailing text.
+Escape a literal dollar before a digit as `\$1.00`. `${CLAUDE_SKILL_DIR}` and `${CLAUDE_PROJECT_DIR}` also expand in `allowed-tools`, e.g. `Bash(${CLAUDE_SKILL_DIR}/scripts/render.sh *)`. A skill's argument names are filled in only for the first 64 names, each up to 64 characters. Stack skills at the start of a message (`/write-tests /fix-issue 123`) to load the first skill plus up to five more, each receiving the trailing text.
 
 ## Dynamic context injection
 
@@ -164,5 +169,6 @@ The listing always contains every skill name, but descriptions are shortened to 
 
 - **Measure:** compare realistic prompts in fresh sessions with the skill on and off; `claude plugin eval` ([[plugins]]) automates this.
 - **Not triggering:** put the words users say in `description`, ask Claude "What skills are available?", or invoke it with `/skill-name`. Malformed YAML loads the body with empty metadata; run with `--debug`, or `claude plugin validate .claude/skills`.
+- **Hooks and skills:** `UserPromptSubmit` hooks run before a skill or custom slash command expands, so a hook that blocks the prompt also stops its embedded shell commands. A skill's own front-matter `UserPromptSubmit` hook first runs on the prompt after the one that invokes the skill. One source (a repo, your folder or a plugin) can register at most 1,024 skill hooks and 16,384 matcher characters per session.
 - **Triggers too often:** narrow the description or set `disable-model-invocation: true`.
 - **Personal skills gone:** look in `~/.claude/skills/.trash/` and move the folder back within 30 days.

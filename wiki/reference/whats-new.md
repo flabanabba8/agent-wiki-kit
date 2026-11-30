@@ -16,11 +16,13 @@ sources:
   - raw/docs/official/keybindings.md
   - raw/docs/official/settings-reference.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.326-to-2.1.332.md
 related: ["[[overview]]", "[[glossary]]", "[[models-and-effort]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-25
 aliases: [claude-code-release-timeline, new-features-2026, weekly-digest, feature-history]
 valid_until: 2027-03-15
 ---
@@ -28,6 +30,47 @@ valid_until: 2027-03-15
 # What's New in 2026
 
 Current features by the month they landed, newest first; each line links the page that owns the detail.
+
+## Releases 2.1.326 to 2.1.332
+
+- Skills from MCP servers (beta) show as `server:skill` in the `/` menu, and a `PreSkillShellCommand` hook event can refuse a skill's inline shell commands as it loads — [[skills]], [[hooks]]
+- Code Mode works with agent teams, with OpenTelemetry enabled, with telemetry or feature flags off, and in terminal sessions on Bedrock, Google Cloud's Agent Platform, Foundry and Claude Platform on AWS — [[tools-reference]]
+- `/tasks` also lists scheduled tasks, `/loop` wakeups, the goal and forks, and recurring tasks and `/loop` run up to 30 days — [[routines-and-scheduling]]
+- `ExitWorktree` asks before removing a worktree that may hold unsaved work and refuses while background work may still run in it — [[worktrees-and-background-work]]
+- Auto mode covers Opus 4.6 and Sonnet 4.6 on Bedrock, Agent Platform, Foundry and the Claude apps gateway, and `sonnet` means Sonnet 5.5 on Agent Platform and Foundry (Foundry's default model; `opus` is Opus 5.5 there) — [[permissions-and-modes]], [[cloud-providers]]
+- The sandbox, permission checks and path checks are stricter in many cases, and sandboxed commands no longer write to some sensitive home folders by default (`sandbox.filesystem.allowWrite` can allow some) — [[sandboxing-and-security]]
+- `/code-review` reports only bugs and CLAUDE.md violations on most models, marking findings Important, Pre-existing or Nit; `/simplify` covers cleanups — [[ci-cd-and-code-review]]
+- `claude mcp add-json <name> -` reads the server JSON from stdin, and `"onFailure": "block"` works for `mcp_tool` hooks — [[mcp]], [[hooks]]
+- `/tui classic` names the non-fullscreen renderer, `/help <command>` shows a command's usage, and `/status` lists broken config files and why features are off — [[slash-commands]]
+- `/schedule`, permission prompts and `/loop` say "cloud scheduled task" instead of "routine"; `/routines` still works — [[routines-and-scheduling]]
+- `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1`, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`, `CLAUDE_CODE_FULL_SIGN_IN_LINK=1`, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` and `OTEL_RESOURCE_INCLUDE_HOST` are new — [[environment-variables]]
+- `claude auth login` applies the settings of organizations managed in Anthropic's Enterprise Admin Console; the built-in easel mod draws charts — [[enterprise-admin]], [[plugins]]
+- Plugin manifests take `optionalDependencies`; the Claude apps gateway takes `oidc.groups_jsonpath` — [[plugins]], [[llm-gateways]]
+- VS Code adds `/fork`, `/workflows`, `claudeCode.promptSuggestions`, `claudeCode.escapeStopsClaude`, `claudeCode.pinPrompt` and `claudeCode.contextUsageThreshold` — [[ide-integrations]]
+
+## Releases 2.1.299 to 2.1.325
+
+- Claude Fable 5.2 (`claude-fable-5-2`) is the default Fable model: 1M context, $8/$40 per MTok; saved Fable 5.1 picks move to `fable`, and fast mode works on Vertex in the global, us and eu regions — [[claude-models]]
+- Code Mode is an experimental opt-in in which Claude writes JavaScript to call its tools — [[tools-reference]]
+- Sandboxed Bash commands follow the normal permission flow unless `sandbox.autoAllowBashIfSandboxed: true`; `permissions.denyInsteadOfPrompting` denies a call that would wait on a prompt, and `permissions.blockWritesOutsideWorkingDirectories` makes Write, Edit and NotebookEdit refuse outside paths in every mode — [[permissions-and-modes]]
+- Sandbox: `sandbox.allowNestedUserNamespaces` lets Linux commands create user namespaces, and `git worktree add`, `move` and `remove` fail read-only inside it — [[sandboxing-and-security]]
+- Idle compaction summarizes a 200K+ token conversation left idle (about 54 minutes in the terminal), with `"idleCompaction": false` and `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` to tune it, and an `Idle compaction` row in `/config` — [[context-window]]
+- A model ID Claude Code doesn't recognize assumes a 1M window; `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` keeps 200K, and `CLAUDE_CODE_MAX_CONTEXT_TOKENS` also sets the window of unrecognized `claude-` IDs — [[models-and-effort]]
+- `CLAUDE_CODE_AUTO_MODE_MODEL` picks the client-side auto mode classifier's model, and `/auto-mode-setup` teaches auto mode about your environment, including on cloud providers and gateways — [[permissions-and-modes]]
+- `CLAUDE_CODE_SUBAGENT_EFFORT` sets subagent effort, `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES=1` turns off progress summaries, and `/tasks` lists finished subagents under "Earlier in this session" — [[subagents]]
+- MCP tasks move to the background right away (`CLAUDE_CODE_DISABLE_MCP_TASK_BACKGROUND` waits instead), and `MCP_SDK_GENERATION=v1` runs the v2 client in a compatibility mode — [[mcp]]
+- Plugins: `engines["claude-code"]` in `plugin.json` gates by Claude Code version, `claude plugin validate` type-checks TypeScript hooks modules, and `prependPlugins` and `appendPlugins` mark a remote marketplace's plugins as the organization's — [[plugins]]
+- Mods gain `$.model.fork` `effort`, `decider: "person"` on `tool.check`, `virtualText`, `rows` inputs and `$.ui.view({ agentId })` — [[plugins]]
+- Claude apps gateway: pooled group budgets, `managed.policy_mode: layered`, `oidc.user_id_claim`, upstream `groups`, a cost report at `GET /v1/organizations/analytics/cost`, `login_notice` and `CLAUDE_GATEWAY_LOG_FORMAT=json`; Bedrock upstreams add `guardrail_trace` and `guardrail.input_tagging` — [[llm-gateways]]
+- `claude remote-control --settings <file>` applies settings to every session it starts and exits with status 4 or 69 so a service manager can restart it — [[claude-code-on-the-web]]
+- OpenTelemetry adds the `claude_code.safety_event` event, `classifier_verdict` and `permission_mode` on `tool_decision`, GenAI span attributes and `anthropic.plan` attributes — [[enterprise-admin]]
+- `CLAUDE_CODE_DISABLE_FILE_MENTIONS`, `CLAUDE_CODE_DISABLE_ULTRATHINK` and `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` switch off file-content mentions, the `ultrathink` keyword and feature-flag fetching — [[environment-variables]]
+- `/claude-api` takes `latency-optimize`, `api-version` and `managed-agents-secure`; `/usage` shows spend for gateway developers with no limit — [[slash-commands]]
+- Vim mode gains the `%` bracket motion, and click-to-send works on a queued message in fullscreen — [[interface]]
+- Code Review gets Quick, Standard and Deep levels, a Download CSV cost export and `@claude review stop` — [[ci-cd-and-code-review]]
+- VS Code adds prompt suggestions (`promptSuggestionEnabled`), LaTeX rendering, live command output and a trust prompt for untrusted folders — [[ide-integrations]]
+- Claude Tag supports Slack Connect channels and voice clips, a Skills analytics view, and Compliance API access to sessions on Enterprise — [[slack-and-claude-tag]]
+- Cloud sessions can start with No repository and show MCP link and form cards — [[claude-code-on-the-web]]
 
 ## October 2026
 

@@ -9,11 +9,12 @@ sources:
   - raw/docs/official/prompt-caching.md
   - raw/docs/official/commands.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[skills]]", "[[hooks]]", "[[settings]]", "[[enterprise-admin]]", "[[prompting-and-workflows]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-md, auto-memory, claude-rules, memory-md, project-instructions]
 ---
 
@@ -33,8 +34,6 @@ Both are **context, not enforcement**: Claude reads them and tries to follow the
 ## CLAUDE.md
 
 Add an entry when Claude makes the same mistake twice, when review catches something Claude should have known, or when a new teammate would need the same context. Keep CLAUDE.md to facts needed in every session: build commands, conventions, layout, "always do X" rules. Multi-step procedures belong in [[skills]]; area-specific guidance in a path-scoped rule.
-
-Add an entry when Claude makes the same mistake twice, review catches something Claude should have known, or a new teammate would need the context. Keep CLAUDE.md to facts needed in every session: build commands, conventions, layout, and "always do X" rules. Multi-step procedures belong in [[skills]], and guidance for one area of the codebase belongs in a path-scoped rule.
 
 ### Locations
 
@@ -76,9 +75,7 @@ Listed in load order, broadest first:
 | Project-specific architectural decisions | Long tutorials or file-by-file descriptions |
 | Env quirks, required env vars, gotchas | "Write clean code" |
 
-`/doctor` proposes trims for a checked-in CLAUDE.md. It cuts derivable content such as layouts, dependency lists, and architecture overviews, and keeps pitfalls, rationale, and non-default conventions.
-
-**Include** commands Claude can't guess, test instructions, style rules that differ from defaults, repo etiquette, architectural decisions, and environment quirks. **Exclude** anything Claude can learn from the code, standard conventions, API docs (link instead), long tutorials, frequently changing information, and "write clean code". `/doctor` proposes trims for a checked-in CLAUDE.md, cutting content derivable from the code and keeping pitfalls, rationale, and non-default conventions. A "Compact Instructions" section steers what survives compaction ([[context-window]]).
+`/doctor prompt-audit` (v2.1.283 or later, through the bundled claude-api skill) reports outdated, broken-reference or contradictory instructions across CLAUDE.md, CLAUDE.local.md, AGENTS.md, rules, skills, commands, subagents and output styles under `.claude/` and `~/.claude/`, with proposed edits; pass a path to audit one file. Nothing changes until you ask. `/doctor` proposes trims for a checked-in CLAUDE.md. It cuts derivable content such as layouts, dependency lists, and architecture overviews, and keeps pitfalls, rationale, and non-default conventions.
 
 ### Imports
 
@@ -88,25 +85,13 @@ See @README for project overview and @package.json for npm commands.
 - @~/.claude/my-project-instructions.md
 ```
 
+- A path with spaces needs a backslash before each space (`@Design\ Docs/api.md`); a quoted path isn't imported.
 - Relative paths resolve from the importing file. Imports nest up to **four hops**, and imports inside code spans and fenced blocks are ignored, so `` `@README` `` stays literal.
 - Imported files load at launch, so imports organize content without saving context.
 - The first time a project file imports a path outside the working directory, Claude Code asks for approval; decline and those imports stay disabled. Imports in your own user-scope files load without asking.
 - A gitignored `CLAUDE.local.md` exists only in the worktree where you made it; to share personal notes across worktrees, import a file from your home directory.
 
 ### AGENTS.md
-
-By default Claude reads `AGENTS.md` (and `.claude/AGENTS.md`) in the working directory and its parents only when none of those directories has a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`; user and managed CLAUDE.md and `.claude/rules/` don't count and load alongside. A subdirectory's `AGENTS.md` loads when Claude reads a file there. `AGENTS.local.md`, `AGENTS.override.md`, and `.agents/` are not read. Adding a `CLAUDE.local.md` therefore stops `AGENTS.md` loading.
-
-Change this with **Project instructions** in `/config`, or `pluginConfigs["agents-md@builtin"].options.instructionFiles` in user, `--settings`, or managed settings (ignored in project settings):
-
-| Value | Reads |
-|---|---|
-| `claude-md-or-agents-md` (default) | CLAUDE.md files, or AGENTS.md when there are none |
-| `claude-md-and-agents-md` | Both, CLAUDE.md first in each directory; an already-imported AGENTS.md isn't read twice |
-| `claude-md` | CLAUDE.md only |
-| `managed-only` | Managed CLAUDE.md and auto memory at launch |
-
-Where the setting is missing (the built-in `agents-md` plugin is disabled, or sometimes the first session after an upgrade), only CLAUDE.md loads; there, and whenever a CLAUDE.md also exists, put `@AGENTS.md` at the top of a CLAUDE.md with Claude-specific notes below it. A symlink (`ln -s AGENTS.md CLAUDE.md`) works too, but Edit and Write refuse to write through it, and Windows clones without `core.symlinks` get a one-line file. A directly read AGENTS.md doesn't fire `InstructionsLoaded` hooks or load from `--add-dir` directories. Remove any `SessionStart` hook that prints AGENTS.md, since it now adds a second copy. `/memory` lists an AGENTS.md that loaded.
 
 Claude Code can read `AGENTS.md` as your project instructions, so a repository already set up for other coding agents needs no `CLAUDE.md`, import, or setting. By default it reads your `AGENTS.md` files only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits in the working directory or above it, and your CLAUDE.md files instead when one does. Your `~/.claude/CLAUDE.md`, the managed policy file, and `.claude/rules/` don't count for that check and load either way — but a `CLAUDE.local.md` holding your uncommitted notes does count, and stops Claude reading `AGENTS.md` until you change the setting below.
 
@@ -121,10 +106,10 @@ When `AGENTS.md` loads, every `AGENTS.md` and `.claude/AGENTS.md` in the working
 | `claude-md` | CLAUDE.md files only |
 | `managed-only` | Only the managed CLAUDE.md and auto memory at launch; a subdirectory's CLAUDE.md and rules still load when Claude reads a file there |
 
-In a settings file, set it under the built-in `agents-md` plugin in `pluginConfigs` — in `~/.claude/settings.json`, a `--settings` file, or managed settings, since project and local files are ignored. It applies from your next message.
+In a settings file, set it under the built-in `cc-plugin-agents-md@builtin` plugin in `pluginConfigs` — in `~/.claude/settings.json`, a `--settings` file, or managed settings, since project and local files are ignored. It applies from your next message.
 
 ```json
-{ "pluginConfigs": { "agents-md@builtin": { "options": { "instructionFiles": "claude-md-and-agents-md" } } } }
+{ "pluginConfigs": { "cc-plugin-agents-md@builtin": { "options": { "instructionFiles": "claude-md-and-agents-md" } } } }
 ```
 
 A directly-read `AGENTS.md` differs from a CLAUDE.md in four ways: it isn't listed in `/memory` or under **Memory files** in `/context`, so confirm it from the `AGENTS.md loaded` line or by asking Claude what its project instructions say; `InstructionsLoaded` hooks don't fire for it, though they do for one reached through an import or symlink; `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` doesn't load an added directory's `AGENTS.md`; and an external `@path` import loads with no prompt if you already approved external imports, and otherwise not at all.
@@ -157,7 +142,8 @@ paths:
 - Escape a literal `[` as `\[`. Otherwise an invalid pattern matches nothing.
 - **Frontmatter:** `paths` (a YAML list or comma-separated string) is the only field read; others are ignored. Unparseable YAML loads the rule unscoped (`claude --debug` shows why).
 - **User rules** in `~/.claude/rules/` apply to every project and load before project rules. Neither overrides the other, so if they conflict Claude may follow either.
-- **Symlinks** into `.claude/rules/` work. A target outside the working directory is treated like an external import and needs approval.
+- Path-scoped rules also load when Claude views a matching file with a read-like Bash command such as `cat` or `head` on one file, and when it reaches the file through a symlinked project path. Patterns are relative to the rule's base directory: the directory holding the `.claude` folder for project rules, the session's primary working directory for user rules. For a sibling git worktree, start Claude Code in that worktree or `/cd` there.
+- **Symlinks** into `.claude/rules/` work. A target outside the working directory is treated like an external import: approval is asked once per project, and then only linked rules without `paths` load. Symlinks to network paths (UNC shares, `/net`) don't load; `\\wsl$` paths are fine. Shared rules in `~/.claude/rules/` need no approval.
 - Path-scoped rules and nested CLAUDE.md files live in message history, so compaction summarizes them away until a matching file is read again. If a rule must survive compaction, remove its `paths:` or move it to the root CLAUDE.md.
 
 ## Teams and monorepos
@@ -193,7 +179,7 @@ It skips anything derivable from the code or already in CLAUDE.md. "Remember tha
 - Memory files are exempt from the `cleanupPeriodDays` sweep, and Claude Code stamps a `modified` ISO 8601 timestamp into files it writes.
 - Subagents don't get the main conversation's auto memory, except forks. A subagent can keep its own via its `memory` field ([[subagents]]).
 
-**Controls.** `/memory` toggles auto memory (writing `autoMemoryEnabled` to `~/.claude/settings.json`) and opens the folder, which is plain markdown. `"autoMemoryEnabled": false` in a project's settings turns it off there, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` turns it off by environment, and `"autoMemoryDirectory"` moves the folder (absolute or `~/`).
+**Controls.** Auto memory is on by default in local sessions; sessions in a self-hosted environment (outside Claude Tag sessions) start with it off. In a background session or a session another Claude session started, the toggle can turn it off but not back on; use a session you start directly in your terminal. `/memory` toggles auto memory (writing `autoMemoryEnabled` to `~/.claude/settings.json`) and opens the folder, which is plain markdown. `"autoMemoryEnabled": false` in a project's settings turns it off there, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` turns it off by environment, and `"autoMemoryDirectory"` moves the folder (absolute or `~/`).
 
 | Want | Do |
 |---|---|

@@ -16,18 +16,21 @@ sources:
   - raw/articles/what-a-task-costs-on-opus-5-5.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/official/settings-reference.md
+  - raw/docs/official/env-vars.md
 related: ["[[claude-md-and-memory]]", "[[costs-and-usage]]", "[[subagents]]", "[[models-and-effort]]", "[[context-engineering]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [compaction, auto-compact, prompt-caching, context-management, slash-context, session-length, cache-hit-rate]
 valid_until: 2027-03-15
 ---
 
 # The Context Window
 
-The context window is everything Claude knows about the session: the system prompt, your instructions, every file it reads, command output, its own replies, and content that never appears in your terminal. It is **the most important resource to manage**. As it fills, performance degrades and Claude may lose track of earlier instructions. For how to work within this limit day to day, see [[prompting-and-workflows]]. For the research background, see [[context-engineering]].
+The context window is everything Claude knows about the session: the system prompt, your instructions, every file it reads, command output, its own replies, and content that never appears in your terminal. As it fills, Claude Code compacts automatically, so a full window doesn't end the session, but a focused context still gives better answers and costs less, and detailed instructions from early on can be lost in a summary. For how to work within this limit day to day, see [[prompting-and-workflows]]. For the research background, see [[context-engineering]].
 
 ## Sessions are getting longer
 
@@ -81,10 +84,10 @@ As the window nears its limit, Claude Code **first clears older tool outputs, th
 
 By default, compaction runs when the conversation reaches the model's context limit, with these exceptions:
 
-- Models running with a native 1M window (Sonnet 5, the Fable models, and Opus 4.7 and later on the Anthropic API) compact early, at about 967K tokens.
+- Models running with a native 1M window (the Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later) compact early, at about 967K tokens.
 - Sonnet 4.6 and Opus 4.6 without extended context, and Opus 4.8 and later on a 200K window (for example on Bedrock, Agent Platform, or Foundry), compact at the 200K boundary. So do native-1M models when `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` is set.
 - Cloud sessions compact as the conversation approaches the limit.
-- An unrecognized model ID, such as a gateway alias, compacts at whatever window Claude Code assumes for it.
+- An unrecognized model ID, such as a gateway alias, compacts at the window Claude Code assumes for it, which is 1M. If that is wrong, run `/autocompact` to compact earlier, or set `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` to keep 200K. To declare the real window, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS`. It takes effect on its own for an unrecognized ID without `[1m]` (including `claude-` IDs such as `claude-sonnet-latest`, v2.1.324 or later) and for a recognized ID only together with `DISABLE_COMPACT`.
 
 Extended-context availability and `[1m]` variants are in [[models-and-effort]].
 
@@ -94,7 +97,11 @@ Extended-context availability and `[1m]` variants are in [[models-and-effort]].
 |---|---|---|
 | Saved setting | `/autocompact 500k` (or `200000`, `1M`, `200`). `/autocompact auto` resets | Writes `autoCompactWindow` to user settings, kept per model. A managed setting can override it |
 | One launch | `claude --autocompact 500k` | Not preempted by managed settings |
-| Scripts and cloud | `CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000` | Plain token count only. Beats everything else |
+| Scripts and cloud | `CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000` | Beats everything else. `k` and `M` suffixes such as `200k` need v2.1.304 or later |
+
+### Idle compaction
+
+A conversation of 200K+ tokens left idle for about an hour is compacted before its one-hour prompt cache expires, so your next message sends a summary instead of reprocessing everything. It runs in the terminal, the VS Code chat panel and the desktop app's Code tab (sessions on your machine or over SSH), and only while auto-compaction is on and the conversation is on the one-hour cache TTL. Turn it off with `"idleCompaction": false` or the **Idle compaction** row in `/config` (v2.1.302 or later); `DISABLE_AUTO_COMPACT` turns it off too. `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` changes the 200K minimum (floor 100000). The setting needs v2.1.290 or later.
 
 ### Compact on your terms
 
@@ -115,7 +122,7 @@ Extended-context availability and `[1m]` variants are in [[models-and-effort]].
 | Path-scoped rules, nested CLAUDE.md | Summarized away; reload when Claude next reads a matching file. Drop `paths:` or move a rule to the root CLAUDE.md to keep it |
 | Files read or edited | Up to five re-read, most recently modified first. Files over 5,000 tokens come back as a path reference only |
 | Invoked skill bodies | Re-injected, capped at 5,000 tokens per skill and 25,000 total, oldest dropped first. Truncation keeps the top of `SKILL.md` |
-| Skill description listing | Not re-injected. Only invoked skills are kept |
+| Skill description listing | Rebuilt from your current skills and re-injected (v2.1.304 or later). `/reload-skills` re-sends the full list |
 | Background commands and subagents | Keep running. Claude is reminded they exist |
 | Context added by earlier hooks | Summarized with the conversation |
 | SessionStart hooks matching `compact` | Run again, and their output is added ([[hooks]]) |
@@ -136,11 +143,11 @@ Every turn re-sends the full context. Prompt caching keeps that affordable: the 
 
 **Invalidates the cache** (one slower, more expensive turn):
 
-- Switching models with `/model`. Each model has its own cache, and the `opusplan` plan-mode toggle and automatic model fallback count as switches
-- Changing effort level, except on Opus 5.5 and Fable 5.1 with an API key or subscription, where it keeps the cache so you can raise effort for one hard step and lower it again. On Bedrock, Google Cloud's Agent Platform or a Claude apps gateway it still clears the cache
+- Switching models with `/model`. Each model has its own cache, and the `opusplan` plan-mode toggle and automatic model fallback (Fable models, Opus 5.5, Sonnet 5.5, Opus 5) count as switches
+- Changing effort level, except on Fable 5.1 and later, Opus 5.5, Sonnet 5.5 and Haiku 5.5 with an API key or subscription, where it keeps the cache so you can raise effort for one hard step and lower it again. On Bedrock, Google Cloud's Agent Platform or a Claude apps gateway it still clears the cache
 - Thinking mode or thinking display changes
-- Turning on fast mode for the first time in a conversation
-- MCP server or plugin changes when tools load into the prefix rather than being deferred
+- Fast mode has its own cache: the first time you turn it on in a conversation the next request reads everything uncached, and later toggles (including automatic fallback to standard speed) read uncached whatever the other speed lacks. Turn it on at the start of a session
+- MCP server or plugin changes when tool search is off or unavailable and tools load upfront. With deferred tools (the default) the first request's tool list is kept all conversation, so a server connecting mid-session leaves the cache alone
 - Denying a whole tool when tool search is off
 - Compacting, which rebuilds the conversation layer
 - Accumulating enough images that the oldest get dropped
@@ -166,4 +173,4 @@ The cache expires after inactivity, so the first turn after a break is slower an
 ### Check and disable
 
 - `/usage` shows a `Prompt cache (main)` line with hit ratio, misses, warm or cold state, and often the likely cause of the last miss. A status line can read the `prompt_cache` object. If `cache_creation_input_tokens` stays high turn after turn, something in the prefix keeps changing.
-- To disable caching for debugging, set `DISABLE_PROMPT_CACHING=1`, or `DISABLE_PROMPT_CACHING_HAIKU`, `_SONNET`, `_OPUS`, or `_FABLE` for one model family.
+- To disable caching for debugging, set `DISABLE_PROMPT_CACHING=1`, or `DISABLE_PROMPT_CACHING_HAIKU`, `_SONNET`, `_OPUS`, or `_FABLE` for one model family. The Haiku, Sonnet and Opus variants apply to the model the alias resolves to, not to other versions you pin; use `DISABLE_PROMPT_CACHING` for those.

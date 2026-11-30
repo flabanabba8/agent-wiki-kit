@@ -11,11 +11,13 @@ sources:
   - raw/articles/anthropic-claude-opus-5-5.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/official/env-vars.md
 related: ["[[models-and-effort]]", "[[context-window]]", "[[claude-models]]", "[[enterprise-admin]]", "[[headless-mode]]", "[[agent-teams]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [usage-limits, token-costs, cost-command, reduce-token-usage, usage-credits, cost-per-task, prompt-audit]
 valid_until: 2027-03-15
 ---
@@ -24,7 +26,7 @@ valid_until: 2027-03-15
 
 Claude Code consumes tokens on every request, and each request carries the conversation so far. How that turns into a bill depends on how you sign in:
 
-- **Pro, Max, Team, and Enterprise subscriptions** draw from a usage allowance with a rolling five-hour window and a weekly window, shared with Claude chat and Cowork. Usage credits let you keep working past the allowance. With Opus 5.5, Anthropic raised five-hour limits on Pro, Max, Team, and seat-based Enterprise plans, and gave subscribers a rate-limit reset they can save and use when they choose. The lower Opus 5.5 token price also passes through to plan limits, including cached context, so they go about 25% further than on Opus 5; if yours don't, report it with `/feedback`.
+- **Pro, Max, Ultra, Team, and Enterprise subscriptions** draw from a usage allowance with a rolling five-hour window and a weekly window, shared with Claude chat and Cowork. Usage credits let you keep working past the allowance. With Opus 5.5, Anthropic raised five-hour limits on Pro, Max, Team, and seat-based Enterprise plans, and gave subscribers a rate-limit reset they can save and use when they choose. The lower Opus 5.5 token price also passes through to plan limits, including cached context, so they go about 25% further than on Opus 5; if yours don't, report it with `/feedback`.
 - **Claude Console API keys and cloud providers** (Bedrock, Agent Platform, Foundry) bill per token to the organization.
 
 The docs report that across enterprise deployments the average is "around \$13 per developer per active day and \$150-250 per developer per month, with costs remaining below \$30 per active day for 90% of users". Start with a pilot group to establish your own baseline; a session well above your own normal is worth reviewing.
@@ -46,11 +48,13 @@ Anthropic estimates Opus 5.5 costs about 40% less than Opus 5 on typical token-b
 
 `/usage` is the main view; `/cost` and `/stats` are aliases (`/stats` opens on the Stats tab).
 
-- **Session block:** total cost, API and wall-clock duration, lines changed, and tokens per model with cache read and write. The dollar figure is a local estimate at list price and resets on `/clear`. For API accounts, the Console Usage page is authoritative. Subscribers can ignore the dollar figure for billing.
+- **Session block:** total cost, API and wall-clock duration, lines changed, and tokens per model with cache read and write. The dollar figure is a local estimate at list price (or at your organization's `modelPricing` rates; responses billed at the 1.1x data-residency rate are multiplied by 1.1, which `--max-budget-usd` counts too) and resets on `/clear`. For API accounts, the Console Usage page is authoritative. Subscribers can ignore the dollar figure for billing.
 - Cost figures in `/cost`, the status line, `--max-budget-usd` and the SDK price Sonnet 5.5 cache reads at $0.10 per MTok.
 - **`Prompt cache (main)` line:** request count, the share of input served from cache, misses (with a likely cause when known), and whether the cache is warm.
 - **Plan usage breakdown** (subscriptions): recent usage attributed to skills, subagents, plugins, and individual MCP servers; flags for behaviors such as long context or cache misses that account for 10% or more; and the heaviest `/loop` or scheduled tasks. Press `d` or `w` to switch between 24 hours and 7 days. The breakdown is computed from local history on this machine.
 - **Usage-credits row:** this month's usage-credits spend against your spend limit, when credits are on.
+- **Fix shortcut:** when the footer shows `f to fix N of M`, `f` runs the effort commands in the recommendation rows and sends Claude one prompt for the other rows it can act on (v2.1.305 or later; not while Remote Control is connected). Rows ending in `run <command>` you run yourself. `/usage` also warns about max effort, workflows, always-on context and large tool results.
+- **Spinner count:** the token count beside the spinner is a live, approximate count of the output the current turn has produced (including thinking and foreground subagent output), reset each turn and on compaction.
 - **Rate-limited endpoint:** `/usage` shows the last data it loaded within 60 minutes. Press `r` to retry.
 
 **Reading a session.** At the end of a task, check three things. A low cache share in a long session points to a long pause, a change of model, or an MCP server connected partway through. A lot of output on a small change usually means effort is too high for the task, or Claude is retrying. Total input many times the conversation's size means many turns, so read the conversation for where the loop repeated.
@@ -72,6 +76,7 @@ Related tools:
 | "You've hit your session limit" / "weekly limit" | The seat allowance window is used up for all models, so switching models won't help. Wait for the reset shown, or use usage credits. `/rate-limit-options` can wait and continue automatically |
 | "You've hit your Opus limit" / "Sonnet limit" | A model-specific limit; switching to another family with `/model` keeps you working |
 | "individual spend limit", "org's monthly spend limit", "team's shared budget" | Usage credits reached a spend cap; an admin raises it in **Admin settings > Usage** |
+| Unattended run stuck at a limit | With `CLAUDE_CODE_RETRY_WATCHDOG=1`, `CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS` rechecks whether a usage limit lifted before its reset, and `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` ends a request whose limit resets too far away |
 | Context or auto-compact warning | Not a billing limit; the conversation is nearly full ([[context-window]]) |
 
 ## Managing spend for an organization
@@ -101,7 +106,7 @@ These limits apply at the organization level, so per-user allocations shrink as 
 
 - **Long context:** each request resends the whole conversation, re-read at the cached rate, so a one-line question late in a long session still costs the full history. On Opus 5.5 a turn's cache read costs about \$0.004 at 20K tokens of context and \$0.03 at 150K, so 30 turns cost \$0.12 versus \$0.90 in reads alone. Stale stack traces, finished files and old test output ride along on every turn.
 - **Cache misses:** the first message after a break longer than the cache lifetime reprocesses everything. The lifetime is one hour on a subscription, five minutes while drawing on usage credits, and five minutes by default on API keys and cloud providers.
-- **Idle-time triggers:** scheduled tasks, cross-session messages, and goal check-ins can start turns on an idle session, each sending the full context. Set `crossSessionInbound` to `hold` to queue inbound messages, and set `CLAUDE_CODE_GOAL_CHECKIN_MINUTES` to `0` to turn check-ins off.
+- **Idle-time triggers:** scheduled tasks, cross-session messages, and goal check-ins can start turns on an idle session, each sending the full context. Session recap and idle compaction can also use tokens while you're idle ([[context-window]]). Set `crossSessionInbound` to `hold` to queue inbound messages, and set `CLAUDE_CODE_GOAL_CHECKIN_MINUTES` to `0` to turn check-ins off.
 - **Agent teammates** consume tokens until they exit. Teams "use approximately 7x more tokens than standard sessions when teammates run in plan mode" ([[agent-teams]]).
 - **Compaction** is itself a large request (economics in [[context-window]]). `/clear` costs nothing.
 - **Background work** such as summarizing past sessions for `claude --resume` uses a small amount of tokens, "typically under \$0.04 per session". Prompt suggestions send a short request to the session's model after each response, mostly cache reads; they are skipped near your usage limit and can be turned off.

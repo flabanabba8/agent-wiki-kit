@@ -16,11 +16,12 @@ sources:
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[cloud-providers]]", "[[enterprise-admin]]", "[[settings]]", "[[data-and-privacy]]", "[[open-models]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [llm-gateway, anthropic-base-url, claude-apps-gateway, gateway-setup, api-key-helper]
 valid_until: 2027-03-15
 ---
@@ -82,7 +83,7 @@ Persist the values, including for background agents, in the `env` block of `~/.c
 
 ### Route to a cloud provider through the gateway
 
-Use these only if your gateway team names a provider route. Foundry and Claude Platform on AWS routes use the Anthropic Messages format. A Bedrock or Agent Platform route sends that provider's native format: its model IDs, the `anthropic-beta` subset those providers accept, and fixed thinking budgets instead of adaptive reasoning, effort and context-management fields. `ANTHROPIC_BASE_URL` sends Anthropic IDs and everything the Claude API accepts; a Claude apps gateway sign-in sends Anthropic IDs with the narrower subset. For a model ID Claude Code doesn't recognize, such as a gateway alias, it assumes a 200K context window (1M when the ID carries `[1m]`); a `modelOverrides` entry mapping the real Anthropic ID to the alias supplies that model's capabilities.
+Use these only if your gateway team names a provider route. Foundry and Claude Platform on AWS routes use the Anthropic Messages format. A Bedrock or Agent Platform route sends that provider's native format: its model IDs, the `anthropic-beta` subset those providers accept, and fixed thinking budgets instead of adaptive reasoning, effort and context-management fields. `ANTHROPIC_BASE_URL` sends Anthropic IDs and everything the Claude API accepts; a Claude apps gateway sign-in sends Anthropic IDs with the narrower subset. For a model ID Claude Code doesn't recognize, such as a gateway alias, it assumes a 1M context window, so declare the real one with `CLAUDE_CODE_MAX_CONTEXT_TOKENS`; a `modelOverrides` entry mapping the real Anthropic ID to the alias supplies that model's capabilities. IDs spelled with a dot, such as `claude-opus-4.8`, resolve to the right model, and `CLAUDE_CODE_MAX_CONTEXT_TOKENS` also sets the window of unrecognized IDs that start with `claude-`, such as `claude-sonnet-latest`. On Bedrock, Vertex, Foundry and Mantle, unrecognized model names such as custom deployment names get the shorter system prompt; `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0` keeps the full one. Automatic model switches after a flagged message also cover such names; `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK=1` turns them off.
 
 | Provider | Base URL variable | Skip client auth | Gateway token |
 |---|---|---|---|
@@ -91,6 +92,7 @@ Use these only if your gateway team names a provider route. Foundry and Claude P
 | Agent Platform | `ANTHROPIC_VERTEX_BASE_URL` + `CLAUDE_CODE_USE_VERTEX=1` (+ `ANTHROPIC_VERTEX_PROJECT_ID`, `CLOUD_ML_REGION`) | `CLAUDE_CODE_SKIP_VERTEX_AUTH=1` | `ANTHROPIC_AUTH_TOKEN` |
 | Foundry | `ANTHROPIC_FOUNDRY_BASE_URL` + `CLAUDE_CODE_USE_FOUNDRY=1` | `CLAUDE_CODE_SKIP_FOUNDRY_AUTH=1` (only if the gateway injects `Authorization`) | `ANTHROPIC_FOUNDRY_API_KEY` or `ANTHROPIC_FOUNDRY_AUTH_TOKEN` |
 | Claude Platform on AWS | `ANTHROPIC_AWS_BASE_URL` + `CLAUDE_CODE_USE_ANTHROPIC_AWS=1` (+ `ANTHROPIC_AWS_WORKSPACE_ID`) | `CLAUDE_CODE_SKIP_ANTHROPIC_AWS_AUTH=1` | `ANTHROPIC_AUTH_TOKEN` |
+| Google Cloud (Anthropic managed) | `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` + `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD=1` (+ `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID` unless the base URL is set) | `CLAUDE_CODE_SKIP_ANTHROPIC_GOOGLE_CLOUD_AUTH=1` | — |
 
 `/status` then shows rows such as `Bedrock base URL` and `AWS auth skipped`.
 
@@ -100,6 +102,7 @@ Use these only if your gateway team names a provider route. Foundry and Claude P
 - **Desktop app:** reads its own third-party inference configuration, distributed by an admin or set under Developer → Configure Third-Party Inference. With a gateway, it runs only local sessions.
 - **GitHub Actions:** set `ANTHROPIC_BASE_URL` in `env` and pass the key as `anthropic_api_key`. For bearer gateways, also set `ANTHROPIC_AUTH_TOKEN` in `env`.
 - **Agent SDK:** in TypeScript, `options.env` replaces the environment, so spread `process.env`. In Python, `env` merges ([[agent-sdk]]).
+- Behind a gateway, `/feedback` saves a local archive under `~/.claude/feedback-bundles/` instead of sending, because `ANTHROPIC_AUTH_TOKEN` and non-Anthropic-format keys aren't Anthropic credentials.
 - Slack and cloud sessions always use Anthropic's API. Remote Control and voice dictation are unavailable while a gateway credential is active, and Remote Control also while `ANTHROPIC_BASE_URL` points at a non-Anthropic host.
 
 ## Roll out a gateway (admins)
@@ -107,7 +110,7 @@ Use these only if your gateway team names a provider route. Foundry and Claude P
 The gateway must:
 
 - Accept a supported API format, normally `POST /v1/messages`.
-- **Stream** server-sent events as they arrive, including keep-alive pings; Claude Code aborts a stream silent for 300 seconds.
+- **Stream** server-sent events as they arrive, including keep-alive pings; Claude Code aborts a stream silent past its idle timeout (300 seconds on gateway connections; [[network-config]]). During long thinking, SSE `ping` events may be the only bytes, so a gateway must not strip or buffer them, and one translating from Bedrock's binary stream should emit its own. Claude Code expects each response's full event sequence through `message_delta` and `message_stop`; a body that ends earlier counts as a dropped connection.
 - Route Claude model names such as `claude-sonnet-4-6` upstream.
 - Forward `anthropic-beta`, `anthropic-version` and request bodies unchanged, as open lists rather than allowlists.
 - Return upstream errors unmodified: Claude Code's automatic recovery matches on error wording.
@@ -122,7 +125,9 @@ Distribute the base URL and credential through a managed settings file ([[enterp
 }
 ```
 
-- A managed `ANTHROPIC_BASE_URL` is enforced over shell exports.
+- A managed `ANTHROPIC_BASE_URL` is enforced over shell exports. To make the gateway the only destination, set `allowedProviders` to `["customEndpoint"]` in the same managed file with the gateway's URL in its `env` block (v2.1.285+); Claude Code then refuses any other destination ([[enterprise-admin]]).
+- Route both an override's alias and the built-in model IDs Claude Code requests, since some background sub-calls request a built-in ID regardless of the override.
+- Sessions through a gateway aren't eligible for the HIPAA configuration ([[data-and-privacy]]).
 - Don't add `forceLoginMethod` or `forceLoginOrgUUID` alongside a gateway credential: either key blocks `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` at startup.
 - Server-managed settings need a direct connection to `api.anthropic.com`, so gateway sessions rely on file or MDM delivery.
 - Size per-key rate limits for client retries: up to 10 attempts with backoff, honoring `Retry-After`.
@@ -144,23 +149,23 @@ Token-counting endpoints are optional; without them `/context` shows estimates. 
 
 On responses, return `retry-after` as integer seconds (a value above 60 stops retries and shows the error), and pass `x-should-retry` and `anthropic-ratelimit-unified-*` through unchanged. If the gateway rejects the advisor tool entry as an unknown tool type (`Input tag 'advisor_20260301'`), Claude Code retries once without it and leaves the advisor out for that base URL until it exits.
 
-An `ANTHROPIC_BASE_URL` gateway receives Anthropic IDs, the full beta set, and adaptive-reasoning and effort fields even for unrecognized alias IDs; provider-format routes and Claude apps gateway sign-ins send only the betas Bedrock and Agent Platform accept.
+**Automatic retries.** When the upstream rejects an optional capability with a `400`, Claude Code re-sends the request once with that part removed or changed and remembers the choice, matching on the error wording, so forward error bodies unmodified. It covers: `thinking.type` `enabled` versus `adaptive`; mid-conversation `role: "system"` messages (sent for Opus 4.8 and later models and unrecognized IDs; text moves to user messages); a `cache_control` marker on those messages; thinking signatures; the advisor tool entry; `output_config.effort` with `effort-2025-11-24` (v2.1.310+); `context_management` (v2.1.304+); tool-search fields such as `defer_loading`; and, for most values, any other `anthropic-beta` value rejected by name (v2.1.314+). Tool search is on by default behind a custom `ANTHROPIC_BASE_URL`. `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` stops the paired fields; `CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS=1` (v2.1.288+) stops only the format. Fine-grained tool streaming is off through a custom base URL unless developers set `CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING=1`. `x-claude-code-prompt-id` (v2.1.283+) groups requests by user prompt.
 
-**Upgrades:** default models, aliases, feature-flag defaults and capability assumptions are built into each Claude Code version. Pin a tested version with `requiredMaximumVersion` (or `DISABLE_UPDATES` if you ship your own builds), pin models with `ANTHROPIC_DEFAULT_MODEL` and the `ANTHROPIC_DEFAULT_*_MODEL` variables, and map gateway aliases to Anthropic IDs with `modelOverrides`.
+An `ANTHROPIC_BASE_URL` gateway receives Anthropic IDs, the full beta set, and adaptive-reasoning and effort fields even for unrecognized alias IDs; provider-format routes and Claude apps gateway sign-ins send only the betas Bedrock and Agent Platform accept.
 
 ## Claude apps gateway
 
-Going back: return `content-type: text/event-stream` on streamed Anthropic-format responses and relay `application/vnd.amazon.eventstream` untouched on Bedrock-format ones; write `retry-after` as integer seconds, not an HTTP date, since above 60 it stops the retries and surfaces the error at once; pass `x-should-retry` through so retry decisions match the upstream's, and `anthropic-ratelimit-unified-*` so plan limits and spend caps display. A `400` naming a thinking block `bound to a different conversation` is the API's preserved-thinking check, which a gateway that rewrites `system`, `tools` or earlier message content trips itself.
+Claude apps gateway is built into the `claude` binary and run with `claude gateway --config gateway.yaml`. It suits organizations that must or prefer to route inference through their own cloud provider, for example for data residency. A gateway sign-in replaces a Teams or Enterprise login, and gateway sessions don't fetch claude.ai server-managed settings, so deliver policy from the gateway's `managed` block and leave `forceLoginMethod` and `forceLoginOrgUUID` out of it.
 
-- An OIDC IdP (Okta, Entra ID, Google Workspace, Keycloak, Dex and others; no SAML or LDAP).
-- PostgreSQL 11 or later.
-- HTTPS on a hostname that resolves only to private addresses. If your internal network uses public IPv4 space you own, list up to four non-overlapping blocks (`/8` to `/32`) in the managed `gatewayInternalNetworks` setting; `/login` then accepts a gateway in a listed block only when the client connects directly from inside the same block. An invalid list refuses every new gateway sign-in on that machine. Set the gateway's `access_control.allow_cidrs` to the same blocks.
-- A native Linux host.
-- Claude Code v2.1.195 or later on the server and on clients.
+**Requirements**
 
-Run it with `claude gateway --config gateway.yaml`. It needs an OIDC IdP (Okta, Entra ID, Google Workspace, Keycloak, Dex; no SAML or LDAP), PostgreSQL 11 or later, HTTPS on a hostname that resolves only to private addresses, and a native Linux host. Upstreams can be Bedrock (not Mantle), Claude Platform on AWS, Agent Platform, Foundry or the Anthropic API. Failover runs in order and keeps no state, so a down upstream is tried again on every request that reaches it.
+- An OIDC IdP (Okta, Entra ID, Google Workspace, Keycloak, Dex and others; no SAML or LDAP). `oidc.user_id_claim` identifies people by a claim other than `sub`, such as Entra's `oid`, and `token_endpoint_auth_method` supports certificate client authentication (gateway server v2.1.284+).
+- PostgreSQL 11 or later (11 to 13 need v2.1.290+ on the server); it holds sign-in state, rate-limit counters and, with spend limits, durable spend, audit and identity tables to back up.
+- A native Linux host and Claude Code v2.1.195 or later on server and clients. The Mantle upstream needs v2.1.283+ on the server and the Claude Platform on AWS upstream v2.1.198+.
+- HTTPS on a hostname that resolves only to private addresses (RFC 1918, link-local, CGNAT `100.64.0.0/10`, IPv6 ULA, loopback; plain `http://` only for a loopback host). If your internal network uses public IPv4 space you own, list up to four non-overlapping blocks (`/8` to `/32`) in `gatewayInternalNetworks`, read only from a source on the machine (file, plist, HKLM or policy helper); `/login` then accepts a gateway in a listed block only over a direct connection from inside the same block, and an invalid list refuses every new gateway sign-in on that machine. Set the gateway's `access_control.allow_cidrs` to the same blocks, and `listen.trusted_proxies` for a load balancer.
+- If `HTTPS_PROXY` or `HTTP_PROXY` applies to the gateway host, sign-in needs a proxy whose hostname resolves to private addresses, or the gateway host in `NO_PROXY` (and `no_proxy`) on developer machines.
 
-Connect developers with these keys in the device's managed settings file:
+**Connect developers** with these keys in the device's managed settings file:
 
 ```json
 {
@@ -170,31 +175,19 @@ Connect developers with these keys in the device's managed settings file:
 }
 ```
 
-Developers press Enter at `/login` and accept the pinned TLS fingerprint; when the gateway names the signed-in account they confirm it too, and `/status` shows it. `/logout` also ends the session on gateways that advertise token revocation. Sessions are short-lived and expire within `ttl_hours` (one hour by default) after IdP deprovisioning.
+Developers press Enter at `/login`, accept the pinned TLS fingerprint and, when the gateway names the account, confirm it; `/status` shows it. Sessions expire within `ttl_hours` (one hour by default) after IdP deprovisioning, and `/logout` ends the session on gateways that advertise revocation. On a machine with no managed settings, developers can put `forceLoginMethod` and `forceLoginGatewayUrl` in `~/.claude/settings.json` (v2.1.295+); project settings are ignored and managed settings switch this off. Deploy the keys to developer machines, not CI runners: on a machine whose managed settings set them, `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` sessions exit at startup. `parentSettingsBehavior: "merge"` lets embedding hosts such as Claude Desktop add policy; mirror it into any source that outranks the file and into the policy's `cli` or `code` block. A gateway token identifies the developer who approved sign-in, not the program using it, so don't treat `User-Agent` as proof of origin.
 
-For an internal network numbered from public IPv4 space your organization owns, list up to four non-overlapping blocks in the managed `gatewayInternalNetworks` key, read only from a source on the machine (file, plist, HKLM or a policy helper). Every address the gateway name resolves to, and the developer's own, must sit in one listed block over a direct connection. An invalid entry makes `/login` refuse every new gateway sign-in on that machine.
+**What the gateway does**
 
-The gateway enforces model access server-side, delivers per-group managed settings hourly, relays OTLP/HTTP telemetry and supports per-user spend limits. It logs no prompt or completion content.
+- Enforces model access server-side (`availableModels`, `deniedModels`, `models`; a request naming a blocked model gets a 400 naming the field), delivers per-IdP-group managed settings hourly, relays OTLP/HTTP telemetry (Desktop and Cowork telemetry carries `enduser.sub`) and logs no prompt or completion content.
+- Policies: the first matching policy applies, or with `managed.policy_mode: layered` every matching policy merges over those listed below it (managed MCP servers add up over all matches). A policy's `code` key holds the same settings as `cli` and also applies in Claude Desktop's Code tab; beside `desktop`, it turns on Desktop's gateway mode. `login_notice` shows an operator message on the browser verification page and sign-in screen.
+- Spend: per-user limits, plus pooled group budgets (`pooled_budget` on the spend limits admin API, ordered by `admin.pooled_conflict_rule` and `admin.pooled_priority_order`). A cost report at `GET /v1/organizations/analytics/cost` totals past spend per developer, day or IdP group (`admin.identity_retention_days` keeps the daily group record). `/usage` shows today, this week and this month for developers with no limit.
+- Upstreams (`bedrock`, `mantle`, Claude Platform on AWS, Agent Platform, Foundry, the Anthropic API) fail over in order and keep no state, so a down upstream is retried on every request that reaches it; `timeouts.upstream_ttfb_ms` shortens the wait. Each upstream takes an optional `models:` list and `groups:` list (v2.1.314+) so a team's developers reach only its AWS account or project. Bedrock, Vertex and Foundry upstreams ignore `ANTHROPIC_*_BASE_URL` variables in the gateway's environment; set `base_url` on the upstream.
+- Bedrock guardrails: a `guardrail` block on every `bedrock` upstream (or none; a mix, or a `mantle` upstream beside a guardrail, refuses to boot) applies one guardrail to each request. `input_tagging` adds the input tags the prompt-attacks filter needs (v2.1.316+; once tagged, every filter skips untagged content), and `guardrail_trace` logs which filter fired (v2.1.314+). Client-supplied `amazon-bedrock-*` body fields get a 400.
+- Cross-account and cost attribution: `assume_role` on a `bedrock` (v2.1.281+) or `mantle` (v2.1.318+) upstream, with `session_name` set to the developer's email, gives one STS call per developer per hour so AWS bills each developer separately; `aws_bearer_token` upstreams can't use it.
+- Operations: `store.postgres_url`, `store.connect_timeout_seconds` (default 5), `store.max_connections` (default 5) and `store.readiness_grace_seconds`. A replica sends at most 256 concurrent upstream requests and queues the rest; add replicas or raise `BUN_CONFIG_MAX_HTTP_REQUESTS`. On `SIGTERM`, in-flight requests get 25 seconds (`CLAUDE_GATEWAY_DRAIN_TIMEOUT_MS`). Sign-in is rate limited per client IP (30 starts and 10 code submissions per 10 minutes). `CLAUDE_GATEWAY_LOG_FORMAT=json` makes log lines JSON with `severity`, `time` and `message`. `CLAUDE_GATEWAY_PROXY_IS_EGRESS_BOUNDARY=1` hands a forward proxy hostnames instead of resolved IPs. An upstream `headers:` map sends fixed headers to a proxy in front of a provider (`authorization`, `x-api-key`, `host`, `content-type`, `user-agent` and `anthropic-`, `x-goog-`, `x-amz-`, `x-amzn-` names are reserved). Inference responses carry a `request-id` header matching `request_id` in telemetry. Startup warns about upstreams mixing AWS GovCloud with others and about guardrail headers in managed settings that no upstream guardrail backs.
 
-- `store.postgres_url` holds the database URL; `store.connect_timeout_seconds` (default 5) and `store.readiness_grace_seconds` tune Postgres connects and how long `/readyz` survives a failover.
-- A replica sends at most 256 concurrent upstream requests. On `SIGTERM`, in-flight requests get 25 seconds (`CLAUDE_GATEWAY_DRAIN_TIMEOUT_MS`).
-- Relayed Desktop and Cowork telemetry carries `enduser.sub`; `telemetry.resource_attributes` adds fixed labels.
-- `CLAUDE_GATEWAY_PROXY_IS_EGRESS_BOUNDARY=1` hands hostnames to a forward proxy instead of resolving them locally.
-- `desktop` policy blocks take Claude Desktop keys such as `disableBypassPermissionsMode`.
-
-- `store.postgres_url` holds the database URL, `store.connect_timeout_seconds` the Postgres connect timeout (5 seconds by default) and `store.max_connections` the per-replica pool size (5 by default).
-- A replica sends at most 256 requests upstream at once, counting a stream until it ends; it logs the limit at startup, warns when more are open, and queues the rest in memory. Add replicas, or raise `BUN_CONFIG_MAX_HTTP_REQUESTS` and size the container's memory for peak open requests.
-- On `SIGTERM`, in-flight requests get up to 25 seconds; `CLAUDE_GATEWAY_DRAIN_TIMEOUT_MS` changes the window. Keep the orchestrator's grace period at least five seconds longer.
-- Sign-in is rate limited per client IP (30 starts and 10 code submissions per 10 minutes). Set `listen.trusted_proxies` so the gateway sees the developer's address, not the load balancer's, and raise `rate_limits` when many developers share a NAT egress address.
-- `access_control.allow_cidrs` restricts which client addresses the gateway serves; an empty list serves everyone and logs a warning.
-- `CLAUDE_GATEWAY_PROXY_IS_EGRESS_BOUNDARY=1` suits a gateway whose only egress is the forward proxy in `HTTPS_PROXY`: outbound requests hand the proxy a hostname instead of a locally resolved IP, moving the SSRF check onto the proxy's allowlist. It stays off unless `NO_PROXY` and `no_proxy` are empty and `CLAUDE_GATEWAY_ALLOW_LOOPBACK` is unset.
-- A `headers:` map on an upstream sends fixed headers to a proxy in front of a provider, with `${VAR}` or `${file:/path}` expansion. `authorization`, `x-api-key`, `host`, `content-type`, `user-agent` and any `anthropic-`, `x-goog-`, `x-amz-` or `x-amzn-` name are reserved.
-- An upstream's optional `models:` list sends it only those models, failover included; one `*` in an entry is a wildcard. `timeouts.upstream_ttfb_ms` limits how long a stream may take to start on Bedrock, Vertex, Foundry and other cloud upstreams, after which the request fails over or returns 502. A `mantle` provider serves Amazon Bedrock's Mantle endpoint.
-- Inference responses carry a `request-id` header that matches `request_id` in Claude Code telemetry, and the `inference` audit event records `upstream_request_id`. An opt-in `load_test_mode` block builds and signs requests but returns a canned reply instead of calling upstream.
-- A managed policy's `code` key holds the same settings as `cli` and also applies in Claude Desktop's Code tab; beside `desktop`, it turns on Desktop's gateway mode. `forceLoginMethod: "gateway"` with `forceLoginGatewayUrl` also works in user settings on a machine with no managed settings.
-- Relayed Claude Desktop and Cowork telemetry carries `enduser.sub`, the IdP subject.
-
-Gateway sessions have no server-side web search, no `/design-sync` or `/import`, no 1-hour cache TTL and no first-party-only optimizations.
+Gateway sessions have no server-side web search, no `/design-sync` or `/import`, and no first-party-only optimizations. The CLI uses the 5-minute cache TTL by default; a policy can request the 1-hour TTL only if every upstream offers it for every served model. The 1M default for Fable and Opus models needs v2.1.287+ on the developer machine.
 
 ## Troubleshooting
 

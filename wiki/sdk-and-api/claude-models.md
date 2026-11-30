@@ -16,12 +16,13 @@ sources:
   - raw/articles/claude-opus-5-system-card-agentic-coding.md
   - raw/articles/claude-sonnet-5-system-card-agentic-coding.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[models-and-effort]]", "[[prompting-claude-models]]", "[[cloud-providers]]", "[[costs-and-usage]]", "[[trustworthy-agents]]", "[[agent-evals]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
-valid_until: 2026-11-15
+last_verified: 2026-11-14
+valid_until: 2026-12-15
 aliases: [claude-model-ids, claude-api-pricing, model-deprecations, claude-5-models, which-claude-model, opus-5-5-migration, opus-5-5-breaking-changes]
 ---
 
@@ -45,6 +46,7 @@ This page lists the Claude models on the Claude API, with IDs, limits, prices, l
 
 - **Which to pick.** Opus 5.5, the first Claude 5.5 model, performs at Fable 5.1's level on most work and costs about 40% less than Opus 5 on typical workloads. Anthropic suggests a small model for lookups, Opus 5.5 for supervised work, and Fable 5.1 for the hardest tasks.
 - **Sonnet 5.5 and Haiku 5.5.** Claude Code 2.1.284 added Claude Sonnet 5.5 (`claude-sonnet-5-5`) and 2.1.293 added Claude Haiku 5.5 (`claude-haiku-5-5`), each now the default of its family on the Anthropic API with a 1M context window. Per MTok, Sonnet 5.5 is $2 input / $10 output with $0.20 cache reads, which Claude Code's cost figures price at $0.10 from 2.1.296; Haiku 5.5 is $0.10 / $0.50, or $0.50 / $2.50 for prompts over 100K. The pricing table below predates both.
+- **Fable 5.2.** Claude Code added Claude Fable 5.2 (`claude-fable-5-2`) as the default Fable model: 1M context, $8 / $40 per MTok with $0.20 per MTok cache reads. The `fable` alias (and `best`) retries once on the previous Fable model when the newest one isn't available to your organization. Saved Fable 5.1 picks move to `fable`; `/model claude-fable-5-1` switches back.
 - **Capabilities.** All models accept text and image input and support tool use. The Models API returns `max_input_tokens`, `max_tokens` and a `capabilities` object for each model.
 - **Mythos.** Claude Mythos 5.1 is the same model as Fable 5.1 with different safeguards, at the same specs and prices, available only through Project Glasswing and Anthropic's trusted-access programs. `claude-mythos-preview` is deprecated, replaced by `claude-mythos-5`.
 
@@ -75,6 +77,8 @@ Claude API prices in USD per million tokens:
 - **Long context.** On 4.6 and later, the full 1M window bills at standard rates.
 - **US-only inference.** `inference_geo` for US-only processing multiplies every token category by 1.1 on 4.6 and later models.
 - **Fast mode.** A research preview on the Claude API only (not Bedrock, Claude Platform on AWS, Google Cloud or Foundry), set with `speed: "fast"` and the `fast-mode-2026-02-01` beta header. Opus 5.5 runs up to 2.5x faster at $8 / $40; Opus 5 and Opus 4.8 cost $10 / $50.
+- **Opus 4.8 fast mode.** Fast mode for Opus 4.8 is deprecated as of October 30, 2026 and removed on November 30, 2026; after that, fast-mode requests on Opus 4.8 return an error instead of falling back to standard Opus 4.8. Opus 5.5 keeps fast mode.
+- **Gateway names.** Model IDs spelled with a dot behind a gateway (`claude-opus-4.8`) resolve to the right model. The `[1m]` suffix is still accepted but dropped from names where it has no effect. A gateway model name containing "haiku" other than `claude-haiku-5-5` is refused for auto mode, as Haiku 4.5 is.
 - **Tokenizer.** Claude 4.7 and later models, Opus 5.5 included, use a tokenizer that produces roughly 1x to 1.35x the tokens of earlier models, depending on content.
 
 Plan and subscription usage in Claude Code is covered in [[costs-and-usage]].

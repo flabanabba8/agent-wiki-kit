@@ -9,13 +9,15 @@ sources:
   - raw/docs/official/managed-settings.md
   - raw/docs/official/third-party-integrations.md
   - raw/docs/official/admin-setup.md
+  - raw/docs/official/hipaa-setup.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[sandboxing-and-security]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[sessions-and-checkpoints]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
-aliases: [zero-data-retention, zdr, data-retention, disable-telemetry, claude-code-privacy]
+last_verified: 2026-11-14
+aliases: [hipaa, hipaa-setup, hipaa-configuration, baa, zero-data-retention, zdr, data-retention, disable-telemetry, claude-code-privacy]
 ---
 
 # Data Usage, Retention and Privacy
@@ -26,7 +28,7 @@ This page covers what Anthropic does with Claude Code data: training, how long d
 
 | Account | Policy |
 |---|---|
-| Consumer (Free, Pro, Max) | Your choice. When the model-improvement setting is on, data is used to train new models, including Claude Code usage |
+| Consumer (Free, Pro, Max, Ultra) | Your choice. When the model-improvement setting is on, data is used to train new models, including Claude Code usage |
 | Commercial (Team, Enterprise, API, 3rd-party platforms, Claude Gov) | Anthropic does not train generative models on code or prompts sent to Claude Code, unless the customer opts in, for example through the Development Partner Program (first-party API only, not Bedrock or Agent Platform) |
 
 Session quality survey responses, including any transcript you choose to share, don't affect training preferences and can't be used for training.
@@ -60,9 +62,9 @@ Claude Code runs locally and sends prompts and model outputs over TLS 1.2+. Encr
 In Anthropic-hosted cloud sessions:
 
 - The repository is cloned into an isolated VM.
-- GitHub credentials stay behind a secure proxy and never enter the sandbox.
+- GitHub credentials are stored encrypted on Anthropic's servers and never enter the VM; GitHub traffic goes through an Anthropic proxy that attaches them server-side.
 - All outbound traffic goes through an audit-logging security proxy.
-- Session data follows your account's retention policy.
+- Anthropic stores the session transcript so you can return to it, and session data follows your account's retention policy.
 
 With Remote Control, execution stays local, but the transcript is stored on Anthropic servers while you're connected. When CMEK is in use and traffic routes through an LLM gateway or custom `ANTHROPIC_BASE_URL`, CMEK doesn't cover Claude Code's operational telemetry. Deliver `DISABLE_TELEMETRY` through managed settings to turn that telemetry off ([[llm-gateways]]).
 
@@ -71,13 +73,13 @@ With Remote Control, execution stays local, but the transcript is stored on Anth
 | Stream | What it contains | Opt out |
 |---|---|---|
 | Metrics | Latency, reliability, usage patterns; never code, prompts or file paths. Goes to Anthropic and third-party logging | `DISABLE_TELEMETRY=1` |
-| Error reports | Internal errors and stack traces, with secrets, paths and emails redacted, sent to a third-party tracker. On only for Pro/Max sign-ins connecting directly to the Claude API without a ZDR or HIPAA agreement | `DISABLE_ERROR_REPORTING=1` |
+| Error reports | Internal errors and stack traces, with secrets, paths and emails redacted, sent to a third-party tracker. On only for Pro, Max and Ultra sign-ins connecting directly to the Claude API without a ZDR or HIPAA agreement | `DISABLE_ERROR_REPORTING=1` |
 | `/feedback` reports | A copy of conversation history including code, stored in Google Cloud Storage; optionally a public GitHub issue | `DISABLE_FEEDBACK_COMMAND=1` |
 | Session quality surveys | The rating only. Transcripts upload only if you answer **Yes** to the follow-up | `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1`, or `feedbackSurveyRate` (0–1) |
 | WebFetch domain check | The hostname only (not path or content), sent to `api.anthropic.com`; cached 5 minutes | `skipWebFetchPreflight: true` in settings |
 | Official marketplace auto-install | — | `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL` |
 
-`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` turns off metrics, error reports, `/feedback` and surveys in one step. It does not cover the WebFetch check or marketplace auto-install. `DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` each also disable the survey. `DISABLE_TELEMETRY` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` also stop feature-flag fetching, which makes Remote Control, default auto mode and other flag-gated features unavailable; `DISABLE_ERROR_REPORTING` doesn't. If you collect survey ratings through your own OTel collector, `CLAUDE_CODE_ENABLE_FEEDBACK_SURVEY_FOR_OTEL=1` re-enables the survey and sends ratings only there.
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` turns off metrics, error reports, `/feedback` and surveys in one step. It does not cover the WebFetch check or marketplace auto-install. `DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` each also disable the survey. `DISABLE_TELEMETRY` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` also stop feature-flag fetching, which makes Remote Control, default auto mode and other flag-gated features unavailable; `DISABLE_ERROR_REPORTING` doesn't. `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` stops feature-flag fetching alone, leaving telemetry on, and every flag then takes its built-in default. If you collect survey ratings through your own OTel collector, `CLAUDE_CODE_ENABLE_FEEDBACK_SURVEY_FOR_OTEL=1` re-enables the survey and sends ratings only there.
 
 `/bug` and `/feedback` reports carry only the model-behavior parameters of the last API request — model, system prompt and tools — and omit request metadata and `CLAUDE_CODE_EXTRA_BODY` fields.
 
@@ -86,7 +88,7 @@ With Remote Control, execution stays local, but the transcript is stored on Anth
 | Service | Claude API | Agent Platform / Bedrock / Foundry / Claude Platform on AWS |
 |---|---|---|
 | Metrics | On | Off |
-| Error reports | On for Pro/Max sign-ins, otherwise off | Off |
+| Error reports | On for Pro, Max and Ultra sign-ins, otherwise off | Off |
 | `/feedback` reports | On | Off; written to `~/.claude/feedback-bundles/` instead |
 | Session quality surveys | On | On |
 | WebFetch domain check | On | On |
@@ -113,7 +115,8 @@ With ZDR enabled, Anthropic processes Claude Code prompts and responses in real 
 - **Coverage:** Claude Code inference for requests that authenticate into the ZDR organization. Personal accounts and keys from other organizations aren't covered; deploy `forceLoginMethod` and `forceLoginOrgUUID` to pin logins to the ZDR organization.
 - **Not covered:** claude.ai chat, Cowork, Claude Code Analytics metadata (emails, usage stats), user and seat management data, and third-party tools or MCP servers.
 - **Disabled under ZDR** (blocked in the backend): cloud sessions (including those started from the Desktop app), Claude Tag, Artifacts, feedback submission (`/feedback`, `/bug`, `/share`) and Remote Control. Contribution metrics are also unavailable, so the analytics dashboard shows usage only.
-- **Models:** Claude Fable 5.1 and Fable 5 are Covered Models that require data retention by default. Where a ZDR organization can't use them, they are hidden or disabled in `/model`, and the `best` alias resolves to Opus.
+- **Also not covered:** artifacts in chat and Cowork (kept until deleted unless your organization sets a retention period) and the Claude in Chrome extension; Artifacts and Claude in Chrome aren't available in Claude Code with ZDR.
+- **Models:** Claude Fable 5.2, Fable 5.1 and Fable 5 are Covered Models that require data retention by default. Where a ZDR organization can't use them, they are hidden or disabled in `/model`, and the `best` alias resolves to Opus.
 
 ### ZDR admin features on Enterprise
 
@@ -122,8 +125,37 @@ With ZDR enabled, Anthropic processes Claude Code prompts and responses in real 
 - Server-managed settings
 - Audit logs
 
+## HIPAA configuration
+
+An organization setting on Claude Enterprise for organizations with PHI and a BAA. It applies to Claude Code (local mode: terminal and the Desktop Code tab) and Cowork (local mode), not to the VS Code or JetBrains extensions. The Primary Owner applies it; an administrator prepares computers.
+
+**Eligible connections.** Only a Claude Enterprise sign-in connecting directly to the Claude API qualifies. Bedrock, Agent Platform, Foundry, Claude Platform on AWS, a Claude apps gateway, an LLM gateway or custom `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper` without an Enterprise sign-in, and Console API keys or federation credentials don't. `/status` shows `Login method` as `Claude Enterprise account` plus `Organization`; an `API provider` or `Anthropic base URL` line means an ineligible connection.
+
+**Prepare computers**
+
+- Minimum versions: Claude Code v2.1.285 and Claude Desktop v2.19675.0. Anthropic's servers reject older versions for HIPAA organizations (Claude Code shows an `API Error`; Desktop shows **Update required**), and the minimum rises over time.
+- Allow over HTTPS port 443, as whole hosts: `api.anthropic.com` (API, telemetry and the organization policy), `claude.ai`, `claude.com` and `platform.claude.com` (sign-in), `sso.claude.com` (single sign-on), `downloads.claude.ai` (installer and updates) and `mcp-proxy.anthropic.com` (claude.ai connectors); see [[network-config]]. Claude Code fetches the organization policy at startup and about hourly; a corporate HTTPS proxy is fine if it reaches these hosts.
+- Deploy managed settings ([[enterprise-admin]]):
+
+```json
+{
+  "forceLoginMethod": "claudeai",
+  "forceLoginOrgUUID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "allowedProviders": ["anthropic"],
+  "cleanupPeriodDays": 30
+}
+```
+
+`forceLoginOrgUUID` exits Claude Code at startup for claude.ai sign-ins from another organization, so check the value. With either login key set, sessions authenticating through `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper` are refused. `cleanupPeriodDays` isn't limited by the configuration, so set it in managed settings to override a developer's value. Gaps: Console sign-ins and federation credentials aren't checked by `forceLoginOrgUUID`; repeat the keys in server-managed settings if you use them; versions before v2.1.285 ignore `allowedProviders`, and v2.1.163 through v2.1.284 can be stopped with `requiredMinimumVersion` set to `"2.1.285"`. A fuller `managed-settings.json` is `settings-hipaa.json` in the settings examples repository. Claude Desktop sign-in needs `forceLoginOrgUUID` in the Desktop policy separately.
+
+**Confirm on a computer.** After restart (a running session picks it up within about an hour): the startup notice `Per your organization's policy, some features are limited · /status for details`, a `HIPAA configured` footer tag, `HIPAA` on the `Organization configuration` line in `/status`, and a **HIPAA configured** label in Desktop. Applying the configuration turns the Code tab off until an Owner re-enables the **Desktop** toggle under Organization settings > Claude Code. If `HIPAA` is missing, check the account and connection, then the `Organization policy` line in `/status` or `claude doctor` (a blocked policy fetch), then whether the Primary Owner applied it.
+
+**What developers notice.** WebFetch is unavailable (web search still works); `--cloud`, `/teleport` and Remote Control are refused; `/feedback` and `/bug` are unavailable; artifacts can't be published; MCP tool search is off (neither `ENABLE_TOOL_SEARCH` nor managed settings restores it); Claude Code removes Anthropic credentials such as `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from the environment of commands, hooks and MCP servers it starts (cloud provider and GitHub credentials stay); and the status persists after `/login` to another organization until restart.
+
+**Local data.** Securing and deleting it is the organization's job. The retention sweep runs only when someone starts Claude Code. With the configuration applied, Claude Desktop deletes local Code tab sessions inactive longer than `cleanupPeriodDays`, including starred ones, only while it runs. To delete a developer's session data now, run `claude purge --all --yes` (v2.1.288 or later; v2.1.126 through v2.1.287 use `claude project purge --all --yes`); it deletes transcripts, auto memory, `tasks/`, `debug/`, `file-history/`, `history.jsonl` and project entries in `~/.claude.json`, but leaves paths such as `paste-cache/`, and it deletes only data on that computer. Removing a seat or `/logout` deletes nothing locally; wipe the computer with device management to offboard.
+
 ## Compliance
 
-- **BAA:** a Business Associate Agreement extends to a customer's API traffic through Claude Code only when ZDR is enabled for that organization.
-- **Terms:** Commercial Terms govern Team, Enterprise and API users; Consumer Terms govern Free, Pro and Max users. Existing commercial agreements apply whether you use the Claude API directly or through Bedrock or Agent Platform.
+- **BAA:** a Business Associate Agreement extends to Claude Code in two configurations: the HIPAA configuration (Claude Code CLI or the Desktop Code tab with a Claude Enterprise account, below) or ZDR enabled for the organization. Under the HIPAA configuration, cloud sessions, Remote Control, Claude Code in the mobile app, and Claude Code through a third-party cloud provider or gateway aren't covered.
+- **Terms:** Commercial Terms govern Team, Enterprise and API users; Consumer Terms govern Free, Pro, Max and Ultra users. Existing commercial agreements apply whether you use the Claude API directly or through Bedrock or Agent Platform.
 - **Certifications and API logging controls:** see the Anthropic Trust Center.

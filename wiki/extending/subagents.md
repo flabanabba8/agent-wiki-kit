@@ -9,11 +9,13 @@ sources:
   - raw/docs/official/hooks.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.326-to-2.1.332.md
 related: ["[[agent-teams]]", "[[skills]]", "[[hooks]]", "[[models-and-effort]]", "[[workflows]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-25
 aliases: [custom-agents, agent-tool, forked-subagent, claude-agents-directory]
 ---
 
@@ -96,7 +98,7 @@ Only `name` and `description` are required. Names are camelCase and must match e
 | `background` | `true` keeps it in the background even when Claude asks for the foreground |
 | `omitClaudeMd` | `true` skips user, project and local CLAUDE.md files |
 | `effort` | `low`, `medium`, `high`, `xhigh` or `max`; the Agent tool's `effort` parameter sets it per call |
-| `autoCompactWindow` | Auto-compact earlier than the main conversation's window |
+| `autoCompactWindow` | Auto-compact earlier than the main conversation's window: it lowers the window set by `CLAUDE_CODE_AUTO_COMPACT_WINDOW` and never raises it |
 | `isolation` | `worktree` runs it in a temporary git worktree branched from your default branch, removed if unchanged |
 | `color` | Display color, such as `red` or `cyan` |
 | `initialPrompt` | First user turn, auto-submitted when the agent runs as the main session (ignored for plugin agents) |
@@ -113,7 +115,7 @@ Claude Code picks a subagent's model from the first source that applies:
 3. `CLAUDE_CODE_SUBAGENT_MODEL`, when set to an alias or model ID.
 4. The main conversation's model.
 
-A family alias such as `opus` in steps 1 or 2 resolves to the main conversation's exact model (including `[1m]`) when that model is in the same family, so a `/model` switch reaches these subagents; an alias in `CLAUDE_CODE_SUBAGENT_MODEL` always resolves to the alias's version. Every value is checked against the organization's `availableModels` allowlist; a blocked family alias runs on the newest permitted version of that family, and other blocked values fall back to the inherited model. `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move Explore or Plan. Add `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` to apply one model to every subagent, teammate and workflow agent, ignoring definitions and per-call values; forks and `context: fork` skills with `model: inherit` still use the main model. `/tasks` shows the model each running subagent uses. Subagents inherit the session's extended-thinking setting, and their context window is sized by their own model. Model aliases and effort are covered in [[models-and-effort]].
+A family alias such as `opus` in steps 1 or 2 resolves to the main conversation's exact model (including `[1m]`) when that model is in the same family, so a `/model` switch reaches these subagents; an alias in `CLAUDE_CODE_SUBAGENT_MODEL` always resolves to the alias's version. Every value is checked against the organization's `availableModels` allowlist; a blocked family alias runs on the newest permitted version of that family, and other blocked values fall back to the inherited model. `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move Explore or Plan. Add `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` to apply one model to every subagent, teammate and workflow agent, ignoring definitions and per-call values; forks and `context: fork` skills with `model: inherit` still use the main model. `/tasks` shows the model each running subagent uses. A subagent or teammate on a different model than the main conversation uses that model's saved effort level or its default, not the session's; `CLAUDE_CODE_SUBAGENT_EFFORT` sets the level subagents run at when nothing else names one. Subagents inherit the session's extended-thinking setting, and their context window is sized by their own model. Model aliases and effort are covered in [[models-and-effort]].
 
 ## Tools and permissions
 
@@ -148,6 +150,13 @@ A **fork** inherits the whole conversation, system prompt, tools and model, and 
 - Interactively, a subagent waits for the background subagents it launched. In `-p` and the SDK it doesn't, so a late nested result reports to the main conversation.
 - Spawning fails with `Concurrent subagent limit reached` when 20 are running. Change it with `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`.
 - Subagents auto-compact like the main conversation.
+- Background subagents move a shell command to the background after 3 minutes on every provider, so the prompt cache doesn't expire while it runs.
+- With "Switch models when a message is flagged" set to "Ask each time", a subagent stops instead of switching models.
+- `permissions.denyInsteadOfPrompting` denies a tool call that would wait on a permission prompt, in subagents and teammates too; the turn continues.
+- `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES=1` turns off subagent progress summaries.
+- `/tasks` has an "Earlier in this session" row listing finished subagents, so you can reopen one and message it. It names the subagent behind each background command, and its header and the footer count shells, monitors, MCP calls, agents, workflows and scheduled tasks as one number.
+- A subagent launched without a model stays on the model it started on when resumed, including after `/model`. A subagent resumed by a sibling's message follows the session's permission settings, so it may ask or be refused where nobody can answer. Subagents isolated in a worktree refuse some Bash git commands that can rewrite branches shared with your checkout.
+- `SubagentStop` hooks fire once when a subagent finishes. Prompt and agent hooks run at most 24 at a time per session ([[hooks]]).
 
 ## Context, resume and output
 

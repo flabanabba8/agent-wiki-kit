@@ -5,13 +5,15 @@ tldr: "Built-in tools, prompts, and key behaviors"
 sources:
   - raw/docs/official/tools-reference.md
   - raw/docs/official/env-vars.md
+  - raw/docs/official/code-mode.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[permissions-and-modes]]", "[[how-claude-code-works]]", "[[subagents]]", "[[hooks]]", "[[mcp]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [built-in-tools, tool-names, claude-code-tools, tool-permissions]
 ---
 
@@ -41,15 +43,15 @@ Built-in tools are the actions Claude takes. The tool names below are the exact 
 | `Agent` | Spawn a subagent (or a teammate when agent teams are on) | No |
 | `SendMessage` | Message a teammate, a resumable subagent, or another local session | No |
 | `ListAgents` | List agents and sessions Claude can message | No |
-| `SubagentHandback` | Hand a subagent's final report to whichever conversation receives its result | No |
 | `TaskStop` | Stop a background task, teammate or named agent | No |
-| `SubagentHandback` | Hand back a subagent's final report in auto mode, after classifier review | No |
+| `SubagentHandback` | Deliver a subagent's final report to whichever conversation receives its result; provided only in auto mode, to locally run non-fork subagents, after classifier review (v2.1.271+) | No |
 | `Workflow` | Run a dynamic workflow script across many subagents | Yes |
 | `Skill` | Run a skill in the main conversation | Yes |
+| `REPL` | Runs the JavaScript Claude writes in Code Mode (see below) | per tool call |
 | **Planning and interaction** | | |
 | `AskUserQuestion`, `EnterPlanMode` | Ask multiple-choice questions; switch to plan mode | No |
 | `ExitPlanMode` | Present a plan for approval and leave plan mode | Yes |
-| `EnterWorktree` | Create or enter a git worktree; prompts only for a `path` outside `.claude/worktrees/` | Yes |
+| `EnterWorktree` | Create or enter a git worktree; prompts only for a `path` outside `.claude/worktrees/`; removed once `permissions.blockWritesOutsideWorkingDirectories` is on | Yes |
 | `ExitWorktree` | Leave the worktree session | No |
 | **Task tracking** | | |
 | `TaskCreate`, `TaskGet`, `TaskList`, `TaskUpdate` | Session task list (see availability below) | No |
@@ -57,13 +59,13 @@ Built-in tools are the actions Claude takes. The tool names below are the exact 
 | **Scheduling** | | |
 | `CronCreate`, `CronDelete`, `CronList` | Session-scoped scheduled prompts, restored on resume if unexpired | No |
 | `ScheduleWakeup` | Pick the next iteration time of a self-paced `/loop` (1 minute to 1 hour) | No |
-| `RemoteTrigger` | Create, update, run, list cloud routines; backs `/schedule` | No |
+| `RemoteTrigger` | Create, update, run, list cloud scheduled tasks; backs `/schedule` | No |
 | **MCP** | | |
 | `ListMcpResourcesTool`, `ReadMcpResourceTool` | List and read MCP resources | No |
 | `ToolSearch` | Load deferred tools when tool search is on | No |
 | `WaitForMcpServers` | Wait for servers still connecting (only when tool search is off) | No |
 | **Output and delivery** | | |
-| `Artifact` | Publish HTML or Markdown as a private claude.ai page | Yes |
+| `Artifact` | Publish HTML or Markdown as a private claude.ai page (Pro, Max, Ultra, Team or Enterprise) | Yes |
 | `SendUserFile` | Send files to your device (Remote Control or cloud sessions) | No |
 | `PushNotification` | Desktop notification, plus phone push over Remote Control | No |
 | `ShareOnboardingGuide` | Upload `ONBOARDING.md` for `/team-onboarding` | Yes |
@@ -102,7 +104,8 @@ Other tools take only the bare name. An `Edit(...)` allow rule also grants read 
 - Viewing a single file with `cat`, `nl`, `bat`, `batcat`, `head`, `tail`, `sed -n 'X,Yp'`, `grep`, `egrep`, `fgrep` or `rg` (no pipes or redirects) satisfies read-before-edit without changing permissions.
 - **Write** overwrites the whole file. Existing files follow the same read rules as Edit, except notebooks and partially read files, which always need a read.
 - **Read** returns numbered lines from an absolute path, and doesn't list directories. Oversized whole-file reads return a first page with a `PARTIAL view` notice; `offset` and `limit` fetch more, and `allow_large` reads a text file past the usual size limits in one call when the context has room. Images are resized to model limits. PDFs over 10 pages are read in `pages` ranges of up to 20. Notebooks return cells with outputs, refusing files over 100 MB.
-- **NotebookEdit** targets one cell by `cell_id` in `replace` (default), `insert` (needs `cell_type`) or `delete` mode, under `Edit(...)` rules.
+- **NotebookEdit** targets one cell by `cell_id` in `replace` (default), `insert` (needs `cell_type`) or `delete` mode, under `Edit(...)` rules. Replacing a code cell clears its execution count and saved outputs.
+- Read refuses files with binary extensions such as `.xlsx`, `.parquet`, `.heic` or `.zip`; Claude gets a suggested skill or shell route instead, and an `@`-mentioned refused file arrives as a path only.
 
 ## Glob and Grep
 
@@ -116,7 +119,7 @@ On macOS, Linux and WSL both are left out by default; Claude searches with `find
 - **WebFetch** converts HTML to Markdown and runs your prompt over the page with a small, fast model, so results are lossy. HTTP is upgraded to HTTPS. Responses are cached 15 minutes (`CLAUDE_CODE_WEBFETCH_CACHE_TTL_MS`), downloads fail after five minutes (`CLAUDE_CODE_WEBFETCH_DEADLINE_MS`), a cross-host redirect is returned to Claude instead of followed, and `localhost` or any dotless hostname is refused in favor of `curl` through Bash.
 - WebFetch says how much of a page past 100,000 characters went unread and takes an `offset` to read on. `CLAUDE_CODE_DISABLE_WEB_FETCH` turns the tool off.
 - In Manual and `acceptEdits` modes WebFetch prompts, except for domains your rules decide and a built-in set of documentation domains. **Yes, and don't ask again** saves a `WebFetch(domain:...)` rule to `.claude/settings.local.json`. Sandboxed commands don't inherit the preapproved domains.
-- **WebSearch** makes up to eight backend searches per call and accepts `allowed_domains` or `blocked_domains` (not both). A non-interactive session allows 200 searches across all subagents (`CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION`); `/clear` resets the count. An interactive session's budget refills over time instead, at 100 calls an hour (`CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR`; `0` turns refilling off). It is unavailable on Amazon Bedrock and needs an Anthropic-hosted deployment on Foundry.
+- **WebSearch** makes up to eight backend searches per call and accepts `allowed_domains` or `blocked_domains` (not both). A non-interactive session allows 200 searches across all subagents (`CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION`); `/clear` resets the count unless work that can still spawn subagents, such as a running workflow, survives it. An interactive session's budget refills over time instead, at 100 calls an hour (`CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR`; `0` turns refilling off). It is unavailable on Amazon Bedrock and needs an Anthropic-hosted deployment on Foundry.
 
 ## Agent
 
@@ -125,7 +128,18 @@ A subagent works in its own context and returns its result; the parent never see
 ## Monitor and PowerShell
 
 - **Monitor** runs a script in the background and delivers each output line as an event, or opens a `ws://`/`wss://` WebSocket via a `ws` input (`url`, `protocols`). Every watch has a deadline: 5 minutes by default, 30 at most, 10 in single-prompt `-p` runs. It uses Bash permission rules, denies private, link-local and cloud-metadata addresses, and is off when `DISABLE_TELEMETRY` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set.
-- **PowerShell** is enabled automatically on Windows without Git Bash and on by default for claude.ai and Console accounts with Git Bash. It is opt-in on Linux, macOS and WSL (`CLAUDE_CODE_USE_POWERSHELL_TOOL=1`, PowerShell 7 `pwsh` on `PATH`). It runs with `-ExecutionPolicy Bypass` at process scope unless `CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY=1`. On Windows a `cmd.exe` launcher lets a backgrounded command carry over to the session's next process; `CLAUDE_CODE_DISABLE_WINDOWS_SHELL_LAUNCHER=1` starts commands directly, so they stop when the process exits. Profiles aren't loaded and Windows sandboxing isn't supported. Hooks that inspect shell commands should match `Bash|PowerShell`.
+- **PowerShell** is enabled automatically on Windows without Git Bash and on by default for claude.ai and Console accounts with Git Bash. It is opt-in on Linux, macOS and WSL (`CLAUDE_CODE_USE_POWERSHELL_TOOL=1`, PowerShell 7 `pwsh` on `PATH`). It runs with `-ExecutionPolicy Bypass` at process scope unless `CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY=1`. On Windows a `cmd.exe` launcher lets a backgrounded command carry over to the session's next process; `CLAUDE_CODE_DISABLE_WINDOWS_SHELL_LAUNCHER=1` starts commands directly, so they stop when the process exits. Profiles aren't loaded and Windows sandboxing isn't supported. Hooks that inspect shell commands should match `Bash|PowerShell`. On Windows with Git Bash, denying Bash, even a scoped rule such as `Bash(git push *)`, turns PowerShell off for the session because a `Bash` rule doesn't restrict it; add a scoped `PowerShell(...)` deny rule to keep it.
+
+## Code Mode
+
+Experimental and off by default ([[environment-variables]] lists `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`): instead of requesting tool calls such as `Bash`, `Read` or `Edit` one at a time, Claude writes JavaScript that makes several tool calls in one step, and Claude Code runs it in your session. One piece of code can run commands in parallel, feed one result into the next call and return only the part of the output Claude needs. The conversation shows the tool calls, such as an edit's diff; `Ctrl+O` opens the transcript viewer, where each piece of code is a collapsed **Code** row. It may change or be removed in any release; `/feedback` sends feedback.
+
+- **Turn on:** set `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` in the shell or in the user-settings `env` block (project settings files ignore it), then confirm **Yes, turn on Code Mode** at the first-session prompt; Claude Code restarts and prints `Code Mode (experimental) is on`. Remove the variable or set `0` in either place to turn it off; `0` in managed settings blocks it for the organization, which can't enable it for users.
+- **Requires:** v2.1.323 or later on either release channel; a Claude subscription or Console account (not a gateway, Amazon Bedrock, Claude Platform on AWS, Google Cloud's Agent Platform or Microsoft Foundry); an organization without the HIPAA configuration or zero data retention; Opus 5.5, Sonnet 5.5, Haiku 5.5 or Fable 5.2; an interactive terminal session on the native build, so not `-p`, the Agent SDK, the VS Code panel, the Desktop app or cloud sessions; Git for Windows on Windows. It also won't start with an API key helper, agent teams, OpenTelemetry export or `DISABLE_TELEMETRY`; a line starting `Code Mode (experimental) isn't available` near the top of the session, and `/status`, give the reason; common fixes are removing `apiKeyHelper`, `ANTHROPIC_AUTH_TOKEN` or a custom `ANTHROPIC_BASE_URL`, unsetting `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` or `CLAUDE_CODE_ENABLE_TELEMETRY`, and starting without `--restricted`.
+- **Limits:** resume a Code Mode session only in the terminal with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` (`claude --continue` or `claude --resume`); no Remote Control, Claude in Chrome or computer use; the session can't move to the Desktop app or become a background session, and `/fork` can't start a background copy.
+- **Permissions:** the tool that runs the code is `REPL`. Each tool call inside still goes through `deny` and `ask` rules and `PreToolUse` hooks. In auto mode the classifier reviews the code once before it runs, not each call, and can't see values computed at run time; other modes prompt per call. To check the code itself, match `REPL` in a `PreToolUse` hook and read `tool_input.code`.
+- **Long-running code:** while waiting, code stops after ten minutes, permission-prompt time included. In background mode (start in auto or `bypassPermissions`; not with tool names in `--tools`) you can keep talking and code runs up to two hours; recover with `claude --continue --permission-mode auto`.
+- **Hooks:** a `PreToolUse` hook that can't run or times out refuses the call (`the hook failed`, `the hook did not finish`) unless it sets `"onFailure": "continue"`; background code output also passes through `UserPromptSubmit` hooks, so don't block when `source` is `poll_event`. In auto mode, starting more code while earlier code runs can show a permission prompt with a countdown; an unanswered call is refused.
 
 ## Availability notes
 

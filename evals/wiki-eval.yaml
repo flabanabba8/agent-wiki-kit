@@ -119,3 +119,15 @@ questions:
     hard: true
   - q: "Run a coding task in the cloud so it keeps going after I close my laptop"
     expect: [claude-code-on-the-web, claude-projects]
+
+  # Research refresh: architecture, memory assembly and evidence (2026-10-28).
+  - q: "Should tightly coupled specialist agents become skills in one main loop?"
+    expect: [multi-agent-systems]
+  - q: "Learn which retrieved experiences to include and in what order, rather than always taking the nearest memories"
+    expect: [agent-memory]
+  - q: "Does a benchmark pass have traceable computation behind it and survive repeated execution?"
+    expect: [agent-evals]
+  - q: "Stop an automated code author and reviewer from cycling through endless rounds of fixes"
+    expect: [claude-code-in-practice]
+  - q: "Do self-distillation methods consistently beat GRPO when training compute and rollout conditions are matched?"
+    expect: [self-improving-agents]

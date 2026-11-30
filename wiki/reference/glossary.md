@@ -21,9 +21,9 @@ sources:
   - raw/docs/official/claude-projects.md
 related: ["[[overview]]", "[[how-claude-code-works]]", "[[slash-commands]]", "[[whats-new]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-code-terminology, what-is-a-subagent, define-claude-code-terms, jargon]
 ---
 
@@ -171,7 +171,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Session** — A conversation tied to your working directory with its own context window; resume with `claude -c`, fork with `--fork-session`, or run several in parallel. See [[sessions-and-checkpoints]].
 
-**Settings layers** — The precedence order Claude Code reads configuration in: managed policy, command-line arguments, local, project, then user settings. See [[settings]].
+**Settings layers** — The precedence order Claude Code reads configuration in: managed policy, settings passed with `--settings`, local, project, then user settings; arrays merge, higher scalars win. See [[settings]].
 
 **Skill** — A `SKILL.md` file of instructions, knowledge or a workflow that Claude loads when relevant or that you invoke as `/skill-name`, following the Agent Skills open standard. See [[skills]].
 
@@ -181,9 +181,15 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 ## T
 
+**System prompt** — The instructions Claude Code sends ahead of your conversation on every request (tool use, safety, formatting); add to it with `--append-system-prompt` or replace it with `--system-prompt`. Your CLAUDE.md files and output style are not in it; they arrive as system reminders. See [[cli-reference]].
+
+**System reminder** — A message Claude Code adds to the conversation to give Claude context: CLAUDE.md files, output-style instructions, hook `additionalContext`, the skill list, a note that a file changed on disk, attribution lines. Logged requests wrap it in `<system-reminder>` tags. See [[context-window]].
+
 **Teleport** — `/teleport` pulls a cloud session into your local terminal, branch and history included; `claude --cloud` sends work the other way. See [[claude-code-on-the-web]].
 
 **Tool** — An action Claude can take: read a file, edit code, run a command, search the web, spawn a subagent. See [[tools-reference]].
+
+**Transcript** — The stored record of a session, by default `~/.claude/projects/<project>/<session-id>.jsonl`; read back on resume. Distinct from the on-screen transcript viewer opened with `Ctrl+O`. See [[sessions-and-checkpoints]].
 
 **Turn** — One complete response, from your message to Claude finishing, with any number of tool calls in between. Stop hooks fire at its end. See [[how-claude-code-works]].
 

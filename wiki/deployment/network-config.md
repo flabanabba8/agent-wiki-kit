@@ -5,11 +5,12 @@ tldr: "Proxies, custom CAs, mTLS and allowlists"
 sources:
   - raw/docs/official/network-config.md
   - raw/docs/official/corporate-launcher.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[settings]]", "[[llm-gateways]]", "[[worktrees-and-background-work]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [corporate-proxy, custom-ca-certificates, mtls-client-certificates, network-allowlist, corporate-launcher]
 ---
 
@@ -25,10 +26,14 @@ export HTTP_PROXY=http://proxy.example.com:8080       # if HTTPS isn't available
 export NO_PROXY="localhost,192.168.1.1,.example.com"  # space- or comma-separated; "*" bypasses everything
 ```
 
+- Remote MCP server sign-in (including `claude mcp login`) uses the same proxy, CA and client-certificate variables. For `claude mcp login`, set them in your shell, `~/.claude/settings.json` or managed settings, not in project or local settings.
+- A proxy that mishandles gzip request bodies: set `CLAUDE_CODE_GZIP_REQUEST_BODIES=0` to turn compression off for API, telemetry and artifact-publish requests.
+- `ALL_PROXY` alone does not route organization settings and policy requests, and plugin marketplace and plugin downloads need a proxy that accepts CONNECT when it is the only proxy variable set. Set `HTTPS_PROXY` if your network needs a proxy for them. The automatic certificate repair behind a TLS-inspecting proxy also needs `HTTPS_PROXY` set to the proxy's `http://` URL.
+- `CLAUDE_CODE_PROXY_RESOLVES_HOSTS` must be set in the process environment, not in settings files, where the host manages the network.
 - Lowercase variants work too. The first one set wins, in the order `https_proxy`, `HTTPS_PROXY`, `http_proxy`, `HTTP_PROXY`.
 - Basic auth goes in the URL (`http://username:password@proxy.example.com:8080`); don't hardcode passwords in scripts. For NTLM or Kerberos proxies, use an [[llm-gateways]] service that supports them.
 - SOCKS proxies are not supported. WebSocket connections to `localhost`, `::1` and `127.0.0.0/8` never go through the proxy.
-- In Claude Desktop sessions where the app manages the provider connection, proxy and certificate variables are read only from managed settings and `~/.claude/settings.json`.
+- In Claude Desktop sessions where the app manages the provider connection, proxy and certificate variables are read only from managed settings and `~/.claude/settings.json` (not `CLAUDE_CODE_OAUTH_SCOPES`, which Desktop sets itself). Local, SSH and WSL Code tab sessions signed in through claude.ai accept them from any settings file. A variable already set in the session's launch environment wins over the settings value.
 
 ## Certificate trust
 
@@ -38,6 +43,8 @@ By default Claude Code trusts its bundled Mozilla CA set **and** the operating s
 |---|---|
 | Trust one extra corporate CA | `NODE_EXTRA_CA_CERTS=/path/to/ca-cert.pem` |
 | Trust only the bundled set, or only the OS store | `CLAUDE_CODE_CERT_STORE=bundled` or `CLAUDE_CODE_CERT_STORE=system` (default `bundled,system`) |
+
+A `NODE_EXTRA_CA_CERTS` file with unreadable certificates produces a startup warning that says whether Claude Code used only the readable certificates or ignored the whole file; a skipped certificate that is also in the CA store still works.
 
 `CLAUDE_CODE_CERT_STORE` has no dedicated settings key; set it in the `env` block of `~/.claude/settings.json` or in the process environment.
 
@@ -70,7 +77,7 @@ In a session, `/status` shows:
 
 ## Background agents and corporate launchers
 
-Background sessions (`claude agents`, `--bg`, `/background`) run under a per-user supervisor process that outlives your shell ([[worktrees-and-background-work]]). That supervisor inherits the environment of whichever shell started it, and an OS-installed supervisor gets no shell environment at all. **Put network variables in the `env` block of `~/.claude/settings.json` or managed settings, not in shell exports**; settings are the only configuration that reaches every background session.
+Background sessions (`claude agents`, `--bg`, `/background`) run under a per-user supervisor process that outlives your shell ([[worktrees-and-background-work]]). That supervisor inherits the environment of whichever shell started it. **Put network variables in the `env` block of `~/.claude/settings.json` or managed settings, not in shell exports**; settings are the only configuration that reaches every background session.
 
 Some organizations require every process to start through a launcher that applies sandboxing, network controls or credential injection. The supervisor and its workers start Claude Code from the binary's direct path, so a wrapper placed earlier on `PATH` never sees them. Set the launcher instead:
 
@@ -81,11 +88,11 @@ Some organizations require every process to start through a launcher that applie
 - **Setting form:** the named `processWrapper` setting carries the same value; `CLAUDE_CODE_PROCESS_WRAPPER` wins when both are set.
 - **Allowed sources:** only user, `--settings` and managed settings are honored. Project and local settings are ignored, so a committed repository can't put a binary in front of every process.
 - **Coverage:** the launcher wraps the background service, every agent view session including warm spares, respawns after updates or crashes, update relaunches, Remote Control session processes, and split-pane agent-team teammates.
-- **Not covered:** an installed service whose unit predates the setting, sessions you start yourself in a terminal (use a `claude` script earlier on `PATH` for those; the service and its sessions start without a `PATH` lookup, so the two launchers don't stack), the first process of a `claude-cli://` deep link, `--worktree` with `--tmux` relaunches, and the Chrome native-messaging host. On Windows the variable is ignored.
+- **Not covered:** sessions you start yourself in a terminal (use a `claude` script earlier on `PATH` for those; the service and its sessions start without a `PATH` lookup, so the two launchers don't stack), a session opened from a `claude-cli://` deep link (set `disableDeepLinkRegistration` to `"disable"` before a new user first runs Claude Code; it doesn't remove an already registered handler), `--worktree` with `--tmux` relaunches, and the Chrome native-messaging host. On Windows the variable is ignored.
 - **Value format:** an argument list, not a shell command. Whitespace separates tokens, double quotes group, a value starting with `[` is read as a JSON array, and shell operators such as `;` or `$(` are rejected.
-- **After deploying:** run `claude daemon stop --any`, or `claude daemon stop` for an installed service, so the next background command starts a wrapped supervisor. Confirm with the Self-exec entry in `/status` or with `claude daemon status`.
+- **After deploying:** run `claude daemon stop --any` so the next background command, such as `claude agents`, starts a wrapped supervisor. Confirm with the Self-exec entry in `/status` or with `claude daemon status`.
 
-**Launcher contract.** The script must end with `exec "$@"`, must not reorder or drop arguments, and must pass every inherited environment variable through; adding variables is fine. It must reach `exec` within about three seconds, tolerate being invoked from inside itself, and print nothing before Claude Code starts. A minimal launcher:
+**Launcher contract.** The script must end with `exec "$@"`, must not reorder or drop arguments, and must pass every inherited environment variable through; adding variables is fine. It must reach `exec` within about three seconds (a background session can run it three times in series), tolerate being invoked from inside itself, and print nothing to the terminal or standard output before Claude Code starts. It must also run `exec` from its starting directory, not read standard input, call other programs by absolute path, and not depend on whether a flag value arrives as `--flag value` or `--flag=value`. Launcher arguments go after its path in the value and must be removed before `exec`. A minimal launcher:
 
 ```bash
 #!/bin/sh
@@ -97,14 +104,16 @@ exec "$@"
 
 ## Streaming watchdogs
 
-Four timers abort a streaming response that goes quiet, so a dead connection retries instead of hanging. They are the first-byte deadline, the event-level watchdog, the byte-level watchdog and a 5-minute body idle timeout for non-Anthropic providers.
+The body idle timeout is 180 seconds on the direct Anthropic API and 300 seconds on Claude Platform on AWS, Amazon Bedrock, Claude apps gateway sessions and custom `ANTHROPIC_BASE_URL` connections. Four timers abort a streaming response that goes quiet, so a dead connection retries instead of hanging. They are the first-byte deadline, the event-level watchdog, the byte-level watchdog and a 5-minute body idle timeout for non-Anthropic providers.
 
 | Variable | Effect |
 |---|---|
+| `CLAUDE_ENABLE_BYTE_WATCHDOG_BEDROCK` | `1` makes the byte watchdog replace the body idle timeout on Amazon Bedrock; arriving bytes still don't reset the event-level watchdog there |
+| `API_TIMEOUT_MS` | Limits the wait for response headers, not streaming. Where the first-byte deadline doesn't run, a positive value under `300000` retries an unanswered request sooner |
 | `CLAUDE_ENABLE_STREAM_WATCHDOG`, `CLAUDE_ENABLE_BYTE_WATCHDOG` | Force a watchdog on (`1`) or off (`0`) on the connections it covers; byte watchdog `0` also disables the first-byte deadline |
 | `CLAUDE_STREAM_IDLE_TIMEOUT_MS` | Timeout for both watchdogs (minimum 5 minutes; byte watchdog capped at 30 minutes) |
 | `CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS` | Byte watchdog only, clamped to 10 seconds–30 minutes |
-| `CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS` | First-byte deadline; defaults to the byte watchdog's timeout |
+| `CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS` | First-byte deadline; defaults to the byte watchdog's timeout, and in a Claude apps gateway session setting it turns the deadline on |
 | `API_FORCE_IDLE_TIMEOUT` | `0` disables the body idle timeout, `1` applies it to every provider |
 
 ## Hosts to allowlist
@@ -113,12 +122,14 @@ Four timers abort a streaming response that goes quiet, so a dead connection ret
 |---|---|
 | `api.anthropic.com` | API requests, the WebFetch domain safety check, feature flags, telemetry events |
 | `claude.ai`, `claude.com`, `platform.claude.com` | claude.ai and Console sign-in, OAuth token exchange and refresh |
+| `sso.claude.com` | Browser sign-in for organizations that use single sign-on |
 | `mcp-proxy.anthropic.com` | MCP connectors from claude.ai (turn off with `ENABLE_CLAUDEAI_MCP_SERVERS=false`) |
 | `downloads.claude.ai` | Native installer, auto-updater, plugin executables |
 | `storage.googleapis.com` | Plugin install counts and metadata in `/plugin` |
 | `registry.npmjs.org` | npm-source plugins, `npx` MCP servers, npm/bun installs of Claude Code |
 | `bridge.claudeusercontent.com` | Claude in Chrome bridge; with an organization IP allowlist, route it through the same egress as `claude.ai` |
-| `*.frame.claudeusercontent.com` | Artifact content reads (drop by setting `"enableArtifact": false`) |
+| `*.frame.claudeusercontent.com` | Artifact content reads (drop by setting `"enableArtifact": false` or `CLAUDE_CODE_DISABLE_ARTIFACT=1`) |
+| `*.claudemcpcontent.com` | Interactive widgets (MCP Apps) in Claude Desktop and claude.ai; keep the wildcard. Blocking it only stops the widgets |
 | `github.com` | Cloning GitHub-hosted plugin marketplaces and plugins over HTTPS or SSH (`CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` forces HTTPS) |
 | `raw.githubusercontent.com` | `/release-notes` changelog feed |
 | `code.claude.com` | Documentation lookups by the built-in guide agent and pre-approved WebFetch |

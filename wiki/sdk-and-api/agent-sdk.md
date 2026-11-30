@@ -19,9 +19,9 @@ sources:
   - raw/docs/official/agent-sdk__typescript.md
 related: ["[[agent-sdk-control]]", "[[agent-sdk-deployment]]", "[[managed-agents]]", "[[headless-mode]]", "[[how-claude-code-works]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [agent-sdk-configuration, agent-sdk-options, claude-agent-sdk, claude-code-sdk, agent-sdk-python, agent-sdk-typescript, claude-sdk-client]
 ---
 
@@ -42,7 +42,7 @@ The SDK exists only for Python and TypeScript. From any other language, drive th
 
 ## Install and authenticate
 
-You need Node.js 18+ or Python 3.10+.
+You need Node.js 18.14+ or Python 3.10+.
 
 ```bash
 npm install @anthropic-ai/claude-agent-sdk   # TypeScript
@@ -101,8 +101,8 @@ Check `ResultMessage.subtype` before reading `result`, which is present only on 
 | Subtype | Cause |
 |---|---|
 | `success` | Finished normally |
-| `error_max_turns` | Hit `max_turns` / `maxTurns`, which counts tool-use turns |
-| `error_max_budget_usd` | Hit `max_budget_usd` / `maxBudgetUsd`. Counts the call's own spend, subagents included, not totals restored from a resumed session |
+| `error_max_turns` | Hit `max_turns` / `maxTurns`. Count each turn with tool calls plus one for the final text-only reply; without that extra turn the run ends with this subtype and no final response |
+| `error_max_budget_usd` | Hit `max_budget_usd` / `maxBudgetUsd`. Counts the call's own spend, subagents included, not totals restored from a resumed session. The response that reaches the cap still completes, so spend can pass the cap by that response's cost plus what still-running subagents spend before they stop; leave headroom |
 | `error_during_execution` | The loop was interrupted, including by a session crash |
 | `error_max_structured_output_retries` | No output matched the schema ([[agent-sdk-control]]) |
 
@@ -126,6 +126,9 @@ In Python, options go in `ClaudeAgentOptions` with snake_case names. In TypeScri
 | `cwd`, `add_dirs`, `env` | Working directory, extra directories, subprocess environment |
 | `mcp_servers`, `agents`, `skills`, `plugins`, `hooks` | Extensions ([[agent-sdk-control]]) |
 | `resume`, `continue_conversation`, `fork_session`, `session_store` | Sessions |
+| `forward_subagent_text` | Python: forward subagents' text and thinking blocks in the stream, as `--forward-subagent-text` does in [[headless-mode]] |
+| `verbatim_prompts` | Python: deliver each prompt as written, with `client_composed` set on every user message |
+| `max_buffer_size` | Python: longest single CLI message accepted (default 1,048,576 characters); longer raises `CLIJSONDecodeError` |
 | `output_format`, `include_partial_messages` | Structured output and streaming |
 
 - **Model.** Without `model` (or a model from settings or the environment), a session uses Claude Code's default model ([[models-and-effort]]). `model` takes an alias or full name. `fallback_model` takes one model or a comma-separated chain, used when the primary is overloaded or unavailable. The primary is retried at the start of each user turn. In TypeScript, a fallback equal to `model` throws at startup.
@@ -149,9 +152,19 @@ In Python, options go in `ClaudeAgentOptions` with snake_case names. In TypeScri
 | Continuing a chat | Through `continue_conversation` or `resume` | Automatic |
 | Good for | One-off tasks, CI | Chat UIs, flows that branch on Claude's reply |
 
+`API_TIMEOUT_MS` (default 600000) bounds how long each request waits for response headers; `CLAUDE_CODE_MAX_RETRIES` (default 10, capped at 15) sets API retries, and `CLAUDE_CODE_RETRY_WATCHDOG=1` retries transient capacity errors indefinitely for unattended runs.
+
 The client also has `set_permission_mode()`, `set_model()`, `rewind_files()`, `get_mcp_status()` and `reconnect_mcp_server()`. TypeScript has no client object. Instead, pass `continue: true` or `resume` on later `query()` calls, and call methods such as `setPermissionMode()` on the object `query()` returns.
 
-Mid-session setters need streaming input. `set_model()` with no argument switches to Claude Code's default model, not the `model` you passed; each model has its own prompt cache, so the next request after a switch is uncached. TypeScript adds `applyFlagSettings()`, which applies settings-file keys at runtime, and `updateSettings()`, which writes one allowlisted key to disk: `outputStyle` to `"localSettings"` (takes effect on the next request) or `effortLevel` to `"userSettings"` (saved as the default for the current model; the running session keeps its effort, and `max` is not written).
+Mid-session setters need streaming input. `set_model()` with no argument switches to Claude Code's default model, not the `model` you passed, and a session in `auto` mode drops to `default` mode if the new model doesn't support auto mode; each model has its own prompt cache, so the next request after a switch is uncached. TypeScript adds `applyFlagSettings()`, which applies settings-file keys at runtime, and `updateSettings()`, which writes one allowlisted key to disk: `outputStyle` to `"localSettings"` (takes effect on the next request) or `effortLevel` to `"userSettings"` (saved as the default for the current model; the running session keeps its effort, and `max` is not written).
+
+TypeScript has more control methods on the `query()` object: `setMcpPermissionModeOverride()` (stricter mode for one MCP server's tools while the session is in `bypassPermissions` or `auto`), `seedReadState()` (mark a file as read so a later Edit doesn't fail), `backgroundTasks()` (the Ctrl+B equivalent), `reloadPlugins()`, and `getContextUsage()` (a `detail: 'summary'` argument skips the token-count requests). Python's client has `get_context_usage()` and `toggle_mcp_server()`.
+
+### Start-up and bundling (TypeScript)
+
+- **`/core` entry.** Import from `@anthropic-ai/claude-agent-sdk/core` when you bundle the SDK with its own dependencies (v0.3.282+). It leaves out `InMemorySessionStore` and the session list, read, fork, import and summarize helpers, and takes `zod` and `@modelcontextprotocol/sdk` from your `node_modules`. Use either the root or `/core` in one process, not both.
+- **`startup()` and `prewarm()`.** `startup()` spawns the subprocess and completes the handshake before a prompt exists. Alpha `prewarm()` (v0.3.282+) starts a spare process before you know the session, and `claim()` binds it later with a required `cwd`. A spare uses roughly 230 to 260 MB, runs no SessionStart hooks or stdio MCP servers until claimed, and keeps `mcpServers`, `hooks`, `canUseTool`, `settingSources` and `plugins` from the `prewarm()` call. It rejects `resume`, `continue` and `forkSession`.
+- **Init timeout.** `initializeTimeoutMs` defaults to 60000. If you leave it unset, time spent in slow SessionStart and Setup command hooks doesn't count, up to 10 minutes of hook time (v0.3.304+).
 
 Streaming input means passing an async generator of user messages as `prompt`. It is the recommended mode for interactive apps, because it supports image attachments, queued messages, interrupts and approvals mid-session.
 

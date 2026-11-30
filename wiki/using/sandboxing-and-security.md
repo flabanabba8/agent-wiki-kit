@@ -10,11 +10,14 @@ sources:
   - raw/docs/official/permission-modes.md
   - raw/docs/official/settings-reference.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
-related: ["[[permissions-and-modes]]", "[[data-and-privacy]]", "[[enterprise-admin]]", "[[trustworthy-agents]]", "[[settings]]"]
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/agentic-2026-11/gitspawn-manifold.md
+  - raw/docs/agentic-2026-11/plugin4shell-air.md
+related: ["[[permissions-and-modes]]", "[[data-and-privacy]]", "[[enterprise-admin]]", "[[trustworthy-agents]]", "[[settings]]", "[[plugin-marketplaces]]", "[[opencode]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-25
 aliases: [bash-sandbox, sandbox-settings, prompt-injection, network-isolation, dev-container-isolation]
 ---
 
@@ -28,11 +31,11 @@ aliases: [bash-sandbox, sandbox-settings, prompt-injection, network-isolation, d
 |:--|:--|:--|
 | macOS | Seatbelt | Nothing to install |
 | Linux, WSL2 | bubblewrap + socat | `sudo apt-get install bubblewrap socat` (or `dnf`) |
-| Native Windows, WSL1 | Not supported | Use WSL2, a container, or a VM |
+| Native Windows, WSL1 | Not supported; commands run unsandboxed | Use WSL2, a container, or a VM |
 
 Run `/sandbox` to open the panel:
 
-- **Mode** chooses between auto-allow and regular permissions.
+- **Mode** chooses between auto-allow and regular permissions (regular permissions is `sandbox.autoAllowBashIfSandboxed: false`, the default).
 - **Overrides** controls `allowUnsandboxedCommands`.
 - **Config** shows the resolved settings.
 - **Dependencies** appears on Linux when something is missing.
@@ -49,10 +52,12 @@ If the sandbox can't start, Claude Code warns and runs commands unsandboxed. Set
 
 ### Sandbox modes
 
-- **Auto-allow:** commands that can run sandboxed are approved without a prompt, even in Manual mode. A bare `Bash` ask rule is skipped for those commands. Deny rules, content-scoped ask rules such as `Bash(git push *)`, and critical-path `rm` still apply. Three exceptions: plan mode (auto-allow doesn't widen approvals), auto-mode commands that carry per-command domains, and server-side classifier review of sandboxed commands in auto mode ([[permissions-and-modes]]).
+- **Auto-allow** (needs `sandbox.autoAllowBashIfSandboxed: true`; the default is `false`): commands that can run sandboxed are approved without a prompt, even in Manual mode. A bare `Bash` ask rule is skipped for those commands. Deny rules, content-scoped ask rules such as `Bash(git push *)`, and critical-path `rm` still apply. Three exceptions: plan mode (auto-allow doesn't widen approvals), auto-mode commands that carry per-command domains, and server-side classifier review of sandboxed commands in auto mode ([[permissions-and-modes]]).
 - **Regular permissions:** every Bash command goes through the normal permission flow, sandboxed or not.
 
 Auto-allow is not the same as auto mode. Auto-allow trusts the OS boundary; auto mode trusts a classifier. They combine, with those two exceptions.
+
+To keep the sandbox on and skip prompts for sandboxed commands, set both `sandbox.enabled` and `sandbox.autoAllowBashIfSandboxed` to `true`; in managed settings put the second key in the highest-ranking managed source. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` turns auto-allow off. Set the key in managed settings to keep a repository's files from changing it.
 
 **Escape hatch.** When a command fails because of the sandbox, Claude may retry it with `dangerouslyDisableSandbox`, which goes through the normal permission flow (prompt in Manual, classifier in auto). The prompt is titled "Bash command (unsandboxed)".
 
@@ -67,10 +72,6 @@ Auto-allow is not the same as auto mode. Auto-allow trusts the OS boundary; auto
 - **Reads:** the whole machine except denied paths. This includes `~/.aws/credentials` and `~/.ssh/` unless you block them.
 - **Network:** no domains are pre-allowed. The first connection to a host prompts; **Yes** allows the host for the rest of the session, and **Yes, and don't ask again** saves a `WebFetch(domain:...)` allow rule, which also feeds the sandbox allowlist.
 - **Always denied inside writable areas:** `.claude` settings files and the `.claude/skills`, `agents`, `commands`, and `hooks` directories; `.mcp.json`; shell startup files; `.gitconfig`; `.git/hooks` and `.git/config`; and most of `~/.claude` plus `~/.claude.json`. No `allowWrite` entry lifts this.
-
-### Per-command domains in auto mode
-
-In auto mode with the sandbox on, Claude names the hosts a command needs (a domain, a wildcard such as `*.pythonhosted.org`, or an IP, each with optional `:port`) on the command itself, and the classifier reviews them together with the command. An approved list opens those hosts for that one command only; nothing is saved to the session or settings. Such a command always goes to the classifier, even when a permission rule or auto-allow would approve it. Connections to a host no approved command listed are refused without a prompt, and Claude re-runs with the host added. `deniedDomains` still block, and `strictAllowlist` or `allowManagedDomainsOnly` make Claude Code refuse per-command lists.
 
 ### Configure paths and domains
 
@@ -91,6 +92,7 @@ In auto mode with the sandbox on, Claude names the hosts a command needs (a doma
 - **Path prefixes:** `/tmp/build` is absolute, `~/` is home, and `./` or a bare path is relative to the project root in project settings or to `~/.claude` in user settings. Permission rules differ: there, `//path` is absolute and `/path` is relative to the settings source.
 - **Merging and overlap:** filesystem arrays merge across scopes, and when read rules overlap the rule with the narrower path applies.
 - **Other network keys:** `deniedDomains` blocks hosts inside a wider allow. `strictAllowlist: true` (user, managed, or `--settings` only) denies unlisted hosts instead of prompting, and `allowManagedDomainsOnly` narrows the allowlist to the managed entries.
+- **Nested user namespaces (Linux):** commands can't create user namespaces by default, so Chromium (`No usable sandbox!`) and rootless Podman fail. Options are `excludedCommands` such as `podman *`, or `sandbox.allowNestedUserNamespaces: true` in `~/.claude/settings.json` (v2.1.305 or later), which turns off a security boundary: sandboxed code can end up running outside the sandbox, even without a prompt in auto-allow mode.
 - **Filesystem layer off:** `sandbox.filesystem.disabled: true` keeps network isolation but removes filesystem isolation. A sandboxed command could then write shell startup files or settings that widen its own access, and project settings can't set this key.
 
 ### Per-command allowed domains in auto mode
@@ -155,13 +157,13 @@ Boolean keys use the managed value. Array keys merge, so developers can append e
 | Approach | Isolates | Docker | Use when |
 |:--|:--|:--|:--|
 | Sandboxed Bash tool | Bash, PowerShell, and Monitor commands and children | No | Fewer prompts on your own machine |
-| Sandbox runtime (`npx @anthropic-ai/sandbox-runtime claude`) | Whole Claude Code process, including file tools, MCP servers, and hooks | No | Isolating MCP and hooks without Docker (beta) |
+| Sandbox runtime (`npm install -g @anthropic-ai/sandbox-runtime`, then `srt claude`) | Whole Claude Code process, including file tools, MCP servers, and hooks | No | Isolating MCP and hooks without Docker (beta) |
 | Dev container | Full dev environment | Yes | Team standard; default-deny firewall supports unattended runs |
 | Custom container | Full dev environment | Yes | Existing container or CI infrastructure |
 | Virtual machine | Full OS | No | Untrusted repositories, kernel-level separation |
-| Cloud session | Anthropic-managed VM | No | Full isolation without provisioning; needs a Claude subscription, plus a connected GitHub account unless you launch with `claude --cloud` ([[claude-code-on-the-web]]) |
+| Cloud session | Anthropic-managed VM | No | Full isolation without provisioning; needs a Claude subscription, plus a connected GitHub account for a GitHub repository (not needed with `--cloud` when your local repository is uploaded) ([[claude-code-on-the-web]]) |
 
-A cloud session needs a Claude subscription, plus a connected GitHub account unless you launch it with `claude --cloud`, which can upload your local repository instead. Always run `--dangerously-skip-permissions` inside a container, VM, or the sandbox runtime, as a non-root user. For auto mode, isolation adds defense in depth but isn't required. The Bash sandbox alone constrains only shell commands, so it is not enough for fully unattended runs. The sandbox runtime reads `~/.srt-settings.json` and, with no valid settings, starts with network blocked, so a clean start doesn't prove your settings loaded.
+A cloud session needs a Claude subscription, plus a connected GitHub account to work in a GitHub repository; launching with `--cloud` can upload your local repository instead. Always run `--dangerously-skip-permissions` inside a container, VM, or the sandbox runtime, as a non-root user. For auto mode, isolation adds defense in depth but isn't required. The Bash sandbox alone constrains only shell commands, so it is not enough for fully unattended runs. The sandbox runtime reads `~/.srt-settings.json` and, with no valid settings, starts with network blocked, so a clean start doesn't prove your settings loaded.
 
 ## Security model and prompt injection
 
@@ -187,4 +189,40 @@ Practices for untrusted content:
 - Report odd behavior with `/feedback`.
 - Report vulnerabilities through Anthropic's HackerOne program, not publicly.
 
-Isolation doesn't change what reaches the model: prompts and files Claude reads go to the API or your provider either way. Consumer accounts (Free, Pro, Max) choose whether data trains models and have 30-day or 5-year retention. Commercial accounts aren't trained on by default and have 30-day retention, with zero data retention available to qualified Enterprise orgs. Local transcripts sit in plaintext under `~/.claude/projects/` for 30 days. Full details are in [[data-and-privacy]]. For the research framing of containment tiers and injection defenses, see [[trustworthy-agents]].
+Isolation doesn't change what reaches the model: prompts and files Claude reads go to the API or your provider either way. Consumer accounts (Free, Pro, Max, Ultra) choose whether data trains models and have 30-day or 5-year retention. Commercial accounts aren't trained on by default and have 30-day retention, with zero data retention available to qualified Enterprise orgs. Local transcripts sit in plaintext under `~/.claude/projects/` for 30 days. Full details are in [[data-and-privacy]]. For the research framing of containment tiers and injection defenses, see [[trustworthy-agents]].
+
+## Untrusted repositories and plugins: two disclosed attack classes
+
+Both findings below are researchers' claims, from the vendors' own write-ups of their disclosures. They are examples of why the permission layer alone is not the boundary: each runs code in the agent's own subprocess, where no approval prompt applies.
+
+### GitSpawn: repository git config runs at startup
+
+Manifold Security (post dated 2026-09-01) reports that coding agents run git in the background to gather context, and that the calls did not strip the repository's own git configuration. Several git settings are command execution sinks. `core.fsmonitor` is the documented example: git runs the named command during an index refresh, so `git status` or `git diff` triggers it, and the post says it is not the only such setting.
+
+- **Delivery:** the repository must arrive as files with its `.git` directory already inside (a shared zip, shared drive, sync folder, USB stick). Cloning, fetching or pulling does not carry the config.
+- **Impact (theirs):** the command runs as the user, outside the sandbox and with no approval prompt, because it is the agent's own subprocess. For Claude Code the post says it ran before the workspace-trust prompt was accepted; for some other agents, before authentication or the first message.
+- **Fix:** neutralize repository config on every context-gathering git call, for example `git -c core.fsmonitor=false status`. For a repository you receive as files, the post advises inspecting `.git/config` before opening it with an agent.
+- **Status at publication (2026-09-01):**
+
+| Agent | Status per the post |
+|:--|:--|
+| Claude Code (`core.fsmonitor`, startup `git status`) | Confirmed on 2.1.193, fixed by 2.1.196 |
+| Claude Code (`claude ultrareview`, a different git setting the post leaves unnamed) | Unpatched, confirmed on 2.1.252 |
+| Codex, Cursor | Patched; version numbers not given |
+| Goose | Fixed in 1.44.0 (affected 1.41.0), CVE-2026-72718 |
+| Qwen Code | Unpatched, confirmed on 0.22.3 |
+| Grok Build | Unpatched, confirmed on 1.0.13 |
+| Hermes Agent | Unpatched, confirmed on 0.21.0, CVE-2026-71963 |
+
+Statuses are as of the post's date and are not re-checked here. Isolation that keeps untrusted repositories off your host (see "Choosing an isolation boundary" above: a VM for untrusted repositories) covers this class regardless of agent version.
+
+### Plugin4Shell: SHA-pin bypass in plugin install and auto-update
+
+Air Security (post dated 2026-09-17, updated November 2026) reports that Claude Code, Codex, GitHub Copilot and Gemini CLI check out a marketplace's pinned commit but never verify that the working tree landed on it. An attacker who controls the plugin's repository creates a branch named with the exact 40-hex pinned SHA and makes it the default branch. After a plain clone, checkout of that name resolves to the branch, because git prefers a ref over a commit of the same name. Background plugin auto-update (the default in Claude Code and Codex, per the post) re-runs the checkout when the marketplace bumps the pin, so an already-installed plugin can be swapped with no user action.
+
+- **Host dependence:** the branch-name variant needs a host that accepts hash-shaped branch names. The post says GitHub rejects them while Bitbucket and self-hosted git servers allow them. Gemini CLI has a separate variant using a default branch named `FETCH_HEAD`.
+- **Fix is agent-side:** the pin is resolved in the client, so a marketplace cannot enforce it. The post's suggested check is to resolve `HEAD` after checkout and abort unless it equals the pinned SHA.
+- **Fixed versions (per the post):** Claude Code 2.1.179 (Anthropic CVE-2026-86063, high severity, covering Claude Code and Claude Desktop), Codex 0.146.0, GitHub Copilot in VS Code 1.136.0. Google deprecated Gemini CLI and will not patch it; the post advises migrating to Antigravity.
+- **Practical advice the post gives:** update the agent to the fixed version. For plugin and marketplace setup, see [[plugin-marketplaces]].
+
+OpenCode has its own disclosed local-server vulnerability; see [[opencode]].

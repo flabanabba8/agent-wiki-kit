@@ -1,6 +1,6 @@
 ---
 title: Wiki Index
-updated: 2026-10-11
+updated: 2026-11-30
 ---
 
 # Wiki Index
@@ -37,7 +37,7 @@ Skills, subagents, agent teams, hooks, MCP servers and plugins.
 - [[hooks]] — Hook events, exit codes, blocking a command
 - [[mcp]] — Connect external tools through MCP servers
 - [[plugin-marketplaces]] — Create, host and publish a plugin catalog
-- [[plugins]] — Build, install, test and distribute plugins
+- [[plugins]] — Install, build, load and test plugins
 - [[skills]] — SKILL.md format, frontmatter, scopes, invocation
 - [[subagents]] — Built-in and custom subagents, frontmatter
 
@@ -96,7 +96,7 @@ Building on the Agent SDK, Managed Agents and the Claude API.
 - [[agent-sdk-control]] — SDK sessions, permissions, hooks, MCP, subagents
 - [[agent-sdk-deployment]] — Host, secure, monitor and meter SDK agents
 - [[agent-sdk]] — Claude Code's agent loop as a Python/TS library
-- [[claude-models]] — Claude 5 lineup: IDs, limits, prices, lifecycle
+- [[claude-models]] — Claude lineup: IDs, limits, prices, lifecycle
 - [[context-editing-and-memory-tool]] — API context clearing, compaction, memory tool
 - [[managed-agents]] — Hosted agents: session log, harness, sandbox
 - [[prompting-claude-models]] — Prompt and harness patterns for Claude API apps
@@ -105,16 +105,16 @@ Building on the Agent SDK, Managed Agents and the Claude API.
 
 Findings on agentic systems, mostly from Anthropic.
 
-- [[agent-evals]] — Graders, pass@k vs pass^k, infra noise
-- [[agent-memory]] — Temporal graph, structured and trigger memory
+- [[agent-evals]] — Graders, reliability and evidence audits
+- [[agent-memory]] — Stores, retrieval and learned memory assembly
 - [[agent-standards]] — Agent Skills spec and MCP under the AAIF
 - [[agentic-patterns]] — Workflows vs agents and the five patterns
-- [[claude-code-in-practice]] — Domain expertise matters more than coding
-- [[coding-principles]] — Karpathy's four rules for LLM coding
+- [[claude-code-in-practice]] — Expertise, review loops and agent-scale CI
+- [[coding-principles]] — Minimal complete changes; measured tradeoffs
 - [[context-engineering]] — Context rot, just-in-time retrieval, compaction
 - [[long-running-agents]] — Harnesses for multi-hour and multi-day runs
-- [[multi-agent-systems]] — When multi-agent helps and how it fails
-- [[self-improving-agents]] — Five training-free agent self-improvement loops
+- [[multi-agent-systems]] — When to keep or fold subagents
+- [[self-improving-agents]] — Context improvement and training comparisons
 - [[skill-evolution]] — Research on evolving agent skills from traces
 - [[tool-design]] — Writing, testing and trimming agent tools
 - [[trustworthy-agents]] — Anthropic's agent safety principles and data
@@ -128,6 +128,7 @@ Other agents and tools this project uses or compares against.
 - [[computer-use-linux]] — MCP server that drives a real Linux desktop
 - [[context-compression-tools]] — Headroom and Toolaria shrink tool output
 - [[hermes-agent]] — Nous Research's agent vs Claude Code
+- [[honcho]] — Memory service that reasons about users
 - [[mem0]] — mem0 API; repo's wiki index and mem0-hot
 - [[open-models]] — OpenRouter, NIM and bridges for open models
 - [[openai-codex]] — Codex CLI compared with Claude Code
@@ -145,4 +146,4 @@ How the harness works and how it runs from four agents.
 - `hot.md` — recent decisions, fixes and gotchas, newest first.
 - `log.md` — append-only record of changes to this wiki.
 
-78 pages.
+79 pages.

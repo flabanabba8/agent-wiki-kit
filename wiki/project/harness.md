@@ -3,12 +3,6 @@ title: agent-wiki-kit Harness
 type: reference
 tldr: "How this wiki repo checks and maintains itself"
 sources:
-  - .claude/skills/disposable-vision/SKILL.md
-  - .claude/skills/disposable-vision/scripts/vision_inspect.py
-  - .claude/skills/disposable-vision/scripts/image_reference_generate.py
-  - .claude/skills/disposable-vision/scripts/check_environment.py
-  - scripts/agents/install-vision-skill.py
-  - tests/test_disposable_vision.py
   - scripts/doctor.sh
   - scripts/wiki-lint.sh
   - scripts/lint_identifiers.py
@@ -49,9 +43,9 @@ sources:
   - scripts/sources.py
 related: ["[[mem0]]", "[[camoufox]]", "[[hooks]]", "[[agent-evals]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-30
 confidence: high
-last_verified: 2026-10-11
+last_verified: 2026-11-30
 aliases: [wiki-harness, doctor-sh, wiki-lint, weekly-maintenance, wiki-ci]
 ---
 
@@ -178,7 +172,7 @@ It never pushes. `./scripts/install-maintenance-cron.sh` installs the cron entry
 
 For eval concepts, see [[agent-evals]].
 
-- **Retrieval eval.** `evals/wiki-eval.yaml` holds 40 questions with `k: 5`, 14 of them marked `hard`. `wiki-eval.py` runs each question through the same search and deprecated-page ordering as `query_wiki.py`. A question passes if any expected page is in the top k, or is ranked first for `top1` questions. It reports hit@k, MRR and a hard-subset rate, lists expected pages that don't exist, and writes `outputs/eval-<date>.json`.
+- **Retrieval eval.** `evals/wiki-eval.yaml` holds 52 questions with `k: 5`, 15 of them marked `hard`. `wiki-eval.py` runs each question through the same search and deprecated-page ordering as `query_wiki.py`. A question passes if any expected page is in the top k, or is ranked first for `top1` questions. It reports hit@k, MRR and a hard-subset rate, lists expected pages that don't exist, and writes `outputs/eval-<date>.json`.
 - **Harvesting real queries.** `eval-harvest.py` lists queries from `outputs/.query-log.jsonl` that aren't in the eval yet. `eval-harvest.py --add "query" page [page ...]` appends one as a labelled question.
 - **Answer eval.** `evals/answer-eval.yaml` holds 8 questions. `answer-eval.py` answers each with `claude -p` in this repo, with hooks disabled and read-only tools. It passes an answer only if it cites one of the `must_cite` pages as a double-bracket citation and contains every `must_mention` string. Grading is deterministic, and the script refuses to run on a Fable model. Results go to `outputs/answer-eval-<date>.json`.
 
@@ -187,7 +181,7 @@ For eval concepts, see [[agent-evals]].
 `build-index.py` regenerates `wiki/index.md` from each page's folder, slug and `tldr`, so the catalog cannot fall behind the pages; `--check` fails when it is stale.
 
 - **`hot-compact.py`** enforces the `hot.md` rules. It drops duplicate entries (ignoring dates), keeps the newest 30, sets `updated:` and reports lines of 120 characters or more without cutting them. `--check` exits 1 if it would change anything.
-- **`update-stats.py`** recomputes page, word, link, raw-file, skill and agent counts, plus lint and eval results, and rewrites the counts in `README.md`, `wiki/meta/wiki-stats.md` and `wiki/hot.md` (`--check` for CI). Its README and `hot.md` patterns still look up the older folder keys (`concepts`, `entities`, `workflows`, `how-to`, `comparisons`, `sources`, `reference`, `meta`), which are not in its `DIRS` list. Against the current layout it raises `KeyError` before writing anything.
+- **`update-stats.py`** recomputes counts and copies the latest saved lint/eval results into `README.md` and `wiki/hot.md`; `--check` reports whether those files need rewriting. Run lint and retrieval eval first so the displayed results reflect current evidence.
 
 ## Generated map, log archive and duplicate check
 
@@ -217,13 +211,3 @@ For eval concepts, see [[agent-evals]].
 - **`mem0-hot`** holds short-lived session notes.
 
 Details are on [[mem0]].
-
-## Disposable image workers
-
-The bundled `disposable-vision` skill keeps image payloads out of the coordinator's conversation. Inspection receives up to four compressed previews and returns text; it goes to a loopback vision server by default, or to a Codex session with `--backend codex`. Generation receives only selected references and a task, saves the output, and invokes a separate inspection before returning file paths and a PASS, FAIL, or UNCERTAIN verdict. Failed or uncertain reviews leave an unaccepted draft. Content-based inspection caching avoids repeated model requests for identical work.
-
-The scripts require Python 3.11+ and Pillow, plus an authenticated Codex CLI for generation and Codex review, even when Claude Code or Hermes coordinates them. The environment checker tests local prerequisites without a model request. The installer can copy the bundle to user skill directories and refuses to replace differing files. See the skill for commands and limits. Project discovery follows [[cross-agent-setup]].
-
-The workers suppress transcripts, use temporary attachment directories, and start fresh sessions without inheriting the parent conversation. They also disable skill discovery to avoid recursive self-delegation. This is a context-management workflow, not a security sandbox or a promise about server retention. Numeric timing and host network measurements are diagnostic observations, not exact per-request upload sizes.
-
-Offline CI covers isolation flags, text-only results, cache invalidation, failed review handling, and safe installation. Live account-dependent tests are separate from CI; discovery and structural validation alone do not prove model behavior.

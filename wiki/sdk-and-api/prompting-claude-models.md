@@ -11,7 +11,7 @@ related: ["[[claude-models]]", "[[prompting-and-workflows]]", "[[agent-sdk]]", "
 created: 2026-09-25
 updated: 2026-09-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [prompting-opus-5-5, claude-api-prompting, system-prompt-patterns, effort-calibration, unattended-agent-prompts, prompt-injection-pasted-text, harness-prompting]
 ---
 

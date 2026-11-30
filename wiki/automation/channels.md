@@ -7,9 +7,9 @@ sources:
   - raw/docs/official/channels-reference.md
 related: ["[[mcp]]", "[[plugins]]", "[[enterprise-admin]]", "[[permissions-and-modes]]", "[[routines-and-scheduling]]", "[[claude-code-on-the-web]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-channels, telegram-channel, discord-channel, webhook-channel, permission-relay]
 valid_until: 2027-03-15
 ---
@@ -135,11 +135,11 @@ claude --dangerously-load-development-channels plugin:yourplugin@yourmarketplace
 curl -X POST localhost:8788 -d "build failed on main"
 ```
 
-The flag bypasses the allowlist only for the entries you name, after a confirmation dialog. `channelsEnabled` still applies. If nothing arrives, check `/mcp` for a `failed` status, restart with `claude --debug …`, and read `~/.claude/debug/<session-id>.txt`.
+The flag bypasses the allowlist only for the entries you name, after a confirmation dialog. `channelsEnabled` still applies. Use it in an interactive session: with `-p` or through the Agent SDK Claude Code ignores the flag and the channel doesn't register. If nothing arrives, check `/mcp` for a `failed` status, restart with `claude --debug …`, and read `~/.claude/debug/<session-id>.txt`.
 
 ## Permission relay
 
-When a tool approval dialog opens (for `Bash`, `Write`, `Edit` and so on), a channel that declares the permission capability receives the same prompt in parallel. Whichever answer arrives first, terminal or remote, wins. Project trust and MCP consent dialogs are never relayed. Relay goes only to servers opted in with `--channels` or the development flag.
+When a tool approval dialog opens (for `Bash`, `Write`, `Edit` and so on), a channel that declares the permission capability receives the same prompt in parallel. Whichever answer arrives first, terminal or remote, wins. Project trust and MCP consent dialogs are never relayed. Claude Code v2.1.234 and later sends requests only to servers registered as channels for the session, so relay goes only to servers opted in with `--channels` or the development flag.
 
 **Request** `notifications/claude/channel/permission_request`, with these `params`:
 

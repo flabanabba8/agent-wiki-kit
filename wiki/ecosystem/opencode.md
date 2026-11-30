@@ -35,11 +35,12 @@ sources:
   - raw/docs/official/sub-agents.md
   - raw/docs/official/hooks.md
   - raw/docs/official/headless.md
+  - raw/docs/agentic-2026-11/opencode-upgrade-rce-datadog.md
 related: ["[[openai-codex]]", "[[skills]]", "[[mcp]]", "[[permissions-and-modes]]", "[[hooks]]", "[[agent-standards]]"]
 created: 2026-09-17
-updated: 2026-09-25
+updated: 2026-11-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-25
 aliases: [opencode, opencode-vs-claude-code, opencode-config, opencode-plugin-hooks, opencode-skills]
 valid_until: 2027-03-15
 ---
@@ -168,6 +169,16 @@ export const MyPlugin = async ({ project, client, $, directory, worktree }) => (
 `tool.execute.before` receives `input: { tool, sessionID, callID }` and `output: { args }`. Mutating `output.args` rewrites the call; **throwing blocks it**. `tool.execute.after` receives `input: { tool, sessionID, callID, args }` and `output: { title, output, metadata }`, so **`output.output` can be rewritten after the tool has run**. The `event` hook takes `({ event })` and switches on `event.type`: session events are `session.created`, `session.compacted`, `session.deleted`, `session.diff`, `session.error`, `session.idle`, `session.status` and `session.updated`, alongside `file.edited`, `permission.asked`, `permission.replied`, `command.executed`, `todo.updated` and others. Also available: `shell.env` for injecting variables, `permission.ask`, `chat.params`, `chat.headers`, `tool.definition`, and `experimental.session.compacting`. All plugins load in sequence (global config, project config, global directory, project directory) and every hook runs.
 
 Built-in tool names and the argument keys those hooks see: `bash` (`command`), `read` (`filePath`), `write` (`filePath`, `content`), `edit` (`filePath`, `oldString`, `newString`, `replaceAll`), `apply_patch` (`patchText` — match on `"apply_patch"`, not `"patch"`, and note paths live in marker lines such as `*** Update File: src/existing.ts` inside the patch text), `grep`, `glob`, `list`, `task`, `todowrite`, `webfetch` (`url`, `format`, `timeout`), `websearch`, `skill` (`name`), `question` and experimental `lsp`. Plugins can also register new tools through the `tool` key, and standalone custom tools live in `.opencode/tools/`, where the filename becomes the tool name.
+
+## Server security: the `/global/upgrade` RCE
+
+Datadog Security Labs (post dated 2026-09-24) reports GHSA-632h-h47v-g4x4, a remote code execution flaw in the HTTP server behind `opencode serve` and `opencode web`. The upgrade endpoint passed an unvalidated `target` to the package manager and accepted a `text/plain` body as JSON, so a web page the user visits could send a cross-origin form POST to the local server that installs an attacker's npm tarball and runs its `preinstall` script.
+
+- **Affected:** OpenCode 1.14.30 through 1.18.21, installed through npm, pnpm or Bun. **Fixed in 1.18.22**, which restricts `target` to a semantic version and enforces the content type.
+- **Condition:** the server runs without password authentication, or the browser has cached credentials from a recent login. The web interface is unauthenticated by default; set `OPENCODE_SERVER_PASSWORD` to enable basic authentication.
+- **No CVE:** the post says Anomaly chose not to request one.
+
+Claude Code's own exposure classes are in [[sandboxing-and-security]].
 
 ## OpenCode compared with Claude Code
 

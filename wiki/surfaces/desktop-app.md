@@ -10,17 +10,17 @@ sources:
   - raw/docs/official/commands.md
 related: ["[[claude-code-on-the-web]]", "[[claude-projects]]", "[[chrome-and-computer-use]]", "[[worktrees-and-background-work]]", "[[permissions-and-modes]]", "[[enterprise-admin]]", "[[routines-and-scheduling]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-15
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-15
 aliases: [claude-desktop, desktop-code-tab, claude-desktop-linux, desktop-ssh-sessions, desktop-wsl-sessions]
 ---
 
 # Claude Desktop App for Code
 
-Three tabs: **Chat** for conversation, **Cowork** for Dispatch and longer agentic tasks in a sandboxed VM, and **Code**, which is Claude Code with a graphical interface.
+The app has chat, **Cowork** (Dispatch and longer agentic tasks in a sandboxed VM) and **Code**, which is Claude Code with a graphical interface.
 
-The Code tab runs the CLI's engine and reads the same `CLAUDE.md`, settings, hooks, skills and MCP files. It bundles Claude Code and needs a Pro, Max, Team or Enterprise subscription. Use it for parallel sessions in one window, side-by-side panes and visual diff review; use the CLI for scripting ([[headless-mode]]), since Desktop has no `--print` or `--output-format` equivalent.
+The Code tab runs the CLI's engine and reads the same `CLAUDE.md`, settings, hooks, skills and MCP files. It bundles Claude Code and needs a Pro, Max, Ultra, Team or Enterprise subscription. Use it for parallel sessions in one window, side-by-side panes and visual diff review; use the CLI for scripting ([[headless-mode]]), since Desktop has no `--print` or `--output-format` equivalent.
 
 ## Install
 
@@ -31,11 +31,11 @@ Then sign in and click **Code**.
 
 ## Start a session
 
-Set four things before your first message:
+Set four things in the row under the prompt box before your first message:
 
-- **Environment**: **Local** (your machine), **Cloud** (Anthropic-managed, keeps running after you close the app — [[claude-code-on-the-web]]), **SSH** (a remote machine), **WSL** (a WSL distribution, Windows only).
-- **Project folder**; cloud sessions add more repositories with **+**, each with its own branch selector. For many cloud sessions on one body of work, **Projects** in the sidebar lets Claude start and track them ([[claude-projects]]).
-- **Model**, from the dropdown next to the send button.
+- **Environment**, the first control: **Local** (your machine), **Cloud** (Anthropic-managed, keeps running after you close the app — [[claude-code-on-the-web]]), **SSH** (a remote machine), **WSL** (a WSL distribution, Windows only). **New environment** at the bottom of its menu saves a local, SSH or cloud environment (local and SSH ones hold their folders, so the project-folder control disappears); `Cmd+Option+1`-`9` picks one and `Cmd+Option+0` opens the dialog. Desktop creates up to eight environments for you the first time you open the current layout.
+- **Project folder**; cloud sessions pick repositories instead, each with its own branch selector. For many cloud sessions on one body of work, **Projects** in the sidebar lets Claude start and track them ([[claude-projects]]). **Add folder** under **+** adds a folder to a running local or SSH session.
+- **Model**, from the picker toward the right end of the row.
 - **Permission mode**, from the mode selector:
 
 | Desktop label | Settings value | Notes |
@@ -46,24 +46,27 @@ Set four things before your first message:
 | Auto | `auto` | Background safety checks instead of prompts, where auto mode is available |
 | Bypass permissions | `bypassPermissions` | Pro/Max: enable in Settings → Claude Code. Team/Enterprise: organization policy only |
 
-A mode you pick is remembered per folder and overrides `permissions.defaultMode`. `dontAsk` is CLI-only; cloud sessions offer Accept edits, Plan and Auto. The modes: [[permissions-and-modes]].
+A mode you pick in a local session is remembered per folder and outranks a `permissions.defaultMode` in the project's `.claude/` settings. `dontAsk` is CLI-only; cloud sessions offer Accept edits, Plan and Auto. Auto needs Opus 4.6 or later, Sonnet 4.6 or later, Haiku 5.5 or a Fable model, and `disableAutoMode` in managed settings turns it off. Bypass permissions: Pro, Max and Ultra enable it in Settings; Team and Enterprise by policy only. The modes: [[permissions-and-modes]].
+
+The **earlier layout** (Desktop older than v2.37337.0, or v3.1623.0 on a third-party provider with local sessions, v4.29.0 with sessions on your organization's infrastructure) shows the environment above the prompt box and has no session details panel or saved environments. After Claude replies, a gray suggested prompt can fill the empty box: Tab or Right arrow accepts it, and **Prompt suggestions** in Settings turns it off. Claude can also suggest a side task as a card with **Start**, **Do it here**, **Options** and **Start all**.
 
 ## Review and ship
 
-- **Diff view**: click the `+12 -1` indicator, click any line to comment, then submit all with `Cmd+Enter` / `Ctrl+Enter`; Claude revises the code and shows a new diff.
-- **Review code**: a toolbar button reviewing the current diff for high-signal issues, not style or lint.
-- **PR monitoring**: after you open a PR, a CI status bar polls check results through the GitHub CLI, requiring `gh` installed and authenticated. **Auto-fix** reads failing checks and iterates; **Auto-merge** squash-merges once all checks pass, and must also be enabled in the GitHub repository settings.
+- **Session details panel**: cards beside the chat (environment with a **Remote Control** switch, **Changes**, running work, **Context** usage); toggle it with **Hide/Show session rail** in the title bar.
+- **Diff view**: click the `+12 -1` line counts on the **Changes** card (or **Changes** in the title bar), hover a line and click **+** to comment, then submit all with `Cmd+Enter` / `Ctrl+Enter`; Claude revises the code and shows a new diff.
+- **Review**: enter `/code-review` in the prompt box; in local, SSH and WSL sessions findings appear as a **Code review** card with **Walk through in diff** and **Apply fixes** ([[ci-cd-and-code-review]]).
+- **PR monitoring**: an opened PR appears on the **Changes** card with its CI status; its **⋮** menu has **Auto-fix** (in local sessions also answers new review comments from the repository owner, members, collaborators or GitHub Apps) and **Merge when ready**, which turns on GitHub auto-merge (squash unless the base uses a merge queue; disabled in SSH and WSL sessions, and the repository must allow auto-merge). Needs `gh` installed and authenticated; in SSH sessions install and authenticate `gh` on the remote machine yourself.
 
 Other PR automation: [[ci-cd-and-code-review]].
 
 ## Arrange your workspace
 
-Panes: chat, diff, browser, terminal, file, plan, tasks and subagent, plus the iOS Simulator on macOS. Drag a pane header to move it or an edge to resize, pop one out into its own window, close the focused pane with `Cmd+\` / `Ctrl+\`, or open more from the **Views** menu.
+Panes: chat, diff, browser, terminal, file, plan, tasks and subagent, plus the iOS Simulator on macOS. Drag a pane header to move it or an edge to resize, pop one out into its own window, close the focused pane with `Cmd+\` / `Ctrl+\`, or open more with the pane buttons in the title bar (overflow in its **⋮** menu). **Minimize** shrinks the terminal, Browser, simulator or a side chat into the session details panel or a floating corner (v4.0.0 or later).
 
 - **Terminal** (local sessions only): `` Ctrl+` `` opens in the session's working directory, with the same environment Claude uses.
-- **File pane** (local and SSH sessions): click a path to open it, edit, then **Save**. Right-click a path for **Open in** (VS Code, Cursor, Zed), **Attach as context** or **Copy path**.
+- **File pane**: click a path to open it; only local sessions can edit (inside the working directory, not view-only files like `.mcp.json`), and edits auto-save unless you clear **Auto save** in the pane's **⋮** menu. Cloud, SSH and WSL sessions are view-only. Right-click a path for **Open in** (VS Code, Cursor, Zed), **Attach as context** or **Copy path**.
 - **Transcript view**: Normal (tool calls collapsed into summaries), Thinking (the same plus Claude's thinking; listed only once the session has produced thinking) or Verbose (every tool call and step, plus thinking); cycle with `Ctrl+O`.
-- **Usage ring**, next to the model picker: context usage for this session and plan usage shared across surfaces.
+- **Context and usage**: the **Context** card shows window usage as a percentage (earlier layout: the usage ring); the usage ring in the row under the prompt box shows plan usage shared across surfaces; `/context` prints a breakdown.
 
 | Shortcut (macOS; use Ctrl on Windows) | Action |
 |---|---|
@@ -96,35 +99,43 @@ Other fields: `cwd` (working directory); `env` (environment variables — the fi
 
 `autoPort` controls port conflicts: `true` picks a free port and passes it as `PORT`, `false` fails with an error, unset asks once and saves your answer.
 
+In a local session, click an HTML, PDF or video path in the chat to open it in the Browser pane. In SSH and WSL sessions Claude has no Browser tools (no auto-verify, no **Dev servers** menu), but clicking an HTML path previews it; charts that load libraries from the web stay empty, and **Export** saves the file for your browser. The `disableRemotePreviewScripts` managed setting (`true`, v5.1231.0 or later; set `parentSettingsBehavior` to `"merge"` if the computer has no Claude Code managed settings yet) stops those previews running scripts. **Keep cookies** in the pane's **⋮** menu persists logins across app quits (not for SSH); **Clear browsing data** wipes them; **Browser tools** in Settings turns the Browser off.
+
 The Browser pane also browses external sites on a clean profile; the first time Claude acts on one you choose **Allow once**, **Always allow** or **Deny**, and safety classifiers review its write actions there. For work inside your own logged-in browser, use Claude in Chrome ([[chrome-and-computer-use]]).
 
 ## Manage sessions
 
-- **Parallel sessions**: **+ New session** (`Cmd+N`); the **worktree** option beside the branch isolates a session in a Git worktree ([[worktrees-and-background-work]]), defaulting to `<project-root>/.claude/worktrees/`, with location and branch prefix configurable in Settings and `.worktreeinclude` copying gitignored files such as `.env` in.
+- **Parallel sessions**: **+ New** (`Cmd+N`); turning on **Worktree** before you start isolates a session in a Git worktree ([[worktrees-and-background-work]]; off by default; earlier layout: the checkbox beside the branch), defaulting to `<project-root>/.claude/worktrees/`, with **Worktree location** (SSH: **Worktree folder** on the connection) and **Branch prefix** in Settings and `.worktreeinclude` copying gitignored files such as `.env` in.
 - **Split view**: `Cmd`-click / `Ctrl`-click a session in the sidebar.
-- **Archive**: hover a session and click the archive icon; **Auto-archive after PR merge or close** in Settings → Claude Code archives finished local sessions.
+- **Archive**: open a session's menu in the sidebar and select Archive; **Auto-archive after PR merge or close** in Settings archives finished local sessions (not cloud or running ones). Uncommitted changes in an archived session's worktree can be lost: commit first; Desktop removes a local worktree about 30 days after archiving or last opening.
+- **Layout of the list**: the **Group and sort** icon (earlier layout: **Filter**) groups and sorts; **View all** then the **Archived** tab finds archived sessions. Hold Option/Alt-click a session for split view or Cmd/Ctrl-click for its own window.
 - **Side chat**: `Cmd+;` or `/btw` asks a question with the session's context without adding anything back, and isn't saved to disk.
 - **Tasks pane**: subagents, background shell commands and dynamic workflows running in the current session.
 - **Work across sessions**: ask which session touched something, or have Claude message, rename or archive another. Claude sees the 20 most recently active local, SSH and WSL Code-tab sessions and always asks before archiving.
-- **Continue in** (the VS Code icon in the session toolbar): **Claude Code on the Web** pushes your branch and continues in the cloud, needing a clean working tree, unavailable for SSH sessions; **Your IDE** opens the project in a supported IDE.
+- **Open in** (session menu from the caret beside the title): **Cloud** continues the session as a cloud session with the conversation carried over as a summary; an installed editor or file manager opens the folder.
+- **Other devices**: a local session shows on claude.ai/code and the Claude apps once Remote Control connects it, via its **Remote Control** switch, `/remote-control`, or **Connect new sessions to Remote Control** in Settings. `disableRemoteControl` blocks it for every session on the computer; `remoteControlAtStartup: false` in managed settings stops auto-connect ([[claude-code-on-the-web]]).
 - **From the CLI**: `/desktop` moves the current terminal session into Desktop, on macOS and x64 Windows when signed in with a subscription. Inside Desktop, `/resume` lists sessions started from the CLI.
-- **Dispatch** (Pro and Max): message a task from your phone. Development tasks spawn a Code session with a **Dispatch** badge, with a push notification when it finishes or needs approval.
+- **Dispatch** (Pro, Max and Ultra; not Team or Enterprise): message a task from your phone. Development tasks spawn a Code session with a **Dispatch** badge, with a push notification when it finishes or needs approval.
 - **Scheduled tasks**: [[routines-and-scheduling]].
 
 ## Environments
 
 ### Local
 
+Computer use (research preview, macOS 14+ or Windows, Pro, Max or Ultra only, not Team or Enterprise) is switched on under **Settings > This computer > System** or **Capabilities**; macOS also needs permission grants ([[chrome-and-computer-use]]).
+
 The app doesn't always inherit your shell environment: launched from the Dock or Finder on **macOS** it reads only `PATH` and a fixed set of Claude Code variables from your profile; on **Windows** it inherits user and system variables but not PowerShell profiles.
 
-For variables reaching both local sessions and dev servers, open the environment dropdown, hover **Local** and click the gear for the local environment editor; values saved there are encrypted. The `env` key in `~/.claude/settings.json` reaches Claude sessions only, not dev servers.
+Variables for local sessions go in a saved local environment (**Environment variables**, one `KEY=value` per line); only sessions started from it get them, and `~/.claude/settings.json` `env` reaches every local session. Dev servers get neither: set their secrets in your shell profile (macOS/Linux) or user variables (Windows), or in the local environment editor (the gear on your own computer's entry; values are stored encrypted). Desktop sets some variables itself: local sessions get `API_TIMEOUT_MS` of `900000` and Anthropic's `ANTHROPIC_BASE_URL` on a Claude account (use the third-party inference configuration for a gateway). Exported variables reach commands from v2.1.304. Turn off extended thinking with `MAX_THINKING_TOKENS` set to `0` in a saved local environment.
 
 ### SSH
 
-**+ Add SSH connection** takes **Name**, **SSH Host** (`user@hostname` or a host from `~/.ssh/config`), **SSH Port** and **Identity File**. The remote host must run Linux or macOS; Desktop installs Claude Code there on first connect.
+**+ Add SSH connection** takes **Name**, **SSH Host** (`user@hostname` or a host from `~/.ssh/config`), **SSH Port** and **Identity File**. The remote host can run Linux, macOS or Windows (Microsoft OpenSSH Server, v2.31226.0 or later, less tested, terminal and sandbox limits); Desktop installs Claude Code and a helper under `~/.claude/remote/` on first connect (about 1 GB, not on a `noexec` mount, SFTP required, x86_64 or arm64). Add connections from the **SSH** tab of **New environment**; a `Host` from `~/.ssh/config` is honored through the OpenSSH client (7.6 or later; Windows needs v2.2553.0, OpenSSH 9.4 and the direct download, not the Store build), including `ProxyJump` and `ProxyCommand`; Desktop leaves agent and port forwarding off, so forward ports yourself with `ssh -N -L`. Without `ConnectTimeout` Desktop allows 30 seconds, retrying with 90 through a jump host. Set `HTTPS_PROXY` or `NODE_EXTRA_CA_CERTS` in the remote `~/.claude/settings.json` `env` for proxies and CAs. `sshHostCommands` entries (settings.json or managed settings; v3.6556.0 on macOS/Linux, v4.16336.0 on Windows) add a **Create Dev box**-style item that runs your command to make a machine. SSH links take `ssh_host`, `ssh_port`, `ssh_folder` and `q` (v2.110.0 or later).
 
 - SSH sessions support permission modes, connectors, plugins and MCP servers.
 - They read the managed settings file from the remote host, not your machine.
+- Managed setting `disableSshSavedPasswords: true` (Desktop v1.49585.0+) stops Desktop offering to remember SSH passwords and from using or showing saved ones; it doesn't delete them.
+- A task keeps running on the remote machine while Desktop sleeps or disconnects (v2.31226.0 or later), unless the machine restarts or kills processes on logout, and the helper stops after 30 days without a connection. While disconnected, worktree edits (30 seconds) and connectors fail, and the helper buffers 16 MiB of output.
 
 ### WSL
 
@@ -133,12 +144,12 @@ For variables reaching both local sessions and dev servers, open the environment
 Pick the distribution from the **WSL** section of the environment picker, then choose a folder using Linux paths. Use WSL when the repository lives on the distribution's filesystem; reaching it from Windows is slow and breaks file watching.
 
 - **Works**: parallel sessions, side chats, diff review, PR status and worktrees.
-- **Not available yet**: integrated terminal, connectors, plugins, session forking, the file pane and `@` file suggestions.
+- **Not available**: plugins; the file pane is view-only; if **+** shows **Add image** you can attach only images. The terminal and connectors are rolling out on Claude accounts and absent on third-party providers.
 
 ## Extensions
 
 - **Connectors** (local and SSH sessions): **+** → **Connectors** adds Google Calendar, Slack, GitHub, Linear, Notion and more — MCP servers with a graphical setup flow ([[mcp]]).
-- **Skills**: type `/`, or **+** → **Slash commands**. Local sessions load `~/.claude/skills/` (SSH sessions read the remote host's); local and cloud sessions also load skills enabled for your claude.ai account.
+- **Skills**: type `/`, or **+** → **Slash commands**. Local sessions load `~/.claude/skills/` (SSH sessions read the remote host's); local and cloud sessions also load skills enabled for your claude.ai account, except local sessions when `disableSideloadFlags` is set.
 - **Plugins** (local and SSH sessions): **+** → **Plugins** → **Add plugin**. Not available in WSL sessions, nor in cloud sessions, which also don't install plugins a repo's `.claude/settings.json` declares ([[plugins]]).
 - **MCP**: local Code sessions also load servers from `claude_desktop_config.json`, and on a name clash that definition wins. The standalone CLI doesn't read it; run `claude mcp add-from-claude-desktop` to import those servers.
 
@@ -154,7 +165,8 @@ sudo apt update && sudo apt install claude-desktop
 ```
 
 - **Launch**: open **Claude** from the application launcher, or run `claude-desktop`. Don't launch it as root.
-- **Sign in**: with a claude.ai subscription or SSO. Console API keys aren't accepted.
+- **Sign in**: with a claude.ai subscription or SSO. For an API key, Bedrock, Agent Platform, Foundry or a gateway, use Claude Desktop on 3P. Sign-in persists only with an unlocked keyring: install `gnome-keyring` where none exists, remove it on KDE Plasma, which has KDE Wallet.
+- **Repository**: the `.deb` carries the signing key and registers the apt repository unless `CLAUDE_DESKTOP_ADD_REPO` turns that off.
 - **Updates**: it doesn't update itself; run `sudo apt update && sudo apt upgrade`.
 - **Not yet available on Linux**: computer use, dictation, and Fedora or RHEL.
 - **Cowork on Linux** needs hardware virtualization enabled in firmware, the QEMU and UEFI packages apt installs as recommendations, and membership in the `kvm` group (`sudo usermod -aG kvm $USER`, then log out and back in).
@@ -171,6 +183,8 @@ The admin console at claude.ai/admin-settings/claude-code toggles Code in the de
 | `browserExternalPageTools` | `"disabled"` stops Claude's tools from reading or acting on external Browser pages |
 | `disableBrowserExternalNavigation` | `true` blocks all external navigation in the Browser pane |
 | `disableMobileSimulatorTools` | `true` removes Claude's control of the iOS Simulator pane |
+| `disableRemotePreviewScripts` | `true` stops HTML previews in SSH and WSL sessions running scripts |
+| `sshHostCommands` | Pre-configured on-demand SSH entries (Claude Code managed settings or MDM, not Desktop's own policy); `disableAllHooks` turns them off |
 
 Policy delivery depends on session type: **cloud sessions** receive server-managed settings, not files on the device; **SSH sessions** read the managed settings file on the remote host.
 

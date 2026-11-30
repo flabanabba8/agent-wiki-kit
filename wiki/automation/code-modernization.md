@@ -8,7 +8,7 @@ related: ["[[workflows]]", "[[subagents]]", "[[plugins]]", "[[agent-evals]]", "[
 created: 2026-09-25
 updated: 2026-09-25
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [code-modernization, legacy-migration, cobol-to-java, modernization-certificate, promotion-policy, uplift-transform-reimagine]
 ---
 

@@ -6,11 +6,12 @@ sources:
   - raw/docs/official/cli-reference.md
   - raw/docs/official/env-vars.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[headless-mode]]", "[[slash-commands]]", "[[environment-variables]]", "[[permissions-and-modes]]", "[[worktrees-and-background-work]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 ---
 
@@ -38,7 +39,7 @@ aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 |---|---|
 | `claude update`, `claude install [version]` | Update to the latest version; install or reinstall the native binary at a version such as `2.1.118`, `stable` or `latest` |
 | `claude auth login`, `claude setup-token` | Sign in: `--email` pre-fills the address, `--sso` forces SSO, `--console` bills API usage to Anthropic Console instead of a subscription. Or print a long-lived, unsaved OAuth token for CI (Claude subscription required) |
-| `claude auth logout`, `claude auth status` | Log out; auth status as JSON (`--text` for human-readable), exit 0 when logged in, 1 when not |
+| `claude auth logout`, `claude auth status` | Log out; auth status as JSON (`--text` for human-readable), exit 0 when logged in, 1 when not; includes `loginExpiresAt`, the date a stored claude.ai sign-in ends, and `claude -p` warns on stderr starting 10 days before |
 | `claude doctor` | Read-only install, settings and Remote Control diagnostics without starting a session |
 
 ### Background sessions
@@ -46,9 +47,9 @@ aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 | Command | Purpose |
 |---|---|
 | `claude agents` | Agent view. `--cwd <path>` filters by directory; `--json` lists active sessions, `--json --all` adds completed. `--permission-mode`, `--model`, `--effort` and `--agent` set defaults for dispatched sessions; `--settings`, `--add-dir`, `--plugin-dir` and `--mcp-config` work as on `claude` |
-| `claude attach <id>`, `claude logs <id>`, `claude respawn <id>` (part of a session name works in place of the id for attach and logs) | Attach to a background session in this terminal; print its recent output; restart a running or stopped session with its conversation intact, where `--all` restarts every running session, for example after an update |
-| `claude stop <id>`, `claude rm <id>` | Stop a background session, also accepted as `claude kill`; remove a session from the list, keeping its transcript on disk. When a worktree blocks removal, the refusal prints the flag to pass: `--discard-unpushed <commit>@<worktree-id>` or `--force-remove-worktree <worktree-id>` |
-| `claude daemon status`, `claude daemon stop --any` | Supervisor state, version, socket directory and worker count, exiting 1 when the supervisor isn't running; stop the supervisor and its sessions, where `--keep-workers` leaves sessions running for the next supervisor |
+| `claude attach <id>`, `claude logs <id>`, `claude respawn <id>` (part of a session name works in place of the id for attach and logs, v2.1.290+) | Attach to a background session in this terminal; print its recent output; restart a running or stopped session with its conversation intact, where `--all` restarts every running session, for example after an update |
+| `claude stop <id>`, `claude rm <id>` | Stop a background session, also accepted as `claude kill`; remove a session from the list, keeping its transcript on disk (a worktree that blocks removal is covered on [[worktrees-and-background-work]]) |
+| `claude daemon status`, `claude daemon logs`, `claude daemon run`, `claude daemon stop --any` | Supervisor state, version, socket directory and worker count, exiting 1 when the supervisor isn't running; follow `~/.claude/daemon.log` until `Ctrl+C`; run the supervisor in this terminal's foreground; stop the supervisor and its sessions, where `--keep-workers` leaves sessions running for the next supervisor |
 
 Only a leading `--dangerously-skip-permissions` or `--allow-dangerously-skip-permissions` keeps `claude ... daemon <subcommand>` a subcommand; other leading flags make it a prompt. See [[worktrees-and-background-work]].
 
@@ -67,8 +68,8 @@ Only a leading `--dangerously-skip-permissions` or `--allow-dangerously-skip-per
 |---|---|
 | `claude auto-mode defaults`, `claude auto-mode reset` | Print the built-in auto mode classifier rules as JSON, where `--label <prefix>` filters and `claude auto-mode config` prints your effective config; remove the `autoMode` section from user settings, where `-y`/`--yes` skips confirmation and managed and `--settings` rules still apply |
 | `claude gateway`, `claude self-hosted-runner` | Run the self-hosted Claude apps gateway (SSO and policy in front of Bedrock, Agent Platform or Foundry), which requires `--config gateway.yaml`; register this machine as a runner for a self-hosted cloud environment, with subcommands `setup`, `doctor`, `orchestrator` |
-| `claude remote-control` | Start a Remote Control server with no local interactive session (`--name`) |
-| `claude ultrareview [target]` | Run ultrareview non-interactively. `--json` for raw output, `--timeout <minutes>` (default 45), `--post` posts findings to a github.com PR (`--no-post` is the default). Exit 0 on success, 1 otherwise |
+| `claude remote-control` | Start a Remote Control server with no local interactive session (`--name`; `--settings <file>` applies a settings file to every session it starts; `--sandbox` and `--no-sandbox` exit with an error, so set `sandbox.enabled` in settings) |
+| `claude ultrareview [target]` | Run ultrareview non-interactively. `--json` for raw output, `--timeout <minutes>` (default 45), `--post` posts findings to a github.com PR (`--no-post` is the default). Requires workspace trust: asks on a terminal, otherwise refuses unless scripts pass `--trust-workspace` (no value; put a PR number or base branch before it) or set `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK=1`. Exit 0 on success, 1 otherwise |
 | `claude purge [path]` (older name `claude project purge`) | Delete a project's local state: transcripts, task lists, debug logs, edit and prompt history, its `~/.claude.json` entry. `--dry-run`, `-y`/`--yes`, `-i`/`--interactive`, `--all` |
 
 ## Flags
@@ -155,7 +156,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 - `--chrome`, `--no-chrome`: enable or disable Claude in Chrome.
 - `--ax-screen-reader`: flat, screen-reader friendly output.
 - `--debug`, `--debug-file <path>`: debug mode, where category filters bind only in `=` form, e.g. `--debug='mcp,startup'`; write debug logs to a file, which implies debug mode.
-- `--desktop`: open the Claude desktop app on the current directory, or on a session with `--continue` or `--resume <id>`.
+- `--desktop`: open the Claude desktop app on the current directory, or on a session with `--continue` or `--resume <id>` (ID only), then exit; takes no prompt and no other flags except `--verbose` and `--debug` flags. macOS and x64 Windows with a subscription login, v2.1.285+.
 - `--version`, `-v`: print the version.
 
 ## Examples

@@ -27,7 +27,7 @@ export const AgentWikiKit = async ({ directory, worktree }) => {
     return { code: r.status, out: (r.stdout || "").trim(), err: (r.stderr || "").trim() }
   }
 
-  let bannerShown = false
+  let bannerText = null
   let remindedAboutLog = false
 
   return {
@@ -54,10 +54,11 @@ export const AgentWikiKit = async ({ directory, worktree }) => {
 
     "experimental.chat.system.transform": async (_input, output) => {
       try {
-        if (bannerShown) return
-        bannerShown = true
-        const r = run("banner", {}, 30_000)
-        if (r.out && Array.isArray(output.system)) output.system.push(r.out)
+        if (bannerText === null) bannerText = run("banner", {}, 30_000).out
+        // Each request receives a fresh system array. Keep the prefix identical across turns.
+        if (bannerText && Array.isArray(output.system) && !output.system.includes(bannerText)) {
+          output.system.push(bannerText)
+        }
       } catch {}
     },
   }

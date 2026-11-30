@@ -9,17 +9,18 @@ sources:
   - raw/docs/official/sub-agents.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[settings]]", "[[permissions-and-modes]]", "[[subagents]]", "[[skills]]", "[[plugins]]", "[[mcp]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-code-hooks, pretooluse-hook, hook-events, settings-json-hooks, block-destructive-shell-command, stop-a-command-before-it-runs]
 ---
 
 # Hooks
 
-A hook is a handler (shell command, HTTP endpoint, MCP tool call, LLM prompt or agent) run at a lifecycle event. A blocking `PreToolUse` hook enforces what a CLAUDE.md rule only requests.
+A hook is a handler (shell command, HTTP endpoint, MCP tool call, LLM prompt or agent) run at a lifecycle event. A blocking `PreToolUse` hook enforces what a CLAUDE.md rule only requests. A plugin can also register hooks as JavaScript functions that run inside Claude Code; those are mods ([[plugins]]) and work alongside the hooks on this page.
 
 ## Configure
 
@@ -80,7 +81,7 @@ A hook config has three levels: an event, a matcher group, and one or more handl
 | `Elicitation`, `ElicitationResult` | MCP server requests input, user answered | MCP server name | Yes, denies or declines |
 | `SessionEnd` | Session ends | `clear`, `resume`, `logout`, `prompt_input_exit`, `other` | No |
 
-`Notification` types include `permission_prompt` (~6s), `idle_prompt` (~60s after Claude finishes), `auth_success`, four `elicitation_*` types, `agent_needs_input`, `agent_completed` and three `quota_auto_resume_*` types. Use `PermissionRequest` for an immediate signal. `PreToolUse` doesn't fire for `@`-attached files (use a `Read` deny rule), and `FileChanged` catches writes from any process.
+`Notification` types include `permission_prompt` (~6s), `idle_prompt` (~60s after Claude finishes), `auth_success`, `auth_storage_failure` (v2.1.288+, in place of `auth_success` when credentials can't be saved), four `elicitation_*` types, `agent_needs_input`, `agent_completed`, three `quota_auto_resume_*` types and `plugin_notification` (a mod's `$.ui.notify`). Use `PermissionRequest` for an immediate signal. `PreToolUse` doesn't fire for `@`-attached files (use a `Read` deny rule), and `FileChanged` catches writes from any process.
 
 `SessionStart` hooks run in the background at launch, `--continue`, `--resume` and `/clear`, so you can type right away while Claude's first response waits for them; switching conversations with `/resume` inside a session waits instead. `InstructionsLoaded` doesn't fire when `AGENTS.md` is read directly as project instructions, only when a `CLAUDE.md` imports it (`load_reason` `include`) or symlinks to it.
 
@@ -89,6 +90,7 @@ A hook config has three levels: an event, a matcher group, and one or more handl
 - `"*"`, `""` or no matcher matches everything; events marked "none" ignore matchers.
 - Letters, digits, `_`, `-`, spaces, `,` and `|` only: an exact name or list (`Edit|Write`). Anything else is an unanchored JavaScript regex (write `^Edit$`).
 - MCP tools are `mcp__<server>__<tool>`. Match a whole server with `mcp__memory__.*`; the bare `mcp__memory` matches nothing. Plugin servers use `mcp__plugin_<plugin-name>_<server-name>__<tool>`.
+- A `Bash` matcher (including `Bash|PowerShell`, `^Bash$`, `Bash.*`) also runs `PreToolUse` and `PermissionRequest` hooks on shell commands from the Monitor tool (v2.1.314+), but their `allow` and `updatedInput` have no effect there; they can deny or ask. To allow or rewrite, use a matcher that includes Monitor (`Bash|Monitor`, `.*` or none). A `Bash` matcher doesn't run for a WebSocket watch, and `PostToolUse` with one doesn't run for Monitor. `if` rules name `Monitor(tail *)` and match like `Bash(tail *)`.
 - `if` holds one permission rule, such as `"Bash(git *)"`, and skips the handler otherwise. It works only on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest` and `PermissionDenied`; elsewhere the hook never runs. Matching is best-effort, so enforce hard rules with permissions ([[permissions-and-modes]]).
 
 ## Handler types
@@ -103,7 +105,7 @@ Common fields: `type`, `if`, `timeout` (seconds), `statusMessage`, and `once` (s
 
 All five types run on `PermissionDenied`, `PostToolBatch`, `PostToolUse`, `PostToolUseFailure`, `PreToolUse`, `Stop`, `SubagentStop`, `TaskCompleted`, `TaskCreated`, `TeammateIdle`, `UserPromptExpansion` and `UserPromptSubmit`. `PermissionRequest` takes every type but `agent`, which is skipped there. `SessionStart` and `Setup` take `command` and `mcp_tool` only; every other event takes `command`, `http` and `mcp_tool`.
 
-Default timeouts: 600 s for `command`, `http`, `mcp_tool`; 30 for `prompt`; 60 for `agent`; 30 on `UserPromptSubmit` and the model-switch events; 10 on `MessageDisplay`. `SessionEnd` hooks share a 1.5-second budget (up to 60 via per-hook timeouts, or `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`, which also sets each untimed hook's timeout). A timed-out `PreToolUse` hook doesn't block; a timed-out `PreModelSwitch` hook does.
+Default timeouts: 600 s for `command`, `http`, `mcp_tool`; 30 for `prompt`; 60 for `agent`; 30 on `UserPromptSubmit` and the model-switch events; 10 on `MessageDisplay`. `SessionEnd` hooks share a 1.5-second budget (up to 60 via per-hook timeouts, or `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`, which also sets each untimed hook's timeout). A timed-out `PreToolUse` hook doesn't block; a timed-out `PreModelSwitch` hook does. A `timeout` under 1 second counts as 1. Prompt and agent hooks run at most 24 at a time per session (subagents included), plus 12 that have waited longer than their event's timeout. Agent hooks resolve a `model` alias such as `haiku`; an unavailable model falls back to the caller's. In `claude -p` and SDK sessions a progress heartbeat goes out every 30 seconds while hooks run long.
 
 `"async": true` runs a command hook in the background: it can't block, its context reaches Claude next turn, and `-p` teardown cancels it. `asyncRewake` also wakes Claude when the hook exits 2.
 
@@ -143,6 +145,7 @@ Exit 0 and print one JSON object. Universal fields: `continue` (`false` stops Cl
 
 - Nest `permissionDecision` and `additionalContext` inside `hookSpecificOutput` with `hookEventName`; top-level copies are silently ignored.
 - For `PreToolUse`, the most restrictive answer wins: `deny` > `defer` > `ask` > `allow`. `allow` never overrides deny or ask rules, while `deny` blocks even in `bypassPermissions` mode. `updatedInput` replaces the whole input. `defer` works only in `-p` runs, pausing with `stop_reason: "tool_deferred"` for the caller to resume.
+- `updatedInput` from `PreToolUse` and `PermissionRequest` hooks is validated like Claude's own input: unknown keys are dropped and input the tool rejects denies the call. If a permission check errors after a `PreToolUse` `allow`, the call is decided as if no hook answered. `PostToolUse` hooks run (with up to 10 seconds) on tool calls that finish after a new message interrupts the turn. Each `PreCompact` hook's output is cut at 10,000 characters.
 - `PostToolUse` can replace what Claude sees with `updatedToolOutput`, but the tool already ran.
 - Phrase `additionalContext` as facts, not commands (prompt-injection defenses).
 

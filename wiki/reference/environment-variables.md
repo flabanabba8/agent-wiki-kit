@@ -7,11 +7,12 @@ sources:
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[settings]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[enterprise-admin]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [env-vars, claude-code-env, environment-variable-list, anthropic-env-vars]
 ---
 
@@ -60,6 +61,10 @@ Many variables also have a settings key ([[settings]]) or CLI flag ([[cli-refere
 | `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST` | Set by embedding hosts; settings can't override their provider routing |
 | `CLAUDE_CODE_GATEWAY_HINT_HEADERS`, `CLAUDE_GATEWAY_DRAIN_TIMEOUT_MS`, `CLAUDE_GATEWAY_PROXY_IS_EGRESS_BOUNDARY` | `1` sends the gateway routing-hint request headers; Claude apps gateway drain window on `SIGTERM`; hostname-only egress through a forward proxy |
 | `CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS` | Stop sending structured-output requests (session titles, memory recall, prompt hooks) to a gateway or Mantle deployment that rejects them |
+| `CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD`, `CLAUDE_CODE_SKIP_ANTHROPIC_GOOGLE_CLOUD_AUTH` | Use Claude Models on Google Cloud (Anthropic managed); skip its Google Cloud auth when a gateway attaches credentials |
+| `ANTHROPIC_GOOGLE_CLOUD_PROJECT`, `ANTHROPIC_GOOGLE_CLOUD_LOCATION`, `ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID`, `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` | Project ID; location (default `global`); workspace ID (required unless `ANTHROPIC_GOOGLE_CLOUD_BASE_URL` is set, v2.1.307+); endpoint override |
+| `CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK`, `CLAUDE_CODE_SKIP_MODEL_ACCESS_MEMORY` | Bedrock and Agent Platform: fail at once instead of switching to an older model when access to the session's model is lost mid-session; stop remembering inaccessible models between launches (remembered up to a day) |
+| `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK` | Turn off the automatic model switch when a safety classifier flags a request (the `switchModelsOnFlag` behavior) |
 
 Setup: [[cloud-providers]], [[llm-gateways]].
 
@@ -75,6 +80,7 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `CLAUDE_CODE_MAX_RETRIES` | Retry count, default 10 |
 | `CLAUDE_CODE_RETRY_WATCHDOG` | Unattended runs: retry `429`/`529` indefinitely, other transient errors up to 300 times |
 | `CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS` | Cap how long unattended retry mode waits out `429` and `529` errors |
+| `CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS` | With the retry watchdog, minimum interval between checks whether a claude.ai session or weekly usage limit has already lifted; `60000` to `10800000`, otherwise no checks (v2.1.305+) |
 | `CLAUDE_CODE_OVERLOADED_RETRY_BASE_DELAY_MS`, `CLAUDE_CODE_OVERLOADED_RETRY_MAX_DELAY_MS` | Longer base and maximum backoff delay when retrying an overloaded (`529`) request |
 | `CLAUDE_CODE_NONSTREAMING_TIMEOUT_RETRIES` | Cap re-sends of a non-streaming fallback request that timed out |
 | `CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK` | No non-streaming fallback (proxies that duplicate tool calls) |
@@ -94,6 +100,9 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `CLAUDE_CODE_DISABLE_1M_CONTEXT` | 200K window only |
 | `CLAUDE_CODE_DISABLE_FAST_MODE`, `CLAUDE_CODE_SKIP_FAST_MODE_NETWORK_ERRORS`, `CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK` | Fast mode off; proxy workarounds |
 | `CLAUDE_CODE_DISABLE_ADVISOR_TOOL` | Disable the advisor tool (`--advisor` is then ignored) |
+| `CLAUDE_CODE_DISABLE_ULTRATHINK` | Turn the `ultrathink` keyword off (v2.1.316+) |
+| `CLAUDE_CODE_SUBAGENT_EFFORT` | Effort level subagents run at when nothing else names one, instead of inheriting the session's |
+| `CLAUDE_CODE_MODEL_CATALOG` | `off` stops Bedrock, Mantle, Vertex and Foundry from loading model settings from a signed file on downloads.claude.ai |
 | `FALLBACK_FOR_ALL_PRIMARY_MODELS` | Stop retrying repeated overloads on every model when no fallback is configured |
 
 `ANTHROPIC_SMALL_FAST_MODEL` is deprecated; use `ANTHROPIC_DEFAULT_HAIKU_MODEL`. See [[models-and-effort]].
@@ -109,6 +118,10 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `ENABLE_PROMPT_CACHING_1H`, `CLAUDE_CODE_PROMPT_CACHE_TTL`, `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`, `FORCE_PROMPT_CACHING_5M` | Cache TTL choice (`5m` or `1h`); `FORCE_PROMPT_CACHING_5M` wins |
 | `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` | Skip CLAUDE.md files; toggle auto memory; load memory files from `--add-dir` directories |
 | `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS`, `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` | Drop built-in git instructions; shorter system prompt |
+| `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` | Context size at which idle compaction applies, default `200000`, floor `100000` (v2.1.290+); turn idle compaction off with the `idleCompaction` setting |
+| `CLAUDE_CODE_TRANSCRIPT_LOCAL_GC` | `1` trims a long `-p` or SDK session's transcript file after each compaction once it passes 5 MB; set in the launch environment, not a settings `env` block |
+| `CLAUDE_CODE_WARN_DISK_FREE_GIB`, `CLAUDE_CODE_WARN_MEMORY_FREE_GIB` | Whole GiB below which a system reminder warns Claude of low disk space or (Linux/WSL) low memory; off when unset or `0`; set in the launch environment |
+| `CLAUDE_CODE_GZIP_REQUEST_BODIES` | `0` turns off gzip of API, telemetry and artifact-publish request bodies sent to `api.anthropic.com` (skipped already behind a proxy, client certificate or `NODE_EXTRA_CA_CERTS`) |
 | `CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS`, `CLAUDE_CODE_DISABLE_ATTACHMENTS` | Larger file reads; send `@` mentions as plain text (a repository's settings files can't set the second) |
 
 ## Tools and shell
@@ -121,13 +134,18 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `CLAUDE_CODE_TOOL_MEMORY_LIMIT`, `CLAUDE_CODE_TOOL_MEMORY_CGROUP_EXCLUDE` | Linux/WSL memory cap for tool commands, e.g. `4G` |
 | `CLAUDE_CODE_USE_POWERSHELL_TOOL`, `CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY`, `CLAUDE_CODE_GIT_BASH_PATH`, `CLAUDE_CODE_DISABLE_WINDOWS_SHELL_LAUNCHER` | PowerShell tool and Windows shell setup |
 | `CLAUDE_CODE_GLOB_HIDDEN`, `CLAUDE_CODE_GLOB_NO_IGNORE`, `CLAUDE_CODE_GLOB_TIMEOUT_SECONDS` | Glob dotfiles, `.gitignore`, timeout |
-| `USE_BUILTIN_RIPGREP`, `CLAUDE_CODE_USE_NATIVE_FILE_SEARCH` | `0` uses system `rg`; Node file APIs for discovery |
+| `USE_BUILTIN_RIPGREP` | `0` uses system `rg` |
 | `CLAUDE_CODE_WEBFETCH_CACHE_TTL_MS`, `CLAUDE_CODE_WEBFETCH_DEADLINE_MS`, `CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | WebFetch cache (900000) and download deadline (300000); WebSearch cap, default 200 |
 | `CLAUDE_CODE_DISABLE_WEB_FETCH` | Turn off the WebFetch tool |
 | `CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR` | Interactive WebSearch budget refill rate (default 100 an hour); `0` turns refilling off |
 | `CLAUDE_CODE_ENABLE_TODO_TOOLS`, `CLAUDE_CODE_ENABLE_TASKS`, `CLAUDE_CODE_TASK_LIST_ID` | Task-tracking tools on every model; `0` selects `TodoWrite`; shared task list |
 | `CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT`, `CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT` | Skip the `rm -rf "$(...)"` prompt; stop the dangerous-`rm` prompt auto-denying after 2 minutes |
-| `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` | Parallel read-only tools and subagents, default 10 |
+| `CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT`, `CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT`, `CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT`, `CLAUDE_CODE_DISABLE_POWERSHELL_CMD_RM_DENY`, `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS` | Critical-path removal checks: stop reading `bash -c` scripts (v2.1.288+); `1` prompts even for an `rm` built at run time in a script it can't read; turn off the mounted-drive prompt (v2.1.304+); turn off the PowerShell `rd`/`rmdir`/`del`/`erase` system-path denial (v2.1.283+); no prompt for dangerous `rm` in `bypassPermissions` (v2.1.311+). All are ignored in a settings `env` block ([[permissions-and-modes]]) |
+| `CLAUDE_CODE_DISABLE_FILE_MENTIONS` | `1` stops `@` mentions expanding; Claude gets the paths and reads them with its file tools |
+| `CLAUDE_CODE_ENABLE_CFC` | `1` starts a CLI session with Chrome integration on, `0` off; beats `claudeInChromeDefaultEnabled`, loses to `--chrome` and `--no-chrome` |
+| `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK` | `claude ultrareview` in an untrusted folder doesn't exit with `Workspace not trusted` where it can't ask (CI); set in the launch environment |
+| `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` | Draw mod `Image` elements as pictures on kitty-graphics terminals that still show the `alt` text |
+| `CLAUDE_CODE_AUTOMOUNT_ROOTS` | Automount roots (`:` or `;` separated absolute paths) skipped when looking above the working directory for `CLAUDE.md`, skills and `.mcp.json` (v2.1.323+) |
 | `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, `CLAUDE_CODE_SCRIPT_CAPS` | Strip credentials and config-directory pointers from subprocesses; per-script call caps |
 | `CLAUDE_CODE_PERFORCE_MODE`, `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`, `CLAUDE_CODE_TMPDIR` | Perforce write protection; no checkpoints; temp directory |
 
@@ -144,9 +162,14 @@ Tool behavior: [[tools-reference]].
 | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | Enable agent teams |
 | `CLAUDE_CODE_DISABLE_WORKFLOWS`, `CLAUDE_CODE_DISABLE_AGENT_VIEW`, `CLAUDE_CODE_DISABLE_CRON` | Turn off workflows, agent view and background agents, scheduled tasks |
 | `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` | Agents one workflow run executes at once, 1–256 (default up to 16) |
-| `CLAUDE_DISABLE_ADOPT`, `CLAUDE_CODE_DISABLE_BG_EXIT_HANDOFF` | Stop in-flight work instead of carrying it into background sessions |
+| `CLAUDE_CODE_DISABLE_BG_EXIT_HANDOFF` | Stop in-flight work instead of carrying it into background sessions |
 | `CLAUDE_CODE_GOAL_CHECKIN_MINUTES`, `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` | `/goal` check-in interval (30); consecutive Stop-hook blocks (8); SessionEnd hook budget ([[hooks]]) |
 | `CLAUDE_CODE_AUTO_MODE_SERVER` | `0` opts out of the server-side auto-mode classifier ([[permissions-and-modes]]) |
+| `CLAUDE_CODE_AUTO_MODE_MODEL` | Model for auto-mode classifier requests, as a full model ID (v2.1.302+) |
+| `CLAUDE_CODE_WORKER_CHECKIN_SCHEDULE` | With `CLAUDE_AUTO_BACKGROUND_TASKS=1`, comma-separated waits in seconds (1 to 86400) before each reminder to check running background subagents; the last repeats |
+| `CLAUDE_CODE_DROP_UNAVAILABLE_DEFERRED_TOOL`, `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS`, `CLAUDE_CODE_RESUME_SHOWS_CUT_OFF_CALLS` | `-p` resume drops a deferred tool call whose tool is gone; `session_state_changed` messages in the stream; keep interrupted calls, marked cut off, in a continued turn |
+| `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` | `1` turns on experimental Code Mode, `0` blocks it (also from managed settings); see [[tools-reference]] |
+| `CLAUDE_CODE_DISABLE_AUTH_REFRESH_LOCK`, `CLAUDE_CODE_DISABLE_BG_STABLE_PATH` | Run `gcpAuthRefresh` or `awsAuthRefresh` in every process instead of waiting on one; macOS: run background-session hosts from the installed binary rather than `ClaudeCode.app` (set in user, managed or MDM `env`) |
 | `CLAUDE_CODE_MAX_TURNS`, `MAX_STRUCTURED_OUTPUT_RETRIES`, `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`, `CLAUDE_CODE_BG_TASKS_REPORT_RUNNING` | Turn cap; `--json-schema` attempts (5); `-p` wait for background tasks; running status past turn end ([[worktrees-and-background-work]]) |
 | `CLAUDE_CODE_RESUME_INTERRUPTED_TURN`, `CLAUDE_CODE_RESUME_PROMPT`, `CLAUDE_CODE_EXIT_AFTER_STOP_DELAY`, `CLAUDE_CODE_STARTUP_FAILURE_RESULTS` | SDK resume and exit behavior; startup-refusal result messages ([[agent-sdk]]) |
 | `CLAUDE_CODE_SKIP_PROMPT_HISTORY`, `CLAUDE_CODE_SIMPLE`, `CLAUDE_CODE_SAFE_MODE`, `CLAUDE_CODE_RESTRICTED` | No transcripts; bare, safe, restricted modes |
@@ -163,9 +186,12 @@ Tool behavior: [[tools-reference]].
 | `MCP_SDK_GENERATION`, `MCP_PROTOCOL_NEGOTIATION` | Opt out of the v2 MCP client; `MCP_PROTOCOL_NEGOTIATION=legacy` opts out of protocol 2026-07-28 negotiation, which stdio and claude.ai connectors use by default ([[mcp]]) |
 | `CLAUDE_CODE_MCP_STARTUP_WAIT_MS` | How long a non-interactive first turn waits for connecting servers |
 | `CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` | Cap on MCP tool descriptions and server instructions, default 2,048 characters |
+| `CLAUDE_CODE_DISABLE_MCP_TASK_BACKGROUND`, `CLAUDE_CODE_DISABLE_MCP_TASKS` | Wait for an MCP task's result in interactive sessions; turn MCP tasks off |
+| `CLAUDE_CODE_CONFIG_LOCK_WAIT_MS` | How long `claude mcp add` and removal of `user` or `local` servers keep trying for the `~/.claude.json` lock (default wait about 10 to 20 seconds; v2.1.318+) |
 | `CLAUDE_CODE_PLUGIN_CACHE_DIR`, `CLAUDE_CODE_PLUGIN_SEED_DIR`, `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS`, `CLAUDE_CODE_PLUGIN_PREFER_HTTPS`, `CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE` | Plugin storage, container seeding, git behavior |
 | `CLAUDE_CODE_SYNC_PLUGIN_INSTALL`, `FORCE_AUTOUPDATE_PLUGINS`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL` | Plugin install and update behavior |
 | `CLAUDE_CODE_PLUGIN_DIRS` | Absolute plugin paths (`:`-separated, `;` on Windows) loaded like `--plugin-dir` |
+| `CLAUDE_CODE_PLUGIN_DIR_WATCH` | `1` reloads mods in `--plugin-dir` directories when files change as skills-directory mods do; `0` turns reloading off everywhere (v2.1.287+) |
 | `CLAUDE_CODE_DISABLE_BUNDLED_SKILLS`, `CLAUDE_CODE_DISABLE_POLICY_SKILLS`, `CLAUDE_CODE_SYNC_SKILLS`, `SLASH_COMMAND_TOOL_CHAR_BUDGET` | Bundled and managed skills; claude.ai skill sync in `-p`; skill listing budget |
 
 ## Privacy, updates, telemetry
@@ -178,6 +204,10 @@ Tool behavior: [[tools-reference]].
 | `DISABLE_DOCTOR_COMMAND`, `DISABLE_FEEDBACK_COMMAND`, `DISABLE_LOGIN_COMMAND`, `DISABLE_LOGOUT_COMMAND`, `DISABLE_UPGRADE_COMMAND`, `DISABLE_EXTRA_USAGE_COMMAND`, `DISABLE_INSTALL_GITHUB_APP_COMMAND` | Hide commands |
 | `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`, `CLAUDE_CODE_SEND_FEEDBACK`, `DISABLE_COST_WARNINGS`, `DISABLE_INSTALLATION_CHECKS` | Surveys, Claude-drafted feedback, warnings |
 | `CLAUDE_CODE_DISABLE_ARTIFACT`, `CLAUDE_CODE_ARTIFACT_AUTO_OPEN`, `CLAUDE_CODE_ARTIFACT_COMMENTS` | Artifact tool, browser auto-open, comment replies |
+| `CLAUDE_CODE_ARTIFACT_PUBLISH_EDITS` | `0` stops Claude applying small changes to an artifact's file while publishing; edits and publishing become separate steps (v2.1.300+) |
+| `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` | `1` turns off feature-flag fetching (v2.1.319+); telemetry stays on unless `DISABLE_TELEMETRY` is also set |
+| `CLAUDE_CODE_ENABLE_SHARE_BUNDLE` | `1` makes `/share` save its report and the whole transcript to `~/.claude/feedback-bundles/` instead of sending the report to Anthropic |
+| `CLAUDE_CODE_ATTRIBUTION_HEADER`, `CLAUDE_GATEWAY_LOG_FORMAT` | `0` removes the attribution block in sessions behind a Claude apps gateway; `json` makes gateway log lines JSON |
 | `CLAUDE_CODE_ENABLE_TELEMETRY`; `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES` | Turn on OpenTelemetry export; opt content into it (redacted by default) |
 | `OTEL_LOG_MANAGED_SETTINGS`; `OTEL_METRICS_INCLUDE_SESSION_ID`, `OTEL_METRICS_INCLUDE_ACCOUNT_UUID`, `OTEL_METRICS_INCLUDE_VERSION`, `OTEL_METRICS_INCLUDE_REPOSITORY` | Redacted managed settings and their digests on the managed-settings OTel event; metric attributes |
 | `CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH`, `CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS`, `CLAUDE_CODE_OTEL_DIAG_STDERR`, `CLAUDE_CODE_PROPAGATE_TRACEPARENT` | Exporter tuning and trace propagation |
@@ -194,8 +224,9 @@ Standard exporter variables such as `OTEL_EXPORTER_OTLP_ENDPOINT` also work. `DI
 | `CLAUDE_AX_SCREEN_READER`, `CLAUDE_CODE_ACCESSIBILITY`, `CLAUDE_CODE_NATIVE_CURSOR` | Screen-reader output, magnifier-friendly cursor |
 | `CLAUDE_CODE_SYNTAX_HIGHLIGHT`, `CLAUDE_CODE_TMUX_TRUECOLOR`, `FORCE_HYPERLINK`, `CLAUDE_CODE_FORCE_SYNC_OUTPUT` | Colors, hyperlinks, synchronized output |
 | `CLAUDE_CODE_NONBLOCKING_STDOUT`, `CLAUDE_CODE_DISABLE_TERMINAL_TITLE`, `CLAUDE_CODE_HIDE_CWD`, `IS_DEMO` | Stalled-terminal protection, title, hide path, demo mode |
-| `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY`, `CLAUDE_AFK_TIMEOUT_MS` | Suggestions, recap, `AskUserQuestion` auto-continue |
+| `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY` | Suggestions, recap |
 | `CLAUDE_CODE_AUTO_CONNECT_IDE`, `CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL` | IDE connection and extension install |
+| `CLAUDE_CODE_RESUME_HINT_COMMAND`, `CLAUDE_CODE_YOU_SHOULD_KNOW_DEBUG`, `CLAUDE_CODE_LOOP_KEEPALIVE` | Wrapper name printed in the exit resume hint (v2.1.323+); show the last three "You should know" checks above the prompt; `1` keeps self-paced `/loop` scheduling a fallback wakeup |
 
 ## Debugging and config location
 

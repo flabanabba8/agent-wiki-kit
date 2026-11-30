@@ -6,11 +6,12 @@ sources:
   - raw/docs/official/sessions.md
   - raw/docs/official/checkpointing.md
   - raw/docs/official/env-vars.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[worktrees-and-background-work]]", "[[headless-mode]]", "[[permissions-and-modes]]", "[[cli-reference]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [resume-session, continue-conversation, rewind, checkpoints, fork-session]
 ---
 
@@ -34,12 +35,16 @@ Sessions created with `claude -p` or the Agent SDK are hidden from the picker an
 
 **What comes back on resume:**
 
-- Full history, including tool calls. A tool that was mid-run when the process died doesn't re-run; Claude sees it marked as cut off and is told to check whether it took effect before running it again (unless `CLAUDE_CODE_RESUME_INTERRUPTED_TURN` is set).
+- Full history, including tool calls. A compacted session opens at a `Conversation compacted` row and continues from the last summary plus the messages after it; the summarized messages aren't loaded again. A tool that was mid-run when the process died doesn't re-run; Claude sees it marked as cut off and is told to check whether it took effect before running it again (unless `CLAUDE_CODE_RESUME_INTERRUPTED_TURN` is set).
 - The model the session was using, unless `--model`, `ANTHROPIC_MODEL`, or a pinned-family variable picks one, or the model is retired or excluded by `availableModels`.
 - An `--agent` selection, an active goal, and unexpired scheduled tasks.
-- The permission mode, when you resume from a terminal with `--continue` or an exact `--resume`. Exceptions: `bypassPermissions` and `plan` sessions start in the normal starting mode, and `auto` returns only if you still qualify. The picker and `/resume` don't restore the stored mode. See [[permissions-and-modes]].
+- The permission mode, when you resume from a terminal with `--continue`, `--resume <session-id>`, or `--resume <name>` matching one session. Pass `--permission-mode` or `--dangerously-skip-permissions` to override. Exceptions: a `bypassPermissions` session starts in the normal starting mode, `auto` returns only if you still meet the requirements, and a Manual session starts in Manual when a new session would start in auto. The picker and `/resume` don't restore the stored mode, except that a conversation that ended in plan mode resumes in plan mode (not with `--fork-session`, and not when a deny rule removes `ExitPlanMode` or `permissions.denyInsteadOfPrompting` is on). `claude -p --resume` starts in the mode a new `-p` run would, except for plan mode under a permission prompt tool. See [[permissions-and-modes]].
 
 **What doesn't come back:** background Bash and monitor tasks. Also the launch flags `--mcp-config`, `--settings`, `--plugin-dir`, `--fallback-model`, and `--add-dir` (pass them again) and directories added with `/add-dir`. Settings files are re-read, so configuration stored there needs nothing extra.
+
+**Resuming a running background session.** If the conversation belongs to a background session that is still running, `claude --resume` and `/resume` open the running session itself (v2.1.285 or later). From the shell it runs `claude attach`, and a prompt on the command line is sent as the session's next turn. Piped input or output, session-configuring flags such as `--permission-mode`, `--model` or `--settings`, output flags such as `--output-format`, and limit flags such as `--max-turns` stop it: nothing is sent and the command exits 1 naming `claude attach <id>`. Add `--fork-session` to resume a copy. Don't repeat launch flags for a running or `--bg`-resumed background session; it keeps its own.
+
+**"Resume this conversation?" dialog.** On Pro, Max and Ultra plans, resuming a long conversation after a long break or on a different model can show an estimate of the share of your 5-hour usage limit that the saved conversation alone would use. The cost lands when you send your first message after **Resume**. **Start a new conversation** switches to unrelated work, and `/resume` reopens the old one later.
 
 **Resume from summary.** On Pro and Max, resuming a session idle for more than about an hour and larger than 100,000 tokens opens a dialog, because the prompt cache has expired and the next request reprocesses everything once.
 
@@ -58,7 +63,8 @@ Rows show the session name, AI-generated title, or first prompt, plus age, git b
 | `/` or typing | Search; paste a GitHub, GitLab, or Bitbucket PR/MR URL to find the session that created it |
 | `Ctrl+W` | Widen to all worktrees of this repository |
 | `Ctrl+A` | Widen to every project on this machine |
-| `Ctrl+B` | Filter to the current git branch |
+| `Ctrl+B` | Filter to the current git branch; press again to show all |
+| `1` to `9` | Resume the session at that position |
 | `→` / `←` | Expand or collapse grouped entries |
 
 A session from another worktree resumes in place. For an unrelated project, the picker copies a `cd` plus resume command to your clipboard instead.
@@ -99,10 +105,10 @@ Summarizing doesn't touch files. To steer a summary, highlight a Summarize optio
 
 **Checkpoints don't capture:**
 
-- Files changed by Bash commands such as `rm`, `mv`, `cp`, or a script
-- Edits by subagents, except a foreground forked skill; revert those with git
+- Files that only Bash commands (`rm`, `mv`, `cp`, a script) changed. Once Claude has edited a file with its editing tools, rewind also undoes later Bash changes to that file
+- Subagent edits to files Claude hadn't already edited itself, except a foreground forked skill; revert those with git
+- A message you typed mid-turn is marked **No code restore**; select the prompt that started the turn instead
 - Changes made outside Claude Code or by other sessions
-- Messages you queued that joined a running turn; rewind to the prompt that started the turn
 - Symlinked or hard-linked files, which are skipped with a `Restored the code, but skipped N files` warning
 
 Checkpoints are session-level undo, not version control. Keep committing with git.
@@ -133,6 +139,8 @@ When to use which is covered in [[context-window]].
 | Choose the `<project>` directory name (requires `CLAUDE_CONFIG_DIR`) | `CLAUDE_CODE_PROJECT_DIR_NAME` |
 | Change the 30-day retention | `cleanupPeriodDays` in settings |
 | Stop writing transcripts | `CLAUDE_CODE_SKIP_PROMPT_HISTORY` |
+| Cap transcript growth in a long `-p` or SDK session | `CLAUDE_CODE_TRANSCRIPT_LOCAL_GC=1` |
+| Name your own wrapper in the exit resume hint | `CLAUDE_CODE_RESUME_HINT_COMMAND` |
 | Skip persistence for one `-p` run | `--no-session-persistence` |
 
-To delete a project's transcripts and related state early, run `claude project purge`. All session flags are listed in [[cli-reference]].
+To delete a project's transcripts and related state early, run `claude purge`. All session flags are listed in [[cli-reference]].

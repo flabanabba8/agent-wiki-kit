@@ -11,7 +11,7 @@ sources:
   - raw/articles/openai-how-agents-are-transforming-work.md
 related: ["[[context-engineering]]", "[[agent-evals]]", "[[agentic-patterns]]", "[[agent-teams]]", "[[headless-mode]]", "[[agent-sdk]]", "[[claude-code-in-practice]]", "[[context-window]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-10-28
 confidence: high
 last_verified: 2026-09-25
 aliases: [how-long-do-agents-run, agent-task-horizon, agent-harness-design, planner-generator-evaluator, ralph-loop, c-compiler-agent-team, context-resets]
@@ -137,6 +137,8 @@ Usage data from both major vendors shows agents taking on longer, less supervise
 | Codex heaviest users at OpenAI, June 2026 | The 99th percentile regularly runs over 60 hours of agent turns per day, spread across parallel agents |
 
 The Codex horizons are LLM-judge estimates from a 0.1% sample of individual users, so treat them as directional. Growth in context per request and what it does to cost are on [[context-window]]; earlier turn-duration and autonomy data are on [[claude-code-in-practice]].
+
+More runtime and stronger instructions to self-check need evaluation alongside the information and verification tools available. Controlled scientific-task evidence and its oracle limitations live on [[agent-evals]].
 
 ## What this means for Claude Code users
 

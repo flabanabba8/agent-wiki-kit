@@ -9,11 +9,12 @@ sources:
   - raw/docs/official/overview.md
   - raw/docs/official/env-vars.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[overview]]", "[[settings]]", "[[troubleshooting]]", "[[cloud-providers]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [install-claude-code, claude-code-login, update-claude-code, release-channel, uninstall-claude-code]
 valid_until: 2027-03-15
 ---
@@ -31,9 +32,9 @@ This page covers installing the CLI, logging in, running a first session, keepin
 | Shell | Bash, Zsh, PowerShell, or CMD |
 | Network | Internet connection required |
 | Location | An Anthropic supported country |
-| Account | Pro, Max, Team, Enterprise, or Console. The free claude.ai plan has no Claude Code access |
+| Account | Pro, Max, Ultra, Team, Enterprise, or Console. The free claude.ai plan has no Claude Code access |
 
-ripgrep usually ships with Claude Code.
+ripgrep usually ships with Claude Code. Git is optional; with it installed, `claude plugin eval` and uploads of a local repository to a cloud session need git 2.31 or later.
 
 ## Install
 
@@ -121,7 +122,7 @@ Run `claude` in a project directory. On first launch a browser window opens for 
 
 | Account type | How to sign in |
 |---|---|
-| Claude Pro or Max | Your claude.ai account |
+| Claude Pro, Max or Ultra | Your claude.ai account |
 | Claude for Teams or Enterprise | The claude.ai account your admin invited. Teams includes SSO and server-managed settings; Enterprise adds domain capture, role-based permissions, and the compliance API |
 | Claude Console | Console credentials after an admin invites you. A "Claude Code" workspace is created for cost tracking. You can sign in with or without creating an API key |
 | Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry | Set the provider's environment variables before running `claude`, or pick **3rd-party platform** at the login prompt. No browser login. See [[cloud-providers]] |
@@ -148,7 +149,7 @@ claude setup-token                       # browser approval, prints a one-year O
 export CLAUDE_CODE_OAUTH_TOKEN=your-token
 ```
 
-The token requires a Pro, Max, Team, or Enterprise plan. It can only make model requests, so it can't start Remote Control or fetch claude.ai connectors. Bare mode (`--bare`) doesn't read it; use `ANTHROPIC_API_KEY` or `apiKeyHelper` there. See [[headless-mode]].
+The token requires a Pro, Max, Ultra, Team, or Enterprise plan. It can only make model requests, so it can't start Remote Control or fetch claude.ai connectors. Bare mode (`--bare`) doesn't read it; use `ANTHROPIC_API_KEY` or `apiKeyHelper` there. See [[headless-mode]].
 
 ### Where credentials live
 
@@ -159,7 +160,9 @@ The token requires a Pro, Max, Team, or Enterprise plan. It can only make model 
 
 When a `/login` credential is within three days of expiring, startup shows `Your login expires in 3 days · run /login to renew`.
 
-Org-wide login restrictions (`forceLoginMethod`, `forceLoginOrgUUID`) are covered in [[enterprise-admin]].
+**Several accounts:** give each its own directory, e.g. `alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'`; each directory has its own settings, history and login. Console sign-ins without an API key aren't kept apart, because they are stored outside the configuration directory.
+
+Org-wide login restrictions (`forceLoginMethod`, `forceLoginOrgUUID`) and the provider allowlist `allowedProviders` (v2.1.285+) are covered in [[enterprise-admin]].
 
 ## First session
 
@@ -170,7 +173,7 @@ claude
 
 The prompt shows the version, model, and working directory. Try `what does this project do?`, then a small change. Type `/help` for commands, `/resume` to reopen a conversation, and `/init` to generate a starter CLAUDE.md ([[claude-md-and-memory]]).
 
-On Pro, Max, and Team plans, interactive terminal sessions start in auto mode. On other plans they start in Manual mode. Press `Shift+Tab` to switch modes ([[permissions-and-modes]]).
+From v2.1.283, interactive terminal and VS Code sessions start in auto mode; earlier versions do so only on Pro, Max, Ultra and Team plans. Press `Shift+Tab` to switch modes ([[permissions-and-modes]]).
 
 | Shell command | Does |
 |---|---|
@@ -187,18 +190,22 @@ Native installs check for updates at startup and periodically, download in the b
 | Setting | Values | Effect |
 |---|---|---|
 | `autoUpdatesChannel` | `"latest"` (default), `"stable"` | `stable` is typically about a week old and skips releases with major regressions. Also settable in `/config` under **Auto-update channel** |
-| `minimumVersion` | e.g. `"2.1.100"` | Floor for auto-updates and `claude update`, so switching to `stable` doesn't downgrade you |
+| `minimumVersion` | e.g. `"2.1.323"` | Floor for auto-updates and `claude update`, so switching to `stable` doesn't downgrade you |
 | `DISABLE_AUTOUPDATER` (in `env`) | `"1"` | Stops background checks. `claude update` and `claude install` still work |
 | `DISABLE_UPDATES` (env var) | `1` | Blocks every update path, including manual ones |
 | `CLAUDE_CODE_PACKAGE_MANAGER_AUTO_UPDATE` | `1` | Claude Code runs the Homebrew or WinGet upgrade for you in the background |
 
 ```json
-{ "autoUpdatesChannel": "stable", "minimumVersion": "2.1.100" }
+{ "autoUpdatesChannel": "stable", "minimumVersion": "2.1.323" }
 ```
 
-Run `claude update` to update right away. Homebrew picks its channel by cask name (`claude-code` is stable, `claude-code@latest` is latest). To make Claude Code refuse to start outside a version range, admins use `requiredMinimumVersion` and `requiredMaximumVersion` in managed settings ([[enterprise-admin]]).
+Pin a minimum without downgrading when moving to `stable`: set `minimumVersion` to the output of `claude --version` along with `autoUpdatesChannel`, or in `/config` switch **Auto-update channel** to stable and choose **Stay on current version**. Managed `minimumVersion` can't be overridden by user or project settings. Run `claude update` to update right away. Homebrew keeps old versions on disk; run `brew cleanup` now and then. Homebrew picks its channel by cask name (`claude-code` is stable, `claude-code@latest` is latest). To make Claude Code refuse to start outside a version range, admins use `requiredMinimumVersion` and `requiredMaximumVersion` in managed settings ([[enterprise-admin]]).
 
 The native launcher on macOS and Linux is `~/.local/bin/claude`, a symlink into `~/.local/share/claude/versions/`. If you replace it with your own launcher, updates leave it alone. Remove it and run `claude update` to hand control back.
+
+## Install on network storage
+
+A running session keeps reading its executable, so a binary truncated or deleted underneath it crashes the session (`Bus error` on Linux). With NFS homes shared by several machines: install on each machine's local disk (package manager or your own tooling); keep each version in its own directory, because `npm install -g` upgrades in place and deletes the old binary; delete an old version only when no machine can still run it; and set `DISABLE_UPDATES` (`DISABLE_AUTOUPDATER` alone still allows `claude update`). The native installer prunes `~/.local/share/claude/versions/` itself, keeping the launcher's target, versions running on this machine and the two newest; with a custom launcher it keeps every version.
 
 ## Verify binary integrity
 

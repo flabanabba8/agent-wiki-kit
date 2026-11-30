@@ -3,6 +3,10 @@ title: Open Models for Claude Code and Codex
 type: how-to
 tldr: "OpenRouter, NIM and bridges for open models"
 sources:
+  - raw/docs/ornith-1.5-9b-card-2026-10-29.md
+  - raw/docs/cybertiel-mtp-card-2026-10-29.md
+  - raw/docs/llama-cpp-loop-controls-2026-10-29.md
+  - raw/docs/qwen3-loop-guidance-2026-10-29.md
   - raw/docs/openrouter/claude-code-integration.md
   - raw/docs/openrouter/codex-cli.md
   - raw/docs/openrouter/free-models-router.md
@@ -21,12 +25,13 @@ sources:
   - raw/docs/claude-code-bridges/litellm-anthropic-unified.md
   - raw/docs/claude-code-bridges/cc-mirror-readme.md
   - raw/docs/openai-codex/config-advanced.md
+  - raw/articles/mimir-quantized-preamble-results-2026-10-18.md
 related: ["[[llm-gateways]]", "[[openai-codex]]", "[[models-and-effort]]", "[[environment-variables]]", "[[agent-sdk]]"]
 created: 2026-09-15
-updated: 2026-09-17
+updated: 2026-10-29
 confidence: medium
-last_verified: 2026-09-17
-aliases: [openrouter, nvidia-nim, claude-code-router, litellm, cc-mirror]
+last_verified: 2026-10-18
+aliases: [openrouter, nvidia-nim, claude-code-router, litellm, cc-mirror, quantization, quantized-models, local-model-loops, mimir, small-model-prompts]
 valid_until: 2027-03-15
 ---
 
@@ -74,6 +79,54 @@ args = ["-c", "echo $OPENROUTER_API_KEY"]
 ```
 
 Use command-based `auth` rather than `env_key`, because only command auth makes Codex fetch the OpenRouter model catalog. With `env_key`, non-OpenAI models show an "Unknown model" warning. For fully local models, Codex also has `--oss` mode with `oss_provider = "ollama"` or `"lmstudio"`.
+
+## Quantized local models: prompt sensitivity and repetition
+
+Mimir's November 2025 **quantized preamble** experiments compare prompts on local Ollama models. The 30 saved results use one JavaScript validation-test task and record zero tool calls. They do **not** compare bit widths, weight quantization formats or KV-cache precisions, and do not record a full-precision control, weight digest, hardware or measured RAM/VRAM. Model size is not quantization level. These results cannot select Q4 versus Q8 or establish that quantization caused a failure.
+
+The useful evidence is model-specific instruction sensitivity:
+
+| Model | Reported observation | Scope |
+|---|---|---|
+| Qwen2.5-Coder 1.5B **base** | Baseline scores 15/19; mini scores 78/76 in runs 1/2. Baseline repeats test blocks until truncation, taking about 635/639 seconds versus about 6 seconds with mini. | Same task, LLM-judged scores; not an instruct-model result or measured quantization speedup. |
+| DeepSeek-Coder 6.7B | Mini beats tiny 69 vs 41 in run 3 and 95 vs 42 in run 4. | Mini's stored prompt changes between runs; not independent replications of identical settings. |
+| Phi-4-mini 3.8B | Tiny scores 70 in runs 3/4, mini scores 65/54. | Shorter prompts help this model on this task, contrary to the other two. |
+| Gemma 3 4B; DeepCoder 1.5B | In run 1, mini reduces scores 95→83 and 43→24 respectively; DeepCoder mini is truncated. | More instructions are not universally beneficial. |
+
+Mini asks text-only models for complete runnable code, edge cases and a brief explanation without pretending to access files or tools. Tiny adds fixed block counts and an explicit completion marker, but often worsens task completeness. Neither shorter prompts nor anti-loop wording are a universal fix. Actual tool support must be tested separately; these non-tool results do not demonstrate autonomous repository work.
+
+**Measurement traps:** the pinned harness estimates tokens as characters divided by four. Its output circuit breaker runs *after* the inference call returns, then clips the saved output to 20,000 characters and reports 5,000 estimated output tokens. Qwen's metadata instead estimates 96,820 tokens before clipping. The stored count therefore understates generated output and cannot measure actual tokens saved. Such clipping is not a live inference stop. The judge scores generated text rather than executing its tests; byte-identical Qwen mini output receives 78 and 76 in separate runs. Small score differences need independent correctness checks. Report headers also name a different benchmark than the actual stored user task.
+
+**Practical application to this repository:** retain these results as evaluation guidance, not a new default model or global prompt. For a local-model trial, compare the same weight source at declared quantization levels with a fixed task, prompt, template, sampling setup and server version; record weight digest, memory, actual token counters and termination reason. Then vary prompts separately. Check generated tests by execution in an appropriate isolated environment and measure duplicate output, incomplete answers and valid completion independently. Use backend generation limits or streaming cancellation to stop runaway inference; detect repetition cautiously because valid code repeats too. Test several representative tasks before adopting a model-specific prompt. This repository's main inference loop remains owned by the external runtime, so a postprocessing script here cannot provide backend cancellation.
+
+### Diagnose the loop before tuning
+
+The official Qwen3 quickstart warns that greedy decoding in thinking mode can produce
+endless repetition; use the exact model's template and publisher sampling guidance,
+not a universal low-temperature preset. llama.cpp exposes DRY sequence penalties and
+ordinary repetition penalties. These address repeated text, not whether an agent's
+next tool action makes useful progress. Check the installed backend's supported options
+before changing it. These documentation checks are not a local-model benchmark.
+
+Model-specific limits matter. Ornith-1.5-9B's publisher distinguishes general sampling
+(temperature 1.0, presence penalty 1.5) from precise coding (temperature 0.6, presence
+penalty 0), with top-p 0.95, top-k 20, min-p 0 and repetition penalty 1.0 for both.
+CyberTiel's MTP card warns that low reasoning/output budgets can reduce coding
+performance; its optional finite example allows 32,768 output and 16,384 reasoning
+tokens. It also cautions that its looser Q4-tested security-task sampling can fail to
+converge at lower quantizations. These are publisher recommendations, not proof of
+best settings for a local build. Do not infer that every loop comes from quantization.
+
+Engineering recommendations: distinguish verbatim generation loops, circular reasoning,
+and repeated actions on unchanged evidence. Bound generation and wall time outside the
+model, and verify that cancellation reaches the backend. Record failed actions with
+normalized arguments, outcome and input/state identity; allow legitimate polling or
+new evidence, but bound unchanged failed retries. Restart from a compact factual
+checkpoint when needed, preserving rejected approaches. A capped or aborted run is
+incomplete, not a successful answer. Do not repeatedly feed the same failed response
+back as a retry. Repetition penalties can also suppress valid code; evaluate them on
+representative tasks. File-based stage contracts on [[context-engineering]] organize
+this work but do not implement cancellation or guarantee progress.
 
 ## Free models
 

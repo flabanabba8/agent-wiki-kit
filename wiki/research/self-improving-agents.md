@@ -1,8 +1,9 @@
 ---
 title: Self-Improving Agents
 type: research
-tldr: "Five training-free agent self-improvement loops"
+tldr: "Context improvement and training comparisons"
 sources:
+  - raw/articles/agent-self-distillation-comparison-2026-10-14.md
   - raw/articles/rehearse-confidence-cliff.md
   - raw/articles/self-compacting-agents.md
   - raw/articles/agentic-context-engineering.md
@@ -10,9 +11,9 @@ sources:
   - raw/articles/contextual-experience-replay.md
 related: ["[[context-engineering]]", "[[context-window]]", "[[long-running-agents]]", "[[skill-evolution]]", "[[agent-memory]]"]
 created: 2026-09-15
-updated: 2026-09-15
+updated: 2026-10-28
 confidence: medium
-last_verified: 2026-09-15
+last_verified: 2026-10-28
 aliases: [rehearse, selfcompact, agentic-context-engineering, autoskill, contextual-experience-replay]
 ---
 
@@ -94,6 +95,12 @@ CER (arXiv 2506.06698, ACL 2025) distills two things from past web trajectories:
 - **VisualWebArena:** 31.9%, beating tree search at much lower token cost.
 
 Filtering to successful trajectories only helped slightly (33.5 vs 31.4). Unstructured self-exploration trajectories used as offline data made hybrid worse than online-only on the Forum split (35.1 vs 37.7).
+
+## Boundary: agent training needs matched comparisons
+
+*More Methods, Better Agents?* (arXiv 2610.19789, October 2026) examines weight-updating self-distillation, distinct from the five context-based methods above. Its abstract reports ten methods against GRPO across ALFWorld, ScienceWorld, Search-QA and WebShop, three model sizes, 132 training runs and 12,124.4 recorded H800 GPU-hours. Evaluations use eight rollout seeds. No method consistently beats GRPO across settings; strong final scores can hide unstable training, and more training compute does not consistently buy better performance.
+
+This capture covers the abstract only, so it supports those study-level claims, not method-specific rankings or an audit of the full protocol. Treat it as a reason to demand matched baselines, stability curves and measured training cost, rather than evidence against context-based improvement. Evaluation methodology lives on [[agent-evals]].
 
 ## Patterns across the papers
 

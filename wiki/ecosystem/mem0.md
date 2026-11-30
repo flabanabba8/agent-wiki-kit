@@ -17,7 +17,7 @@ sources:
   - scripts/hooks/session-end.sh
   - scripts/hooks/session-start.sh
   - .mcp.json
-related: ["[[agent-memory]]", "[[harness]]", "[[mcp]]", "[[claude-md-and-memory]]"]
+related: ["[[agent-memory]]", "[[harness]]", "[[mcp]]", "[[claude-md-and-memory]]", "[[honcho]]"]
 created: 2026-09-15
 updated: 2026-10-11
 confidence: high

@@ -13,9 +13,9 @@ sources:
   - raw/docs/official/jetbrains.md
 related: ["[[install-and-setup]]", "[[settings]]", "[[network-config]]", "[[context-window]]", "[[mcp]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-code-not-working, fix-claude-code, claude-doctor, common-error-messages]
 ---
 
@@ -46,6 +46,17 @@ Find the symptom, apply the fix. Configuration lives on the owning pages: [[sett
 - **`Temp directory ... Refusing to use it`, `ENOSPC: no space left on device, mkdir`.** Startup can't create or trust its private `claude-<uid>` temp directory: free disk space, remove the named entry (or `chmod 0700` it), or set `CLAUDE_CODE_TMPDIR` to a directory you control.
 - **Windows: neither Git Bash nor PowerShell found.** Add `C:\Windows\System32\WindowsPowerShell\v1.0\` to `PATH`, or point `CLAUDE_CODE_GIT_BASH_PATH` at a file named `bash.exe` or `sh.exe`.
 
+- **`Auto-update failed · Run claude doctor` in the footer.** The background update didn't install; keep working, and run `claude update` in a shell to finish it or see the error.
+- **`Release verification failed for Claude Code <version> (<reason>)`.** Nothing was installed and the current version keeps working. Rerun the command; for a reason starting `sidecar_fetch_` that should pass, any other reason later. Report it with the full message if it repeats.
+- **`Installation was killed before it could finish (exit code 137)`.** Usually the out-of-memory killer; the install needs about 512MB free. Free memory or add swap, then rerun.
+- **`Bus error` ends a session.** Claude Code could no longer read its executable, for example after it was truncated or deleted on network storage; start a new session.
+- **Windows: `'claude' is not recognized` right after an update.** `claude.exe` can be missing from `%USERPROFILE%\.local\bin` with a `claude.exe.old.<timestamp>` backup beside it: rename the newest backup back to `claude.exe`, or rerun `irm https://claude.ai/install.ps1 | iex`.
+- **Windows: `running scripts is disabled on this system` (npm).** PowerShell's execution policy blocks the `.ps1` launchers: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`, call `claude.cmd`, or use the PowerShell installer.
+- **`npm error code ENOTEMPTY` on update.** Delete the directory named in `npm error path` and leftover `.claude-code-*` siblings, then reinstall.
+- **`Cask 'claude-code@latest' is not installed`.** Two Homebrew casks exist, `claude-code` and `claude-code@latest`; run `brew list --cask | grep claude-code` and upgrade the one it prints.
+- **`permission denied` writing `~/.zshrc` or `~/.bashrc` while fixing `PATH`.** Another owner needs `sudo chown $(whoami) <file>`; yours needs `chmod u+w <file>`.
+- **Stray `>0q` at startup or `>4m` after exit.** A VTE terminal older than 0.53 (`echo $VTE_VERSION` below `5300`): update Claude Code to v2.1.301 or later, or the terminal.
+
 Install methods, release channels and requirements: [[install-and-setup]].
 
 ## Authentication
@@ -55,6 +66,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **No browser, or the pasted code does nothing (WSL2, SSH, containers).** Paste the code at the prompt, set `BROWSER` to your Windows browser in WSL2, or run `claude auth login`, which reads the code from stdin.
 - **`API Error: 403 ... forbidden` after login.** Inactive subscription, a Console account without the Claude Code or Developer role, or a proxy altering requests ([[network-config]]).
 - **`API Error: 400 ... "This organization has been disabled"` on an active subscription, or `Credit balance is too low` on a paid plan.** Requests go through a Console key: `ANTHROPIC_API_KEY` overrides a subscription and is always used in `-p`. Check the `API key` row in `/status`, `unset ANTHROPIC_API_KEY`, remove it from your shell profile, relaunch, `/login`.
+- **`Claude Code access has not been granted for this account` on the sign-in page.** An Enterprise Custom role with no custom role granting Claude Code; an Owner must assign one or change your role, then log in again.
 - **Repeated re-login prompts.** An expired token or wrong system clock; run `/login`. On macOS, `claude doctor` reports `macOS Keychain is not writable`: run `security unlock-keychain ~/Library/Keychains/login.keychain-db`, then `/logout` and `/login` to move credentials back into the Keychain.
 - **`Could not load credentials from any providers`, `Could not load the default credentials`, `ChainedTokenCredential authentication failed`.** The provider CLI isn't authenticated in this shell: `aws sts get-caller-identity`, `gcloud auth application-default login` or `az login`. In an IDE, set the provider variables in the IDE's own settings ([[cloud-providers]]).
 - **`AWS credentials expired or invalid`, `Google Cloud authentication failed`, `Microsoft Foundry authentication failed` and their siblings.** A 401 means the credential expired, a 403 that the identity lacks access or the model isn't enabled. Refresh what the hint names (`awsAuthRefresh`, `gcpAuthRefresh`, `az login`, `ANTHROPIC_FOUNDRY_API_KEY`, a proxy token); *managed by this environment* means the launching app owns it, so retry or ask your administrator, as for `Gateway refused the request` ([[llm-gateways]]).
@@ -68,6 +80,8 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **Subdirectory CLAUDE.md seems ignored.** Those files load when Claude reads a file in that directory, so put must-always rules in the project-root file ([[claude-md-and-memory]]).
 - **`Bash(rm *)` doesn't block `/bin/rm` or `find -delete`.** Bash rules match the literal command string; use a `PreToolUse` hook or the sandbox for a guarantee ([[sandboxing-and-security]]).
 - **`The server-side auto mode classifier gave no verdict`.** Auto mode denies the action; after 10 in a row it stops the turn. Send a message to retry, or leave auto mode.
+- **PowerShell vanished on Windows.** Denying Bash, even a scoped rule like `Bash(git push *)`, turns the PowerShell tool off; add a scoped `PowerShell(...)` deny rule instead ([[tools-reference]]).
+- **`Configuration error in ~/.claude.json`, or the file was empty.** Run the printed `cp` line to restore a backup from `~/.claude/backups/`; with no usable backup it starts with defaults and you re-add `user` and `local` MCP servers.
 - **`WebFetch cannot fetch localhost`.** WebFetch refuses dotless hostnames; Claude uses `curl` through Bash instead.
 - **Your own setup is the suspect.** Try `claude --safe-mode`; if it persists, `cd /tmp && CLAUDE_CONFIG_DIR=/tmp/claude-clean claude`. Managed settings still apply in both.
 
@@ -80,13 +94,15 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **Output warnings or truncation.** Output is warned about above 10,000 tokens and capped at 25,000; raise `MAX_MCP_OUTPUT_TOKENS`.
 - **`MCP tool ... (passed via --permission-prompt-tool) not found`.** Check `claude mcp list` and the `mcp__<server>__<tool>` name; raise `MCP_TIMEOUT` for servers slower than 30 seconds to start.
 - **`MCP server "<name>" needs you to sign in again`, `requires re-authorization`.** A remote server rejected its credential mid-session: select it in `/mcp` and sign in again.
+- **`MCP server "<name>" was not saved to ~/.claude.json`.** Other Claude Code processes hold the file lock (the command waits 10 to 20 seconds); retry with `CLAUDE_CODE_CONFIG_LOCK_WAIT_MS=60000`, or make the file writable or leave the sandbox.
+- **`MCP server "<name>" tool "<tool>" timed out ... The server asked the user a question` in `-p`.** An elicitation went unanswered: add an `Elicitation` hook, answer in the SDK's `onElicitation`, raise the server's `timeout`, or use an interactive session.
 - **`OAuth callback port ... is already in use`.** Find the holder with `lsof -ti:<port> -sTCP:LISTEN`, or change `MCP_OAUTH_CALLBACK_PORT`.
 
 ## Network and proxies
 
 - **`Unable to connect to API`, `Connection refused`, `ENOTFOUND`, `Couldn't connect through your proxy`.** Test with `curl -I https://api.anthropic.com` from the same shell, set `HTTPS_PROXY`, or `ANTHROPIC_BASE_URL` for a gateway; SOCKS proxies aren't supported. When `curl` works but Claude Code doesn't, check `/etc/resolv.conf` on Linux and WSL, stale `utun` interfaces on macOS, and quit Docker Desktop to rule out interception.
 - **`SSL certificate verification failed`, `Self-signed certificate detected`.** A TLS-inspecting proxy Claude Code doesn't trust; these aren't retried. Set `NODE_EXTRA_CA_CERTS=/path/to/ca-bundle.pem`, never `NODE_TLS_REJECT_UNAUTHORIZED=0`; `CLAUDE_CODE_CERT_STORE` selects `bundled`, `system` or both. `claude --debug` logs `CA certs:` and `mTLS:` lines, and `/status` shows Proxy and mTLS rows.
-- **`Repeated 529 Overloaded errors`, `Request rejected (429)`.** Capacity is tracked per model, so `/model` keeps you working; for a rate limit, check the credential in `/status` and lower `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY`. Scripted runs that fail too early want `CLAUDE_CODE_MAX_RETRIES` (10), `CLAUDE_CODE_RETRY_WATCHDOG=1`, `API_TIMEOUT_MS` (600000) and `CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS`.
+- **`Repeated 529 Overloaded errors`, `Request rejected (429)`.** Capacity is tracked per model, so `/model` keeps you working; for a rate limit, check the credential in `/status`. Scripted runs that fail too early want `CLAUDE_CODE_MAX_RETRIES` (10), `CLAUDE_CODE_RETRY_WATCHDOG=1`, `API_TIMEOUT_MS` (600000) and `CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS`.
 
 ## Performance and context
 
@@ -101,6 +117,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 
 ## Sessions
 
+- **Code Mode session won't resume.** Start `claude --continue` or `claude --resume` with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`; startup failures are listed under Code Mode on [[tools-reference]].
 - **`Failed to resume the conversation`.** Retry with `claude --resume <session-id>` from the message, or start fresh with `claude`.
 - **`No conversation found with session ID`.** In `claude --resume`, `Ctrl+A` widens the picker to every project. Transcripts are swept after 30 days by default; `-p` runs aren't in the picker, so use the `session_id` from `--output-format json`.
 - **`API Error: 400 orphaned tool_result`, `duplicate tool_use ID`, `thinking blocks ... cannot be modified`.** History reached an inconsistent state after an interrupted tool call: `/rewind` or `Esc` twice to a checkpoint before it.

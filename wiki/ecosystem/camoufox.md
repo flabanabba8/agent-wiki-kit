@@ -26,9 +26,9 @@ sources:
   - scripts/agents/shared.py
 related: ["[[harness]]", "[[hooks]]", "[[mcp]]", "[[tools-reference]]", "[[chrome-and-computer-use]]"]
 created: 2026-09-15
-updated: 2026-09-17
+updated: 2026-10-11
 confidence: high
-last_verified: 2026-09-17
+last_verified: 2026-10-11
 aliases: [camoufox-browser, stealth-firefox, webfetch-fallback, js-rendered-pages]
 ---
 

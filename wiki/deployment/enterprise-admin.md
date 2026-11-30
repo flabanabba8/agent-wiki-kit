@@ -13,11 +13,12 @@ sources:
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[settings]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[data-and-privacy]]", "[[plugins]]", "[[mcp]]"]
 created: 2026-09-15
-updated: 2026-10-11
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [managed-settings, server-managed-settings, mdm-policy, opentelemetry-monitoring, claude-code-analytics]
 ---
 
@@ -55,8 +56,11 @@ Minimal file:
 ```
 
 - **Drop-ins:** several teams can own parts of a file-based policy in `managed-settings.d/*.json`. These files merge alphabetically after `managed-settings.json`. Single values are replaced, lists are unioned, and nested blocks such as `env` merge key by key. MDM templates for Jamf, Iru, Intune and Group Policy live in the anthropics/claude-code repo under `examples/mdm`.
+- **Different policy per group:** a file or MDM profile gives everyone it reaches one policy, so deploy a different file or profile to each group. On Enterprise, server-managed settings can hold one configuration per group (below), and a Claude apps gateway delivers managed settings per IdP group ([[llm-gateways]]). Symbolic links to the file work; a link that leads outside the system directory still applies but raises a warning in `/status` and `claude doctor`. Claude Tag sessions don't receive server-managed settings.
+- **Login keys:** on a machine with an MDM policy or managed settings file, `forceLoginOrgUUID` and `forceLoginMethod` (`"claudeai"` or `"console"`) and the gateway login keys come from that policy or file, not from remote settings; set them there. If both an MDM policy and a file exist, use the MDM policy.
 - **Several sources on one machine:** by default (`managedSourcesBehavior: "first-wins"`) Claude Code uses only the highest-ranked source that carries a policy key. A few keys are read from every admin source anyway, excluding HKCU: the sandbox locks, `allowManagedMcpServersOnly`, `deniedMcpServers`, `disableClaudeAiConnectors`, `false` values of `syncClaudeAiSkills` and `syncClaudeAiPlugins`, `forceRemoteSettingsRefresh`, the lowest `maxEffortLevel`, and `env`, which merges per variable. Set `"merge"` in the top source to compose all admin sources: lists union, locks take the strictest value, and allowlists such as `availableModels` come whole from the top source.
 - **WSL** reads only `/etc/claude-code` unless `wslInheritsWindowsSettings: true` is set in HKLM or the Windows file. On Windows and WSL, an admin policy (HKLM or `managed-settings.json`) that is present but invalid or unreadable still keeps user-writable HKCU and WSL `/etc/claude-code` from applying.
+- **Unreadable sources:** a managed file, drop-in, MDM profile or HKLM value that exists but can't be read with no other admin source supplying policy means: OS denial starts sessions without it (recorded in `/status` and `claude doctor`); any other read failure exits every session at startup. Keys with one restrictive value, such as `allowManagedPermissionRulesOnly`, `disableAutoMode` and `skipDangerousModePermissionPrompt`, read as that value when unreadable; `allowedProviders` becomes an empty allowlist, `availableModelsMatch` reads as `exact`, and an invalid `deniedModels` blocks nothing. One invalid `sandbox` field is handled on its own (v2.1.283+): an unreadable deny list withholds the matching allow list. `policyHelper` doesn't take environment variables from user or `--settings` files; set them in managed `env` or the launching shell.
 - **Invalid values:** a mistyped value on a boolean lock key such as `disableClaudeAiConnectors` or `allowManagedPermissionRulesOnly` still applies the lock, and startup names the key. One invalid nested value in managed `permissions`, `autoMode`, `worktree` or `attribution` drops only that value; the rest of the block applies. An invalid `strictKnownMarketplaces` is enforced as an empty allowlist, `disableSideloadFlags` is treated as `true`, `syncClaudeAiPlugins` as `false`, and invalid individual entries in either marketplace list are stripped (v2.1.277+).
 - **Surfaces:** managed settings reach the terminal, the IDE extensions, the desktop Code tab and Agent SDK sessions. Anthropic-hosted cloud sessions receive **only server-managed settings**, and Cowork sessions never fetch them; claude.ai itself checks the console's marketplace allowlist and blocklist when anyone adds a git marketplace on claude.ai or in Cowork. A developer's `--model` or `ANTHROPIC_MODEL` still picks a session model under a managed `model`, so deploy `availableModels` if you need a lock.
 
@@ -66,7 +70,11 @@ Minimal file:
 - **When the fetch is skipped:** `apiKeyHelper` keys and exported `CLAUDE_CODE_USE_*` or custom `ANTHROPIC_BASE_URL` values skip it. Bedrock, Agent Platform, Foundry and Claude Platform on AWS fleets get equivalent remote delivery from a Claude apps gateway.
 - **Approval dialogs:** hooks, shell-command settings (`apiKeyHelper`, `statusLine`, `otelHeadersHelper`), sensitive `env` variables and several sandbox settings require the user to approve a security dialog. Rejecting it exits Claude Code.
 - **Fail-closed:** `forceRemoteSettingsRefresh: true` makes the CLI exit when a fresh fetch fails. `claude auth` subcommands are exempt.
-- **Limitations:** one policy for the whole organization (no per-group targeting); no `managed-mcp.json` delivery; `policyHelper` and `wslInheritsWindowsSettings` are not honored.
+- **Limitations:** no `managed-mcp.json` delivery; `policyHelper` and `wslInheritsWindowsSettings` are not honored.
+- **Group configurations (Enterprise):** under **Organization settings > Claude Code > Managed settings**, add one configuration per group (SCIM-synced or custom), rank them, and set an **Everyone else** catch-all. A member gets only the highest-ranked configuration among their groups, which never merges with another configuration or with the organization-wide one, so each must hold every setting that group needs. **Check effective settings** shows who gets what; **Switch to group-based configurations** activates the mode (members receive it within about an hour), and without a catch-all, members who match no group get no server-managed settings. To loosen policy for a group, use an IdP-synced group so members can't add themselves. Cloud and remote Cowork sessions use the catch-all's `availableModels`. Group configurations are unavailable when the organization has HIPAA enabled.
+- **Cache and startup:** cached settings expire 24 hours after the last successful fetch; if the fetch fails first, Claude Code warns and applies the cache. Anthropic can require settings before a session starts for a stored Team or Enterprise login (v2.1.259+): an expired sign-in needs `claude auth login`. Set `HTTPS_PROXY` (not only `ALL_PROXY`) in a managed `env` block, the shell or user settings when the fetch needs a proxy.
+- **Console API keys:** a Console key belongs to a separate Console organization, so claude.ai server-managed settings don't reach it (a CI job, for example). Use a `claude setup-token` OAuth token in `CLAUDE_CODE_OAUTH_TOKEN` (not with `--bare`) or deploy a managed settings file.
+- **Helper conflict (v2.1.314+):** when server-managed settings are selected, a machine's `apiKeyHelper` isn't in effect, and a session that would use a saved claude.ai login is refused if the file turns on a cloud provider or any source sets a non-Anthropic API address.
 - **Security model:** it is a client-side control, not a security boundary. On unmanaged devices, a user can bypass it by setting a third-party provider variable or editing the cache. MDM-protected endpoint settings are stronger.
 - **Audit:** events for settings changes come through the compliance API or audit log export.
 
@@ -86,15 +94,22 @@ Minimal file:
 | claude.ai skill and plugin sync | `syncClaudeAiSkills`, `syncClaudeAiPlugins` (each honors only `false`) |
 | Login | `forceLoginMethod`, `forceLoginOrgUUID` (these block `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` sessions) |
 | Background agents | `disableAgentView`, or `processWrapper` for a corporate launcher |
-| Models and effort | `availableModels`, `availableModelsMatch` (`"exact"` allows only the version an entry names), `deniedModels`, `enforceAvailableModels`, `maxEffortLevel`, `allowedProviders` (limits which API providers a machine may use) |
+| Models and effort | `availableModels`, `availableModelsMatch` (`"exact"` allows only the version an entry names), `deniedModels`, `enforceAvailableModels`, `maxEffortLevel` |
+| API providers (v2.1.285+) | `allowedProviders`, see below |
 | Versions | `minimumVersion` (blocks downgrades), `requiredMinimumVersion`/`requiredMaximumVersion` (refuses to start outside the range) |
 | Telemetry to Anthropic | `env` with `DISABLE_TELEMETRY` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` ([[data-and-privacy]]) |
+
+**`allowedProviders`** lists the services a machine may reach Claude through; a session on an unlisted provider is refused at startup, at login and on the next API contact. Entries: `"anthropic"` (Anthropic's own host; Desktop's local Cowork counts as `"anthropic"`, so omit it and Cowork is refused), `"bedrock"`, `"vertex"` (Agent Platform), `"foundry"`, `"anthropicAws"`, `"anthropicGoogleCloud"`, `"mantle"` (list `"bedrock"` and `"mantle"` together when both run), `"customEndpoint"` and `"gateway"` (a Claude apps gateway sign-in). Unknown entries are dropped; an empty list, or one with only unknown entries, refuses every provider. `"customEndpoint"` admits a gateway only for the exact `ANTHROPIC_BASE_URL` (or provider endpoint variable such as `ANTHROPIC_BEDROCK_BASE_URL`) value pinned in managed `env`. A machine-set list and a server-managed list combine as an intersection, so server-managed settings can narrow but never widen it. Pair `"anthropic"` with `forceLoginMethod` or `forceLoginOrgUUID` to restrict the sign-in.
 
 Permission rules and sandboxing work at different layers. Denying WebFetch doesn't stop `curl` through an allowed Bash; only the sandbox's network allowlist does ([[sandboxing-and-security]]). On Enterprise plans that sign in through claude.ai or the Anthropic API, the admin console can also disable models, set a default model and cap effort server-side. Those controls don't reach cloud-provider sessions.
 
 ## Verify enforcement
 
 Have a developer run `/status`. `Setting sources` shows `Enterprise managed settings` with the selected source: `(remote)`, `(plist)`, `(HKLM)`, `(file)`, `(drop-ins)`, `(HKCU)`, `(parent process)`, `(helper)`, or a list ending `, merged`. A `Skipped sources` line names any source that was found but overridden. If the line is missing, no source delivered a policy key. `claude doctor` lists dropped entries, and shows `Managed settings (remote)` (the fetch outcome) and `Organization policy` lines. Both `/status` and `claude doctor` name the source and key when an admin source sets `allowManagedMcpServersOnly` or `allowedMcpServers` and that value isn't the one in force. An unparseable managed file stops Claude Code from starting.
+
+## HIPAA-ready organizations
+
+Enterprise organizations with the HIPAA configuration applied get restricted Claude Code (local mode) features, and only direct claude.ai Enterprise sign-ins are eligible. Setup and verification are on [[data-and-privacy]].
 
 ## Distribute and restrict plugins
 
@@ -131,14 +146,15 @@ OTel export works on every provider and is opt-in:
 ```
 
 - **Where to set it:** project and local settings can't turn export on, set its endpoint or capture content, so put these variables in managed or user settings ([[environment-variables]]). A repository can still set an exporter to `none`. While `otelHeadersHelper` fails, nothing is exported and interactive sessions warn once.
+- **Protocol default:** `OTEL_EXPORTER_OTLP_PROTOCOL` defaults to `http/protobuf` for a valid `http://` or `https://` endpoint (v2.1.323+); a gRPC endpoint such as `http://localhost:4317` needs `grpc`. The Cowork OpenTelemetry form in the admin console's Data and privacy settings applies to Cowork sessions only, not the CLI or Code tab.
 - **Locking the collector:** a managed `OTEL_EXPORTER_OTLP_ENDPOINT`, protocol or headers value strips conflicting developer-set per-signal variables. Exporter selectors are not locked unless you set them in managed settings too.
 - **Metrics:** `claude_code.session.count`, `lines_of_code.count`, `pull_request.count`, `commit.count`, `cost.usage` (USD), `token.usage`, `code_edit_tool.decision` and `active_time.total`, all prefixed `claude_code.`.
 - **Events and spans:** `claude_code.user_prompt`, and `claude_code.managed_settings_resolved`, which reports the managed-settings sources in effect and the policy helper's state; `OTEL_LOG_MANAGED_SETTINGS=1` adds the redacted settings and their digests. Request events and spans carry an `effort` attribute. `hook_execution_complete` reports hook output sizes and how many oversized outputs were saved to a file.
 - **Privacy defaults:** prompt text, assistant responses, tool arguments, tool content and raw API bodies are off until you set `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT` or `OTEL_LOG_RAW_API_BODIES`. With OAuth, `user.email` is included, sent only to your collector. `OTEL_LOG_TOOL_DETAILS=1` also puts real agent, skill, plugin and MCP server names on cost and token metrics.
-- **Tool content:** `OTEL_LOG_TOOL_CONTENT=1` adds a `tool.output` span event on `claude_code.tool` for successful Read and Bash calls, carrying file text or command output; Edit and Write record one only with `OTEL_LOG_TOOL_DETAILS=1` as well, and no other tool records one. Each attribute is cut at the 60 KB content limit. Under detailed beta tracing, `OTEL_LOG_USER_PROMPTS=1` also gates `new_context`, which carries tool results on the `claude_code.llm_request` span.
+- **Tool content:** `OTEL_LOG_TOOL_CONTENT=1` adds a `tool.output` span event on `claude_code.tool` for successful Read and Bash calls, carrying file text or command output; Edit and Write record one only with `OTEL_LOG_TOOL_DETAILS=1` as well, and MCP tools, WebFetch and WebSearch record one too (v2.1.283+). Each attribute is cut at the 60 KB content limit. Under detailed beta tracing, `OTEL_LOG_USER_PROMPTS=1` also gates `new_context`, which carries tool results on the `claude_code.llm_request` span.
 - **Raw bodies:** `OTEL_LOG_RAW_API_BODIES=file:<dir>` writes untruncated bodies to that directory and appends one content-free line per successful response to `<dir>/index.jsonl`, linking each response file to its request file and to the transcript message it became. Pair the two events by `request_body_id`.
 - **Cardinality:** trim attributes with `OTEL_METRICS_INCLUDE_SESSION_ID`, `OTEL_METRICS_INCLUDE_ACCOUNT_UUID` and similar flags.
-- **Debugging:** if nothing arrives, run `claude --debug` and look for `[3P telemetry]` errors.
+- **Debugging:** if nothing arrives, run `claude --debug-file <path>` (or `claude --debug`) and look for `[3P telemetry]` errors.
 
 ## Analytics dashboards
 

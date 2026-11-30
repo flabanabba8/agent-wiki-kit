@@ -5,14 +5,15 @@ tldr: "Publish live, shareable pages from a session"
 sources:
   - raw/docs/official/artifacts.md
   - raw/docs/official/commands.md
+  - raw/docs/official/env-vars.md
   - raw/docs/official/whats-new__2026-w34.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
 related: ["[[mcp]]", "[[permissions-and-modes]]", "[[enterprise-admin]]", "[[data-and-privacy]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [claude-artifacts, publish-artifact, share-session-output, artifact-connectors, design-canvas]
 valid_until: 2027-03-15
 ---
@@ -32,19 +33,24 @@ Make an artifact that walks through this PR with the diff annotated inline.
 Build a dashboard artifact of last week's deploy failures by service and keep it updated as you investigate.
 ```
 
-Claude writes an HTML or Markdown file (in a temporary directory unless you name a location) and publishes it, naming a one-word tab icon on a first publish. That first publish goes through your permission mode (see [[permissions-and-modes]]):
-- **Auto mode:** the classifier reviews it and there is no prompt.
-- **Manual / Accept edits:** Claude Code asks you to approve the upload to claude.ai.
+Claude writes an HTML or Markdown file (in a temporary directory unless you name a location) and publishes it, naming a one-word tab icon on a first publish. The Artifact tool also accepts `.docx` asset uploads. Updates to an artifact that people outside your organization can see ask first even under an allow rule. Claude also picks the title and tab icon (ask for specific ones if you want). The artifact stays private until you share it.
 
-Republishing an approved artifact doesn't ask again, except when Claude declares a new runtime capability (connectors or downloads), when the artifact is shared publicly, or when it is shared with people and set to always show the latest version. Scheduled and **Run now** routine runs save data to and republish an artifact you can edit without asking; public artifacts, first publishes and deletes still ask.
+A new artifact that Claude publishes in response to a prompt you type goes through without a permission prompt or classifier review (see [[permissions-and-modes]]). Claude Code asks first (in auto mode the classifier reviews the publish) when:
+- the session is in plan mode (before the first publish of each artifact);
+- the publish declares runtime capabilities (connector calls or file downloads);
+- the artifact is shared publicly (once per conversation before changing it, and before each comment reply);
+- the publish happens in a turn started by a session-scoped scheduled task rather than your prompt (first publish of each artifact);
+- Claude can't read the file without approval (an allow rule for `Artifact` doesn't skip this), or in Manual / `acceptEdits` mode a small change to a file it can't edit unapproved. A prompt saying `Also makes 1 edit to that file on disk.` publishes first, then writes the change.
+
+To read files outside the working directories without asking, add the folder with `--add-dir` or `/add-dir`. A one-step update is a small file change made as part of a publish; set `CLAUDE_CODE_ARTIFACT_PUBLISH_EDITS=0` (then relaunch) to turn it off. Scheduled and **Run now** routine runs save data to and republish an artifact you can edit without asking; public artifacts, first publishes and deletes still ask.
 
 After publishing:
-- Your browser opens to the page. Set `CLAUDE_CODE_ARTIFACT_AUTO_OPEN=0` to stop that, and press `Ctrl+]` to reopen the most recent artifact.
+- Claude prints the URL and your browser opens to the page. Set `CLAUDE_CODE_ARTIFACT_AUTO_OPEN=0` to stop that, and press `Ctrl+]` to reopen the most recent artifact. For a prompt sent through Remote Control, no tab opens on the session machine until Claude publishes from a prompt you type at the terminal.
 - Each publish becomes a **version**. Viewers with the page open see updates live, and **Share** lets you pick which version they see.
 - In a local session, a version published elsewhere doesn't start a turn; Claude learns of it from a later Artifact tool result.
 - To update from a different session, give Claude the artifact URL or attach the artifact with `/artifacts`. Without one of those, a new session creates a new artifact.
 
-`/artifacts` lists this session's artifacts first, then others you own and ones shared with you; the `⧉ name` or `⧉ N` pill under the prompt opens it. Press `o` to open, `c` to copy the link, or `Enter` to attach to the current session.
+`/artifacts` lists this session's artifacts first, then others you own and ones shared with you; the `⧉ name` or `⧉ N` pill under the prompt opens it. Press `o` to open, `c` to copy the link, `Enter` to open (if already attached) or attach to the current session, or `d` to permanently delete an artifact you own (not in a cloud session; the link stops working for everyone; the confirmation takes 1 or Enter to keep, 2 to delete, Esc to cancel). The list comes from your claude.ai account, so it works after `/clear`. If an editor publishes while Claude holds an older copy, Claude Code refuses the publish and Claude merges onto the newer version.
 
 ## Sharing
 
@@ -52,20 +58,22 @@ A new artifact is private. The gallery is at claude.ai/code/artifacts.
 
 | Plan | Sharing options |
 |---|---|
-| Pro, Max | A public link only |
-| Team, Enterprise | Specific people or the whole organization (viewers sign in). Public links only after an Owner turns on **External sharing** |
+| Pro, Max, Ultra | Private until shared; no admin management applies |
+| Team, Enterprise | Specific people, the whole organization (viewers sign in) or a folder you own or edit. Public links only after an Owner turns on **External sharing** |
 
+- Ask Claude for a link to a specific tab or section; each is the artifact link plus an anchor such as `#overview`.
 - On Team and Enterprise, you can change someone from **viewer** to **editor**. Editors publish new versions by giving Claude the URL.
 - Public viewers who are not signed in, or are outside your organization, see `Content is user-generated and unverified.` instead of your name.
 - Claude reads claude.ai artifact links with the Artifact tool rather than WebFetch when that tool is available. Reading someone else's artifact works like WebFetch: Claude gets a summary and is warned about instructions in the page, and the full source is saved locally.
+- Claude Code asks before reading an artifact in a cloud session with no network access, another organization's public artifact (even in auto mode; impossible in `bypassPermissions`, and only while feature-flag fetching is on), when the owner or network setting can't be confirmed, and in plan mode for a colleague's artifact.
 
 ### Comments
 
-Artifacts shared within an organization (Team/Enterprise) accept comments. Public artifacts don't. Claude reads comments when you give it the URL, or automatically when an editor uses **Send to Claude** or mentions `@claude` in a thread, which activates that thread. Claude can reply to or resolve only activated threads.
+Artifacts shared within an organization (Team/Enterprise) accept comments (Claude Code v2.1.221 or later; v2.1.228 or later for auto-replies). Viewers with only a public link don't see or add comments; existing threads stay for you and editors. Claude reads comments when you give it the URL, or automatically when an editor uses **Send to Claude** or mentions `@claude` in a thread, which activates that thread. Claude can reply to or resolve only activated threads.
 
-After publishing, your session watches the artifact for sent comments. Whether Claude auto-replies depends on your permission mode: it replies on its own if posting needs no approval, waits for approval otherwise, and pauses in plan mode. Auto-replies also pause after 60 sent comments per hour on one artifact. To stop them:
+After publishing, your session watches the artifact for sent comments. Whether Claude auto-replies depends on your permission mode: it replies on its own if posting needs no approval, waits for approval otherwise, and pauses in plan mode. A local session can watch up to 25 published artifacts at once. Auto-replies also pause after 60 sent comments or activations per hour on one artifact. `/tasks` lists watched artifacts under **System tasks**. To stop them:
 - Press `Ctrl+C` once at an idle prompt to pause all of them until your next message.
-- Stop the live-updates task in `/tasks` to stop them for that artifact.
+- Stop the task in `/tasks` to stop them for that artifact (republishing doesn't restart them).
 - Press `Ctrl+X Ctrl+K` twice within 3 seconds to stop them for the rest of the session.
 
 ## Runtime capabilities
@@ -79,9 +87,10 @@ Build a dashboard artifact of our open pull requests that pulls the live list th
 - Claude declares which claude.ai connectors the page may call. Local MCP servers configured in Claude Code don't qualify (see [[mcp]]).
 - Each call runs through the **viewer's** own connector account: viewers approve access first, may see different data, and any actions they take use their own account.
 - Pages fetch on load, can refresh on an interval, and cache responses in the browser.
-- A connector-backed artifact **can't be shared publicly** on any plan. On Pro and Max it therefore stays private.
+- Connector calls need Claude Code v2.1.209 or later. A connector-backed page can be shared within the organization or publicly as plan and settings allow, but a viewer who opens a public link without signing in (or from outside the organization) sees it without live sections.
+- When Claude publishes, Claude Code checks declared tool names against the connector's tools in the session, warns on mismatches and refuses the publish when none match.
 - Ask Claude to add a fallback message naming the required connector in each live section.
-- If a live section stays empty, the viewer may not have connected the connector (Settings > Connectors), may have declined the prompt (reload to be asked again), the organization may have **Enable artifact connectors** turned off, or the page may call tool names the connector doesn't expose.
+- If a live section stays empty, the viewer may not have connected the connector (Customize > Connectors), may have declined the prompt (reload to be asked again), the organization may have **Enable artifact connectors** turned off, or the page may call tool names the connector doesn't expose.
 
 ### File downloads
 
@@ -92,7 +101,11 @@ The viewer blocks downloads the page starts itself, including `data:`/`blob:` li
 - Claude applies a built-in design skill and looks for your project's design system first. Record design tokens (colors, typography, spacing) where Claude can find them, such as the project's CLAUDE.md or a theme file. Your design system takes precedence over Claude's defaults, and your prompt takes precedence over both.
 - Typefaces load from Google Fonts. Anything else is inlined as a `@font-face` data URI with fallback stacks.
 
-### Draft a design canvas with `/design`
+### Templates, `/slides` and `/design`
+
+Claude can start from a Claude Slides, Claude Design or Claude Docs template on your account (beta; on by default on Pro, Max, Ultra and Team, and turned on per template by an Enterprise Owner under **Organization settings > Artifacts**). Run `/slides` with a brief for a deck. Both `/slides` and `/design` need v2.1.265 or later and available artifacts; if the organization turns a template off, `/slides` disappears and `/design` doesn't draft. Claude Docs arrives as the `claude.ai Claude Docs` connector (listed in `/mcp`), so a request for a document for other people goes there instead of to an artifact page; name a format such as `.docx` to get a file.
+
+To draft a design canvas:
 
 Use `/design` to **mock up** a UI, a screen flow, a landing page or a poster instead of building a working page. Claude drafts the design as artboards laid out on one canvas and publishes that canvas as a Design artifact. The brief is the argument:
 
@@ -113,7 +126,7 @@ To make drafts use your real components, `/design-sync` converts your repo's Rea
 | External requests | Scripts only from cdnjs, unpkg.com, the Tailwind CDN, the jQuery CDN and some jsDelivr paths such as `/npm/`. Fonts only from Google Fonts. Fetch, XHR and WebSocket reach only the page's origin and the Google Fonts hosts. External images are blocked |
 | No backend | The page is static and can't authenticate viewers |
 | Single page | Relative links don't resolve. Use in-page anchors |
-| File types | `.html`, `.htm` or `.md`, encoded as UTF-8 or UTF-16LE with a BOM. Markdown renders as a styled document |
+| File types | `.html`, `.htm` or `.md`, encoded as UTF-8 or UTF-16LE with a BOM; a file with `U+FFFD` is refused with line and column. Paths naming a network host are refused unread. Markdown renders as a styled document |
 | Size | The rendered page must be 16 MiB or smaller. Large embedded images are the usual cause of failures |
 
 Styled pages cost more output tokens than plain text. To keep costs down, prefer SVG or HTML/CSS diagrams to raster images, skip interactivity you don't need, and summarize large datasets.
@@ -121,31 +134,31 @@ Styled pages cost more output tokens than plain text. To keep costs down, prefer
 ## Availability
 
 Every condition must hold, or Claude writes a local file or says it can't publish:
-- **Plan:** Pro, Max, Team (on by default) or Enterprise (an Owner enables it).
-- **Authentication:** a claude.ai login via `/login`. API key, gateway token and cloud-provider sessions can't publish.
+- **Plan:** Pro, Max, Ultra, Team (on by default) or Enterprise.
+- **Authentication:** a claude.ai login via `/login` (Claude Tag sessions need no sign-in). API key, gateway token and cloud-provider sessions can't publish.
 - **Provider:** the Anthropic API. Not Bedrock, Google Cloud's Agent Platform or Foundry.
 - **Organization:** no CMEK, HIPAA or Zero Data Retention (see [[data-and-privacy]]).
 - **Policy:** your organization's policy, loaded from `api.anthropic.com`, must load and allow artifacts. If a proxy or filter blocks it, Claude says why; Claude Code keeps retrying in the background.
-- **Surface:** the Claude Code CLI, the desktop app (1.13576.0 or later), or Claude Tag. Off by default in the Agent SDK, GitHub Action and MCP-server contexts, and when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set.
+- **Surface:** the Claude Code CLI, the desktop app (1.13576.0 or later), Claude Tag, or `claude remote-control` sessions you started yourself (v2.1.281 or later). Off by default in the Agent SDK, GitHub Action, MCP-server contexts, `-p` runs from your own terminal or scripts, and when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set.
 
 ## Disable
 
 | Where | How |
 |---|---|
 | `/config` | Turn the **Artifacts** row off (writes `"enableArtifact": false`) |
-| A settings file | `"enableArtifact": false` (see [[settings]]). `true` in project or local settings doesn't turn artifacts back on |
+| A settings file | `"enableArtifact": false` (see [[settings]]). The deprecated `"disableArtifact": true` also disables. In project or local settings `false` is honored (v2.1.242 or later) but `true` doesn't turn artifacts back on |
 | Environment | `CLAUDE_CODE_DISABLE_ARTIFACT=1` |
 | Permission rule | `Artifact` in `permissions.deny` |
 
-Once artifacts are off through `--settings`, the env var or managed settings, no other settings file can turn them back on. A `WebFetch(domain:claude.ai)` deny or ask rule applies to artifact reads.
+Once artifacts are off through `--settings`, the env var or managed settings, no other settings file can turn them back on. A `WebFetch(domain:claude.ai)` deny or ask rule applies to artifact reads; a `WebFetch` rule with no `domain:` doesn't.
 
 ## Organization admin
 
 Owners manage these in claude.ai admin settings (see [[enterprise-admin]]):
-- **Artifacts** toggle (Settings > Claude Code > Capabilities). Enterprise RBAC can scope it by role.
-- **Enable artifact connectors** (Settings > Capabilities).
+- **Artifacts** toggle (Organization settings > Artifacts). Enterprise RBAC can scope it by role.
+- **Enable artifact connectors** (Organization settings > Capabilities).
 - **External sharing** for public links. Turning it off blocks existing public links.
-- Retention periods for private and shared artifacts (Settings > Data & privacy controls).
-- Audit log events `claude_artifact_*`.
-- On restricted networks, allowlist `*.claudeusercontent.com` alongside `claude.ai`. Optionally allow `fonts.googleapis.com`/`fonts.gstatic.com` and the four CDN hosts. If you block them, use a fast rejection rather than a silent drop.
-- Compliance API: `GET /v1/compliance/code/artifacts`, `GET /v1/compliance/code/artifacts/{artifact_id}/versions/{version_id}`, `DELETE /v1/compliance/code/artifacts/{artifact_id}`.
+- Retention periods for private and shared artifacts (Organization settings > Data and privacy).
+- Enterprise audit: the Compliance API Activity Feed (activity types containing `artifact`).
+- On restricted networks, allowlist `*.claudeusercontent.com` alongside `claude.ai`. Optionally allow `fonts.googleapis.com`/`fonts.gstatic.com` (blocked fonts fall back) and the CDN hosts `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `cdn.tailwindcss.com`, `code.jquery.com`, `unpkg.com` (a blocked library has no fallback). If you block them, use a fast rejection rather than a silent drop.
+- Compliance API: `GET /v1/compliance/apps/code/artifacts`, `GET /v1/compliance/apps/code/artifacts/{artifact_id}/versions/{version_id}`, `DELETE /v1/compliance/apps/code/artifacts/{artifact_id}`.

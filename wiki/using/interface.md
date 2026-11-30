@@ -15,11 +15,12 @@ sources:
   - raw/docs/official/common-workflows.md
   - raw/docs/official/whats-new__2026-w14.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[slash-commands]]", "[[settings]]", "[[ide-integrations]]", "[[costs-and-usage]]", "[[claude-md-and-memory]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [keyboard-shortcuts, keybindings-json, output-style, status-line, screen-reader-mode]
 ---
 
@@ -52,8 +53,11 @@ How to shape the Claude Code terminal UI. Commands are listed in [[slash-command
 | `Ctrl+J`, or `\` then `Enter` | Newline without submitting |
 | `Ctrl+L` | Redraw a garbled screen, keeping input and conversation |
 | `Ctrl+Enter` or `Ctrl+X` `Ctrl+S` | Send queued messages now (`chat:sendNow`); see below |
+| `Ctrl+X` `Ctrl+K` | Stop all running background subagents and turn off artifact auto-replies for the session; press twice within 3 seconds (`chat:killAgents`) |
 
 **Send now.** Queued messages go out in the order typed, with your draft behind them. Shell commands, subagents, and other backgroundable work move to the background and Claude reads your messages in the same turn; if Claude is only writing, the turn is interrupted instead. In shell mode the key only queues. Terminals without extended keys deliver `Ctrl+Enter` as `Enter`, so `Ctrl+X Ctrl+S` works everywhere. Queued messages show in gray until Claude starts on them.
+
+**Cleared drafts.** After `Ctrl+C` clears the prompt, `Up` on the empty prompt brings the draft back (v2.1.288 or later); after you send something, `Up` steps back through the ten most recent cleared drafts of the session, with pasted text and images (v2.1.292 or later). In fullscreen, `Ctrl+R` opens a history search dialog (`Ctrl+S` cycles session, project and all projects); it also finds long pasted text by a word from it (v2.1.314 or later).
 
 Readline editing works too: `Ctrl+A`/`Ctrl+E` for start and end of line, `Ctrl+W`/`Ctrl+U`/`Ctrl+K` for deleting, `Ctrl+Y` to paste back, and `Alt+B`/`Alt+F` to move by word. On macOS, Option shortcuts need the terminal's "Use Option as Meta Key" setting; in iTerm2, set the Option keys to "Esc+". `/focus` shows only your last prompt, a one-line tool summary, and the final response. `/color` tints the prompt bar for the session.
 
@@ -82,19 +86,21 @@ Run `/keybindings` to create or open `~/.claude/keybindings.json`. Changes apply
 - **Text fields:** a bare letter, digit, or Space you bind still types into a dialog's text field (such as the `Other` answer); keys with Ctrl, Alt, or Cmd, and non-printing keys, still run their bindings.
 - **Errors:** invalid entries produce warnings; start with `claude --debug` to see details.
 
-**Vim mode** is set in `/config` → Editor mode, or with `"editorMode": "vim"`. Vim keys can't be remapped in the keybindings file, but `vimInsertModeRemaps` maps sequences such as `jj` to Escape. In INSERT mode, `Enter` still submits.
+**Vim mode** is set in `/config` → Editor mode, or with `"editorMode": "vim"`. Vim keys can't be remapped in the keybindings file, but `vimInsertModeRemaps` maps sequences such as `jj` to Escape. In INSERT mode, `Enter` still submits. NORMAL mode motions include `f`/`F`/`t`/`T{char}`, `%` to the matching bracket (v2.1.301 or later, also as `d%`/`c%`/`y%`) and `d0`/`c0`/`y0` (v2.1.281 or later). Typing your own answer to a question, `Esc` twice cancels it.
 
 ## Terminal fixes
 
 | Problem | Fix |
 |:--|:--|
 | Shift+Enter submits | Works natively in Ghostty, Kitty, iTerm2, WezTerm, Warp, Apple Terminal, and Windows Terminal. In VS Code, Cursor, Devin Desktop, older Alacritty, and Zed, run `/terminal-setup` once. In gnome-terminal and JetBrains terminals, use `Ctrl+J` |
-| No alert when Claude finishes | Desktop notifications fire by default in Ghostty, Kitty, and iTerm2. Elsewhere set `"preferredNotifChannel": "terminal_bell"` or add a Notification hook |
+| No alert when Claude finishes | Desktop notifications fire by default in Ghostty, Kitty, and iTerm2 (iTerm2 needs its alert settings on); Apple Terminal sends a silent bell only when its profile's audible bell is off. Over SSH from outside tmux, set `preferredNotifChannel` to your local terminal's value (`iterm2`, `kitty` or `ghostty`). Elsewhere set `"preferredNotifChannel": "terminal_bell"` or add a Notification hook |
 | Shift+Enter or notifications break in tmux | Add `set -g allow-passthrough on`, `set -s extended-keys on`, `set -as terminal-features 'xterm*:extkeys'` to `~/.tmux.conf` |
 | Backspace deletes a word on Windows | `CLAUDE_CODE_BS_AS_CTRL_BACKSPACE=0` |
 | Flicker or jumping scrollback | Fullscreen rendering (below), or `CLAUDE_CODE_FORCE_SYNC_OUTPUT=1` if only the flicker bothers you |
 
 Pastes over 800 characters or three lines collapse to a `[Pasted text #1 +120 lines]` placeholder but are sent in full. Invisible Unicode characters (tag characters, bidirectional controls, zero-width spaces) are stripped on Enter; if any were removed, that Enter sends nothing and the cleaned prompt returns for review. Prompts passed on the command line are cleaned and sent directly. Claude sees pasted text marked as pasted, and is told to follow instructions inside it only where your typed message asks. Recalled prompts resend collapsed pastes from `~/.claude/paste-cache/` until `cleanupPeriodDays` removes them. Pasted and attached images are saved where Claude can open them as files without a permission prompt.
+
+A terminal that implements the OSC 7501 Program Status Protocol can show whether each interactive session is working, waiting or done (v2.1.295 or later; not for background sessions, and not when `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`). Set `maxProseWidth` in settings to wrap Claude's prose at a set number of columns in wide terminals.
 
 **Themes.** `/theme` offers auto (follows the terminal background), light and dark, colorblind-friendly `dark-daltonized` and `light-daltonized`, ANSI themes, and custom themes. Choose **New custom theme…** to create one; it is saved as `~/.claude/themes/<slug>.json` and selected as `custom:<slug>`.
 
@@ -167,16 +173,21 @@ Cost-related fields are explained in [[costs-and-usage]].
 - **Settings:** `"voice": { "enabled": true, "mode": "tap", "autoSubmit": true }`. The `language` setting picks the dictation language, falling back to English.
 - **Space:** starts dictation only where it would type into the prompt, not in the transcript viewer or vim NORMAL mode.
 - **Cancel:** `Esc` or `Ctrl+C` discards the recording and restores the prompt, without interrupting Claude or counting toward exit.
+- **Agent view:** in hold mode, dictation also works in the dispatch input and peek-panel reply.
 - **Rebinding:** bind `voice:pushToTalk` to a modifier combo such as `meta+k` to skip the hold warmup and dictate from anywhere.
 
 The VS Code extension supports dictation too ([[ide-integrations]]).
+
+## You should know
+
+A built-in mod, off by default (v2.1.287 or later, direct Anthropic API connections only), has a tool-less side agent reread the conversation during longer tasks and show one short note above the prompt, such as a tradeoff Claude chose without flagging. Type the choice's digit into an empty prompt to answer. Enable it with `/plugin enable cc-plugin-you-should-know@builtin`, disable it the same way with `disable`. Its checks are background requests to your session's model and count toward usage; `CLAUDE_CODE_YOU_SHOULD_KNOW_DEBUG=1` shows them.
 
 ## Fullscreen rendering
 
 Fullscreen is a flicker-free renderer on the terminal's alternate screen, with mouse support and flat memory in long conversations. It is in research preview. Switch with `/tui fullscreen` (the conversation relaunches intact and the choice is saved) and back with `/tui default`, or launch with `CLAUDE_CODE_NO_FLICKER=1 claude`.
 
 - **Search:** use `Ctrl+O` for the transcript, then `/` to search or `[` to write it to scrollback.
-- **Menus:** click an option to choose it; the mouse wheel scrolls long select menus.
+- **Menus:** click an option to choose it (multi-select menus toggle and have a submit button); long lists get a draggable scrollbar with arrows (v2.1.281 and v2.1.286 or later). `Cmd`/`Ctrl` plus click opens URLs and file paths. `/scroll-speed` adjusts wheel speed. `/diff` opens a diff panel beside the conversation.
 - **Selection:** in-app selection copies on mouse release. Hold `Shift` (`Option` in iTerm2, `Fn` in Terminal.app) for native selection.
 - **Mouse:** `CLAUDE_CODE_DISABLE_MOUSE=1` turns off mouse capture entirely. `CLAUDE_CODE_DISABLE_MOUSE_CLICKS=1` keeps wheel scrolling but ignores clicks.
 
@@ -190,4 +201,5 @@ Screen reader mode replaces boxes, animations, and redraws with labeled linear t
   - Menus become numbered lists.
   - The bell rings when Claude finishes or needs an answer.
   - Turns carry OSC 133 markers, so jump-to-prompt keys work.
+- **Project settings can't turn it on:** `axScreenReader` and `CLAUDE_AX_SCREEN_READER` in a project's settings files are ignored; start with `--ax-screen-reader`, the shell variable, or your user settings. `CLAUDE_AX_STARTUP_QUIET_MS` changes the 3-second wait after the startup confirmation line, and `CLAUDE_AX_PREPARK_MS` the cursor park time.
 - **Other options:** `CLAUDE_CODE_ACCESSIBILITY=1` keeps a visible cursor for magnifiers, `prefersReducedMotion: true` calms animations, and `/theme` offers the daltonized themes.

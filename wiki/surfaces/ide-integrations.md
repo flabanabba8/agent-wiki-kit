@@ -9,11 +9,12 @@ sources:
   - raw/docs/official/commands.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[install-and-setup]]", "[[permissions-and-modes]]", "[[mcp]]", "[[plugins]]", "[[chrome-and-computer-use]]", "[[desktop-app]]"]
 created: 2026-09-15
-updated: 2026-09-25
+updated: 2026-11-14
 confidence: high
-last_verified: 2026-09-25
+last_verified: 2026-11-14
 aliases: [vs-code-extension, jetbrains-plugin, cursor-extension, ide-mcp-server, claude-code-in-intellij]
 ---
 
@@ -29,28 +30,28 @@ The **VS Code extension** is a graphical chat panel that also installs in Cursor
 | Insert file reference | `Option+K` / `Alt+K` inserts `@app.ts#5-10` | `Cmd+Option+K` / `Alt+Ctrl+K` inserts `@src/auth.ts#L1-99` |
 | Model-visible IDE tools | `mcp__ide__getDiagnostics`, `mcp__ide__executeCode` | `mcp__ide__getDiagnostics` |
 
-Both work with any paid Claude subscription or a Claude Console account; the standalone CLI install is in [[install-and-setup]].
+Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) or a Claude Console account; the standalone CLI install is in [[install-and-setup]].
 
 ## VS Code extension
 
 ### Install and open
 
 - Requires VS Code 1.94.0 or later.
-- Install "Claude Code" from the Extensions view or the Open VSX registry; it works in Cursor and forks such as Kiro.
+- Install "Claude Code" from the Extensions view or the Open VSX Registry; it works in Cursor and forks such as Devin Desktop or Kiro. The extension's version number is the bundled Claude Code version, so a feature needing v2.1.286 needs extension 2.1.286 or later. In an editor that can't install it, run `claude` in the integrated terminal; for dev containers see the devcontainer docs.
 - Open Claude from the Spark icon in the Editor Toolbar (shown only when a file is open), the Activity Bar sessions list, or the Command Palette.
 - If `ANTHROPIC_API_KEY` is set but you get the sign-in screen, launch VS Code with `code .` so it inherits your environment.
 - Typing `claude` in the integrated terminal requires the standalone CLI install, because the bundled copy is private.
 
 ### Prompt box
 
-- **Permission modes**: click the mode indicator to switch between Auto, Manual, Plan and Edit automatically. Plan opens the plan as a Markdown document that you can comment on inline. What each mode does is in [[permissions-and-modes]].
-- **Model and effort**: click the model name or choose **Switch model…** from the `/` menu. An **Effort** row appears for models that support effort levels; a level other than `max` is saved as that model's default under `modelSettings` in user settings, while `max` lasts one session.
+- **Permission modes**: click the mode indicator to switch between Auto, Manual, Plan and Edit automatically. From Claude Code v2.1.283 Auto is the built-in starting mode; earlier versions only on Pro, Max, Ultra and Team. Plan opens the plan as a Markdown document that you can comment on inline. What each mode does is in [[permissions-and-modes]].
+- **Model and effort**: click the model name or choose **Switch model…** from the `/` menu. Typing `/model` alone opens the picker (v2.1.284 or later). An **Effort** row appears for models that support effort levels, with an **Ultracode** switch under it when dynamic workflows are enabled and the model supports it; a level other than `max` is saved as that model's default under `modelSettings` in user settings, while `max` lasts one session.
 - **Command menu** (`/`):
-  - attach files and toggle extended thinking
+  - attach files and a **Thinking** switch in the Model section (absent on models where thinking can't be turned off; set `showThinkingSummaries` to `true` and reload to see summaries behind `Thought for 12s` labels)
   - a Customize section for MCP servers, commands, output styles, hooks, permissions and plugins, plus **Memory** (auto-memory toggles, memory folders, and viewing, editing or deleting a saved memory) and **Instructions** (editing the CLAUDE.md files)
   - hooks and permission rules that come from managed settings or plugins are read-only there
 - **Context**:
-  - Selected text is sent automatically, except from files matching `files.exclude`, `search.exclude` or (with `respectGitIgnore` on) `.gitignore`, where Claude gets at most the path. The open file's name is sent too, unless you turn off `attachOpenFile`.
+  - Selected text is sent automatically, except from files matching `files.exclude`, `search.exclude` or (with `respectGitIgnore` on) `.gitignore`, where Claude gets at most the path (chat panel only; the integrated terminal can still receive it, so add a `Read` deny rule). The open file's name is sent too. Turn off `attachSelection` (v2.1.300 or later) or `attachOpenFile` (v2.1.271 or later) to stop either, in the panel and in the integrated terminal; `Option+K` / `Alt+K` still inserts a selection as an @-mention.
   - Type `@` for fuzzy file or folder mentions, and `@terminal:name` to include a terminal's output.
   - Type `@browser` for Chrome tasks ([[chrome-and-computer-use]]).
   - Paste images, or hold `Shift` while dragging files in. An image can be sent without text. A paste over 800 characters or 2 line breaks is marked so Claude can tell it from typing, and invisible Unicode formatting characters are stripped.
@@ -58,21 +59,28 @@ Both work with any paid Claude subscription or a Claude Console account; the sta
   - a context-window meter
   - a prompt-cache clock that counts down the cache lifetime and turns red once the cache has likely expired
   - an agent count such as **2 agents**, which opens a map of subagents, background shells and other running tasks, each with a Stop; typed `/tasks` opens the same map
-- **Side questions**: `/btw <question>` answers in a side panel without adding to the conversation.
+- **Side questions**: `/btw <question>` answers in a side panel without adding to the conversation (v2.1.227 or later).
+- **Suggested prompts**: gray italic text in the empty prompt box; `Tab` accepts it, and `promptSuggestionEnabled: false` in `~/.claude/settings.json` (or `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `false`) turns it off. Each costs a short background request.
+- **Bookmarks**: **Bookmark response** on a response, reviewed in the Bookmarks panel or with `/bookmarks` (v2.1.286 or later).
+- **Files Claude sends you**: over Remote Control, the `SendUserFile` tool shows a row you click to open the file (v2.1.295 or later); network-host paths aren't linked.
+- **Math**: LaTeX in responses is typeset from v2.1.301 (`$$ $$`, `\[ \]`, `$ $`, `\( \)` and fenced `math` blocks), not in terminal mode.
+- **Stop**: clicking **Stop** or `Esc` ends the turn; background agents keep running until they finish or you stop them from the map (v2.1.286 or later).
 - **Focus view**: `Ctrl+Option+F` / `Ctrl+Alt+F` hides tool calls and thinking behind expandable rows.
 - **Typed commands open dialogs**:
-  - `/usage` opens Account & usage; on Vertex, Bedrock, Foundry and API keys it shows session cost and tokens instead of plan limits.
+  - `/usage` opens Account & usage; on Vertex, Bedrock, Foundry and API keys it shows session cost and tokens instead of plan limits, plus recommendations such as trimming a large `CLAUDE.md` with a **Fix** button (v2.1.305 or later, hidden while Remote Control is connected).
   - `/plugins` opens the plugin manager with user, project or local scopes ([[plugins]]); `/mcp` adds, removes, enables and authenticates servers ([[mcp]]).
   - `/status`, `/sandbox`, `/chrome`, `/export`, `/skills` (each skill's visibility, such as **On** or **Name only**, changeable except on **locked** rows), `/tasks`, `/copy`, `/logout`, `/hooks`, `/memory` (view, edit and delete saved memories) and `/rewind` open their dialogs; `/plan` enters plan mode (with a task, starts planning it) or shows the plan; `/plan open` opens the plan file.
 - **Billed classifier fallback**: when auto mode falls back to billed classifier requests, the VS Code and JetBrains panels ask Continue or Stop.
 
 ### Sessions, tabs and checkpoints
 
-- **Session history** has **Local** and **Web** tabs. The Web tab lists cloud sessions started with a GitHub repository ([[claude-code-on-the-web]]). It needs a Claude.ai subscription sign-in, and local changes are not synced back.
+- **Session history** has **Local** and **Web** tabs. The Web tab lists cloud sessions (only the open folder's repository when it is a GitHub repo) and your Remote Control sessions; a Remote Control session from the open folder reopens the local conversation instead of downloading a copy ([[claude-code-on-the-web]]). It needs a Claude.ai subscription sign-in, and changes to a downloaded copy are not synced back. Clicking a conversation that another Claude process still has open shows a notice with **Open here anyway** (wait about 10 minutes if the extension just restarted); `claudeProcessWrapper` skips the check.
+- **Filter**: **Active** and a status funnel (**Needs input**, **Working**, **Completed**, **Open**, **Closed**) narrow the Activity Bar list (v2.1.271 or later); archived sessions are hidden while a filter is on.
 - **Auto-archive**: sessions inactive for 14 days move to **Archived sessions** unless they are open, unread or grouped; the **Archived sessions** header can unarchive all at once. Change this with `archiveInactiveSessions` (`1`, `2`, `7`, `14`, or `0` to turn it off).
 - **Parallel conversations**: use **Open in New Tab** (`Cmd+Shift+Esc` / `Ctrl+Shift+Esc`), which opens beside your current editor group, or **Open in New Window**. A blue tab dot means a pending permission request; orange means Claude finished while hidden.
 - **Shared history**: the extension and CLI share conversation history, so `claude --resume` in a terminal can pick up an extension conversation.
 - **Reviewing edits**: the proposed-change diff has **Accept this change** / **Reject this change** buttons under each change (also **Accept/Reject Change at Cursor** in the Command Palette); diffs over 100 changes are reviewed as a whole file.
+- **After a reload**: Claude continues an interrupted step (`continueAfterReload`); a step interrupted in plan mode stops with a notice instead. A conversation whose last two opens didn't finish stays closed with an **Open it anyway** notice. `CLAUDE_CODE_RESUME_*` variables have no effect in the panel.
 - **Rewind**: hover a message and choose **Fork conversation from here**, **Rewind code to here**, or **Fork conversation and rewind code** ([[sessions-and-checkpoints]]).
 
 ### Key extension settings
@@ -89,6 +97,7 @@ Both work with any paid Claude subscription or a Claude Console account; the sta
 | `disableLoginPrompt` | `false` | Skip auth prompts (third-party providers) |
 | `allowDangerouslySkipPermissions` | `false` | Add Bypass permissions to the mode selector |
 | `claudeProcessWrapper` | unset | Executable that launches Claude, such as a separately installed `claude` |
+| `attachSelection` / `attachOpenFile` | `true` | Send your selected text / open file with messages |
 | `lockEditorGroups` | `true` | Lock the editor groups Claude opens tabs in, so your files open elsewhere |
 | `scrollToBottomOnSend` | `true` | Scroll to the bottom when you send |
 | `continueAfterReload` | `true` | Continue the step a window reload interrupted (under an hour old, not open elsewhere) |
@@ -115,6 +124,15 @@ open "vscode://anthropic.claude-code/open?prompt=review%20my%20changes"   # xdg-
 
 For CLI-only features, run `claude` in the integrated terminal. If you run `claude` in an external terminal, use `/ide` to connect it to VS Code.
 
+### Trust, sign-in and plugins
+
+- The extension asks for Claude Code trust before the first session in an untrusted folder; declining leaves the folder's settings and MCP servers unused. In an untrusted folder the extension is off, and the note says how to turn it on.
+- Sign-in offers a Console sign-in that creates no API key, and a Claude apps gateway sign-in from the panel. A warning shows above the prompt box when both an auth token and an API key are set.
+- Pasting a redirect URL finishes MCP server sign-in from the panel in SSH, WSL and container windows.
+- Prompts over 50,000 characters stay in the box with a notice instead of being cut off.
+- The plugin manager asks **Disable for me** or **Disable for everyone** (or **Uninstall for everyone**, which keeps saved data) for plugins your project's shared `.claude/settings.json` turns on, and shows a short reason when a plugin failed to load. A plugin install link validates the plugin name (at most 100 ASCII characters) and a `marketplace` source (no local path, `http://` or credentials in an `https://` URL; pin a ref with `%23`); failures read `Invalid plugin installation URL`.
+- `CLAUDE_CODE_DISABLE_CFC_PROMPT` also stops the extension adding Claude in Chrome instructions to messages; the browser tools stay available ([[chrome-and-computer-use]]).
+
 ### Third-party providers
 
 Turn on **Disable Login Prompt**, then configure Bedrock, Agent Platform or Foundry in `~/.claude/settings.json` ([[cloud-providers]]). Features that need a claude.ai account are unavailable: plan usage bars, voice dictation and the Web tab.
@@ -133,7 +151,7 @@ The plugin works with IntelliJ IDEA, PyCharm, WebStorm, GoLand and most other Je
 
 1. Install the CLI. Without `claude` on PATH, the plugin shows "Cannot launch Claude Code".
 2. Install the Claude Code plugin from the JetBrains Marketplace and restart the IDE.
-3. Run `claude` in the IDE's integrated terminal, or `/ide` from an external terminal, which confirms with `Connected to IntelliJ IDEA.` and installs the plugin if the IDE lacks it. `claude --ide` connects at startup when exactly one valid IDE is available.
+3. Run `claude` in the IDE's integrated terminal, or `/ide` from an external terminal, which confirms with `Connected to IntelliJ IDEA.`; install the plugin yourself first. `claude --ide` connects at startup when exactly one valid IDE is available.
 
 **Configuration**
 

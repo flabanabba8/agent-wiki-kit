@@ -48,6 +48,9 @@ IGNORED = {"raw/README.md"}
 
 # Captures that were saved without a SOURCE header.
 OVERRIDES = {
+    "raw/articles/interpretable-context-methodology-2026-03-18.pdf": "https://arxiv.org/pdf/2603.16021v2",
+    "raw/articles/interpretable-context-methodology-2026-03-18.txt": "https://arxiv.org/abs/2603.16021v2",
+    "raw/articles/ponytail-research-2026-10-29/jetbrains-2026-07-28.txt": "https://blog.jetbrains.com/ai/2026/07/ponytail-skill-claude-tested/",
     "raw/docs/toolaria/README.md": "https://raw.githubusercontent.com/Sahil-SS9/Toolaria/main/README.md",
     "raw/docs/toolaria/ARCHITECTURE.md": "https://raw.githubusercontent.com/Sahil-SS9/Toolaria/main/docs/ARCHITECTURE.md",
     "raw/docs/toolaria/DESIGN.md": "https://raw.githubusercontent.com/Sahil-SS9/Toolaria/main/docs/DESIGN.md",
@@ -69,7 +72,8 @@ GENERATED = {
     "raw/docs/official/llms.txt": "official",
     "raw/docs/official/MANIFEST.txt": "official",
 }
-LOCAL_ONLY = {  # produced on this machine, not downloadable
+LOCAL_ONLY = {
+    "raw/articles/ponytail-research-2026-10-29/academic-screening.md": "local abstract-level screening note; primary arXiv URLs and version dates are recorded in the file",  # produced on this machine, not downloadable
     "raw/docs/mem0/": "introspection of the installed mem0ai package; regenerate by inspecting mem0.Memory in the project venv",
 }
 
