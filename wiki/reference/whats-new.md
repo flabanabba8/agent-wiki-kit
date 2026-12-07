@@ -18,11 +18,12 @@ sources:
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.326-to-2.1.332.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[overview]]", "[[glossary]]", "[[models-and-effort]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-code-release-timeline, new-features-2026, weekly-digest, feature-history]
 valid_until: 2027-03-15
 ---
@@ -30,6 +31,33 @@ valid_until: 2027-03-15
 # What's New in 2026
 
 Current features by the month they landed, newest first; each line links the page that owns the detail.
+
+## Releases 2.1.333 to 2.1.337
+
+- `/access` lists the verification programs your claude.ai account is in, such as the Cyber Verification Program, and `/claude-api harness-audit` finds agent harness code written for older models and proposes fixes as a diff — [[slash-commands]]
+- `/model` shows a search box when the list has more than 25 models, and `/config` has an Auto-compact window row that sets the size `/autocompact` sets — [[models-and-effort]], [[context-window]]
+- `/desktop` and `claude --desktop` work on Linux desktops and on Windows Arm computers — [[desktop-app]]
+- `claude mcp add --web` adds a remote MCP server as a claude.ai connector on paid plans — [[mcp]]
+- `/plugin install <git address>` installs a plugin from a `git@`, `https://` or `owner/repo` address, and `claude plugin list --json` reports `requiredByOrganization` — [[plugins]]
+- An `Interrupt` hook event fires when a turn is interrupted, and hooks receive `built_in` in MCP server details — [[hooks]]
+- Hooks, a status line and a base URL for Bedrock, Mantle, Agent Platform and Foundry connections apply from organizations managed in Anthropic's Enterprise Admin Console; the `allowedAdminConsoleOrgUUIDs` managed setting applies such an organization's settings after sign-in and, unlike `forceLoginOrgUUID`, still allows API keys and tokens — [[enterprise-admin]]
+- `disableWindowsBashCommandSplit` managed setting turns off the split of long Windows Bash commands — [[settings]]
+- `claude -p` and SDK runs end with `is_error: true` and exit 1 when auto mode could not check an action; `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` opts out — [[permissions-and-modes]]
+- Auto-compact's per-model auto setting is near 400K on most current 1M models, `-p` and SDK runs too — [[context-window]]
+- `CLAUDE_CODE_WEBFETCH_SILENCE_MS` limits how long WebFetch waits with no data (30 seconds by default), and `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` lengthens the default limit of background shell commands in Agent SDK and cloud sessions — [[environment-variables]], [[tools-reference]]
+- `CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS` lets unattended retry mode end a subagent's wait at some usage limits — [[environment-variables]]
+- `/code-review` follows REVIEW.md files, including folder-level ones — [[ci-cd-and-code-review]]
+- Fast mode on the Anthropic API covers Fable 5.2, Opus 5.5 and Opus 5; requests on Opus 4.8 fail while it is on — [[models-and-effort]]
+- VS Code adds the `claudeCode.newLook` panel setting and `claudeCode.openSessionsInActiveGroup` — [[ide-integrations]]
+- Claude can stop one agent of a running workflow while the others continue — [[workflows]]
+- A running skill offers "Run in background" in Desktop, cloud and Remote Control sessions — [[skills]]
+- `claude plugin validate` lists a plugin's `Runs` and warns about files in `bin/`; plugins installed in another terminal load without `/reload-plugins`; the mods API adds session, streaming and compare-and-set calls — [[plugins]]
+- `/mcp enable` and `/mcp disable` with no name open the MCP screen; `allowedMcpServers` no longer blocks the Artifacts server — [[mcp]]
+- Computer use approvals on macOS end after 2 hours idle and 24 hours at most — [[chrome-and-computer-use]]
+- `claude gateway --check config`, `spend_limit_reached` on the spend-limit 429, and `cacheWrite5m`/`cacheWrite1h` pricing keys — [[llm-gateways]]
+- Cloud scheduled tasks can run once or on a cron schedule, and Owners can limit linked GitHub organizations — [[routines-and-scheduling]], [[claude-code-on-the-web]]
+- Artifact asset uploads accept files up to 32 MiB — [[artifacts]]
+- `CLAUDE_CODE_DISABLE_POWERSHELL_PARSER_OVERLAP=1` stops a slow PowerShell parser before its retry — [[environment-variables]]
 
 ## Releases 2.1.326 to 2.1.332
 

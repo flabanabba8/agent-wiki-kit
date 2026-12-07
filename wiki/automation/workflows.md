@@ -6,12 +6,13 @@ sources:
   - raw/docs/official/workflows.md
   - raw/docs/official/agents.md
   - raw/docs/changelog-2.1.275-to-2.1.278.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
   - raw/docs/official/env-vars.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[skills]]", "[[models-and-effort]]", "[[costs-and-usage]]", "[[worktrees-and-background-work]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [dynamic-workflows, workflow-tool, ultracode, deep-research, orchestrate-subagents]
 valid_until: 2027-03-15
 ---
@@ -45,7 +46,7 @@ A workflow fits a codebase-wide bug sweep, a 500-file migration, research whose 
   The keyword works only in prompts you type yourself. It does nothing in a `-p` prompt, a scheduled task, a webhook payload, or a relayed PR comment. To use the word without asking for a workflow, put it in backticks for one prompt. If it is already highlighted, press Backspace right after the word or press `Alt+W` (`Option+W` on macOS with Option as Meta). To stop it for every prompt, turn off "Ultracode keyword trigger" in `/config`.
 - Turn on **ultracode** for the whole session: press `Tab` on the `/effort` slider to flip the **Ultracode** toggle then `Enter`, run `/effort ultracode`, or launch with `claude --effort ultracode` (which also sets `xhigh` effort). Claude then plans a workflow, sometimes several in a row, for every substantive task, at whichever effort level the session runs at. That uses more tokens and time per request and reaches subscription limits sooner. Turn it off with `/effort ultracode off`. The `ultracode` setting makes it the default for new sessions (see [[models-and-effort]]). While ultracode is on, the `Large workflow` warning, the session's concurrent-subagent limit for Agent-tool subagents and the first-launch approval in auto mode don't apply.
 
-Example prompt shapes: "use a workflow to run npx tsc --noEmit and keep fixing until the type check passes or two rounds make no progress", or "…migrate every component under src/components/ to TypeScript, each file in its own isolated copy".
+Example prompt shapes: "use a workflow to run tsc --noEmit and keep fixing until the type check passes or two rounds make no progress", or "…migrate every component under src/components/ to TypeScript, each file in its own isolated copy".
 
 ## Approval
 
@@ -62,7 +63,7 @@ In `-p` and the SDK, a workflow can start through an allow rule (`Workflow` or `
 
 ## Watch and manage runs
 
-Run `/workflows` to list runs and open one's progress view (it opens a lone run directly; `x` in the list stops a run). You can also expand the run's line in the task panel below the input.
+Run `/workflows` to list runs and open one's progress view (it opens a lone run directly; `x` in the list stops a run). Claude can stop one running agent of a workflow while the others continue (v2.1.333+). You can also expand the run's line in the task panel below the input.
 
 | Key | Action |
 |---|---|
@@ -127,7 +128,7 @@ Before editing a saved script, run the `/workflow-authoring` bundled skill. Afte
 |---|---|
 | Concurrent agents | Up to 16 by default (fewer with fewer CPUs); `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` sets 1 to 256 |
 | Items per `parallel()`/`pipeline()` call | 4,096 (longer lists are rejected with an error) |
-| Agents per run | 1,000 |
+| `agent()` calls per run | 1,000 |
 | Mid-run user input | None, apart from agent permission prompts and usage-limit waits |
 | Fan-out cache stagger | Matching agents wait up to `CLAUDE_CODE_WORKFLOW_PREFIX_STAGGER_MS` (default `5000`, `0` disables) so they can reuse the first agent's prompt cache |
 

@@ -40,7 +40,7 @@ related: ["[[open-models]]", "[[permissions-and-modes]]", "[[sandboxing-and-secu
 created: 2026-09-15
 updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [codex-cli, openai-codex, gpt-6-sol, gpt-6-luna, gpt-6-astra-prompting, codex-cli-vs-claude-code, codex-compared-with-claude-code, switching-from-codex-to-claude-code, agents-md]
 valid_until: 2027-03-15
 ---

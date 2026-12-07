@@ -13,9 +13,9 @@ sources:
   - raw/docs/official/jetbrains.md
 related: ["[[install-and-setup]]", "[[settings]]", "[[network-config]]", "[[context-window]]", "[[mcp]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-code-not-working, fix-claude-code, claude-doctor, common-error-messages]
 ---
 
@@ -43,7 +43,8 @@ Find the symptom, apply the fix. Configuration lives on the owning pages: [[sett
 - **`curl: (35) TLS connect error`, `unable to get local issuer certificate`, `SELF_SIGNED_CERT_IN_CHAIN`.** Missing CA certificates or a TLS-inspecting proxy. Install `ca-certificates`, or pass `curl --cacert` your corporate CA, then set `NODE_EXTRA_CA_CERTS` for Claude Code itself.
 - **`CRYPT_E_NO_REVOCATION_CHECK` or `CRYPT_E_REVOCATION_OFFLINE` on Windows.** Revocation lookup blocked: use `curl --ssl-revoke-best-effort`, or the PowerShell or WinGet installer.
 - **`The connection dropped while downloading the update`, `Download timed out`.** A proxy cutting a long transfer. Rerun `claude update`, set `HTTPS_PROXY` if needed, and have the network team allow `downloads.claude.ai`.
-- **`Temp directory ... Refusing to use it`, `ENOSPC: no space left on device, mkdir`.** Startup can't create or trust its private `claude-<uid>` temp directory: free disk space, remove the named entry (or `chmod 0700` it), or set `CLAUDE_CODE_TMPDIR` to a directory you control.
+- **`Temp directory ... Refusing to use it`, `ENOSPC: no space left on device, mkdir`.** Startup can't create or trust its private `claude-<uid>` temp directory: free disk space, for `is not a directory` remove the symlink the error names (not its target), for `is not readable` run `chmod 0700` on it, and for `owned by uid` set `CLAUDE_CODE_TMPDIR` to a directory you control (that works for any of these).
+- **`did not return a version` from `claude update` or `claude install`.** Run `curl -s https://downloads.claude.ai/claude-code-releases/latest` (`curl.exe` in PowerShell); if the output isn't a version number, allow `downloads.claude.ai` through your filter or proxy, then retry.
 - **Windows: neither Git Bash nor PowerShell found.** Add `C:\Windows\System32\WindowsPowerShell\v1.0\` to `PATH`, or point `CLAUDE_CODE_GIT_BASH_PATH` at a file named `bash.exe` or `sh.exe`.
 
 - **`Auto-update failed · Run claude doctor` in the footer.** The background update didn't install; keep working, and run `claude update` in a shell to finish it or see the error.
@@ -83,7 +84,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **PowerShell vanished on Windows.** Denying Bash, even a scoped rule like `Bash(git push *)`, turns the PowerShell tool off; add a scoped `PowerShell(...)` deny rule instead ([[tools-reference]]).
 - **`Configuration error in ~/.claude.json`, or the file was empty.** Run the printed `cp` line to restore a backup from `~/.claude/backups/`; with no usable backup it starts with defaults and you re-add `user` and `local` MCP servers.
 - **`WebFetch cannot fetch localhost`.** WebFetch refuses dotless hostnames; Claude uses `curl` through Bash instead.
-- **Your own setup is the suspect.** Try `claude --safe-mode`; if it persists, `cd /tmp && CLAUDE_CONFIG_DIR=/tmp/claude-clean claude`. Managed settings still apply in both.
+- **Your own setup is the suspect.** Try `claude --safe-mode`; if it persists, `cd /tmp && CLAUDE_CONFIG_DIR=/tmp/claude-clean claude`. Managed policy still applies in both; safe mode turns off managed skills, `CLAUDE.md` files and MCP servers.
 
 ## MCP servers
 
@@ -92,7 +93,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **`.mcp.json` never loads.** It belongs at the repository root with servers under `mcpServers`, not inside `.claude/` and not in `settings.json`.
 - **Server starts without its variables.** Set per-server `env` inside its `.mcp.json` entry.
 - **Output warnings or truncation.** Output is warned about above 10,000 tokens and capped at 25,000; raise `MAX_MCP_OUTPUT_TOKENS`.
-- **`MCP tool ... (passed via --permission-prompt-tool) not found`.** Check `claude mcp list` and the `mcp__<server>__<tool>` name; raise `MCP_TIMEOUT` for servers slower than 30 seconds to start.
+- **`MCP tool ... (passed via --permission-prompt-tool) not found`.** Rerun with `--output-format stream-json --verbose` and confirm the `init` line's `mcp_servers` lists the server as `connected`, and check the `mcp__<server>__<tool>` name; raise `MCP_TIMEOUT` for servers slower than 30 seconds to start.
 - **`MCP server "<name>" needs you to sign in again`, `requires re-authorization`.** A remote server rejected its credential mid-session: select it in `/mcp` and sign in again.
 - **`MCP server "<name>" was not saved to ~/.claude.json`.** Other Claude Code processes hold the file lock (the command waits 10 to 20 seconds); retry with `CLAUDE_CODE_CONFIG_LOCK_WAIT_MS=60000`, or make the file writable or leave the sandbox.
 - **`MCP server "<name>" tool "<tool>" timed out ... The server asked the user a question` in `-p`.** An elicitation went unanswered: add an `Elicitation` hook, answer in the SDK's `onElicitation`, raise the server's `timeout`, or use an interactive session.
@@ -108,7 +109,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 
 - **High CPU or memory.** Past 2.5GB of heap a critical memory warning appears: restart and `claude --continue`, or `/compact` outside fullscreen rendering. Add build directories to `.gitignore` and test `claude --safe-mode`. Otherwise `/heapdump` writes a heap snapshot and a `-diagnostics.json` to `~/Desktop`; share only the diagnostics file, since the snapshot holds your conversation and credentials.
 - **`Autocompact is thrashing: the context refilled to the limit...`.** Something refills the window after each compaction: read files in ranges, `/compact` with narrow instructions, use a subagent, or `/clear`.
-- **`Prompt is too long`, shown interactively as `Context limit reached`.** `/compact` or `/clear`; a single exchange can't be compacted, so cut attachments ([[context-window]]).
+- **`Prompt is too long`, shown interactively as `Context limit reached`.** `/compact` or `/clear`; a single exchange can't be compacted, so cut attachments. If `/autocompact` shows `auto (400k tokens)`, run `/autocompact 1M` ([[context-window]]).
 - **`Error during compaction: Conversation too long`.** `Esc` twice, step back several turns, then `/compact`; or `/clear`.
 - **`Request too large (max 32MB)`.** Too many images and attachments; `/compact` or step back past them.
 - **Hangs or freezes.** `Ctrl+C`, restart the terminal if needed, then `claude --resume` in the same directory.
@@ -131,8 +132,8 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **Clipboard commands such as `pbcopy` fail under sandboxing.** Have Claude print the content and use `/copy`, which runs outside the sandbox and also saves a file. Adding `pbcopy *` to `excludedCommands` doesn't unsandbox a piped call on its own.
 - **Copied text doesn't reach a local clipboard over SSH.** Claude Code sends OSC 52 and your terminal decides: hold the native-selection key (`Fn` in Terminal.app, `Option` in iTerm2) or set `CLAUDE_CODE_DISABLE_MOUSE=1` on the remote machine.
 - **A large table is cut off.** Only the first 200 rows display; `/copy` takes every row.
-- **`Claude Code process exited with code N`.** Follow **View output logs** in VS Code, reproduce with `claude` in the same project, and run `claude doctor`.
-- **`The connection to Claude Code ended before this message completed`** (VS Code). Send the message again; if it repeats, run `claude` in a terminal to see the real error.
+- **`Claude Code process exited with code N`.** Follow **Show logs** in VS Code, reproduce with `claude` in the same project, and run `claude doctor`.
+- **`The connection to Claude Code ended. Your message may not have been processed`** (VS Code). Send the message again; if it repeats, run `claude` in a terminal to see the real error.
 - **`Could not locate the Claude CLI on PATH`** (VS Code, Windows PowerShell). Put the install directory in the user or system `PATH`, not your PowerShell profile, then restart VS Code.
 - **VS Code extension problems.** It needs VS Code 1.94.0 or later; the Spark icon needs an open file and a trusted workspace; on macOS Tahoe the system Game Overlay takes `Cmd+Esc`, so clear that checkbox or rebind **Claude Code: Focus input**.
 - **JetBrains: `/ide` reports no available IDEs.** Confirm the plugin is enabled, restart the IDE fully, launch `claude` from its integrated terminal, and install the plugin on the remote host for remote development ([[ide-integrations]]).

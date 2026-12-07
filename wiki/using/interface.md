@@ -16,11 +16,12 @@ sources:
   - raw/docs/official/whats-new__2026-w14.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[slash-commands]]", "[[settings]]", "[[ide-integrations]]", "[[costs-and-usage]]", "[[claude-md-and-memory]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [keyboard-shortcuts, keybindings-json, output-style, status-line, screen-reader-mode]
 ---
 
@@ -100,7 +101,7 @@ Run `/keybindings` to create or open `~/.claude/keybindings.json`. Changes apply
 
 Pastes over 800 characters or three lines collapse to a `[Pasted text #1 +120 lines]` placeholder but are sent in full. Invisible Unicode characters (tag characters, bidirectional controls, zero-width spaces) are stripped on Enter; if any were removed, that Enter sends nothing and the cleaned prompt returns for review. Prompts passed on the command line are cleaned and sent directly. Claude normally sees pasted text marked as pasted, and is told to follow instructions inside it only where your typed message asks; pastes can reach it unmarked, such as in your first session after an install. Recalled prompts resend collapsed pastes from `~/.claude/paste-cache/` until `cleanupPeriodDays` removes them. Pasted and attached images are saved where Claude can open them as files without a permission prompt.
 
-A terminal that implements the OSC 7501 Program Status Protocol can show whether each interactive session is working, waiting or done (v2.1.295 or later; not for background sessions, and not when `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`). Set `maxProseWidth` in settings to wrap Claude's prose at a set number of columns in wide terminals.
+A terminal that implements the OSC 7501 Program Status Protocol can show whether each interactive session is working, waiting or done (v2.1.295 or later; a background session reports status only while you are attached to it, v2.1.326 or later; not when `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`). Set `maxProseWidth` in settings to wrap Claude's prose at a set number of columns in wide terminals.
 
 **Themes.** `/theme` offers auto (follows the terminal background), light and dark, colorblind-friendly `dark-daltonized` and `light-daltonized`, ANSI themes, and custom themes. Choose **New custom theme…** to create one; it is saved as `~/.claude/themes/<slug>.json` and selected as `custom:<slug>`.
 
@@ -116,7 +117,7 @@ An output style sets Claude's role, tone, and response format for every response
 | Explanatory | Adds short `Insight` blocks in the conversation explaining choices |
 | Learning | Adds Insights, leaves `TODO(human)` pieces for you to write, and waits |
 
-Switch with `/output-style concise` (no argument lists styles; also works in `-p` mode), `/config` → **Output style**, or the VS Code `/` menu; all save to `.claude/settings.local.json`. Or set `"outputStyle": "Explanatory"`: the value is case-sensitive, and a non-matching name gives Default. Set it in `~/.claude/settings.json` for a cross-project default. A change takes effect on your next message.
+Switch with `/output-style concise` (no argument lists styles; also works in `-p` mode), `/config` → **Output style**, or the VS Code `/` menu; all save to `.claude/settings.local.json`. Or set `"outputStyle": "Explanatory"`: match the letter case of the style's name in that field. Set it in `~/.claude/settings.json` for a cross-project default. A change takes effect on your next message.
 
 A custom style is a Markdown file in `~/.claude/output-styles`, `.claude/output-styles`, or a plugin's `output-styles/` directory:
 
@@ -152,7 +153,7 @@ echo "[$MODEL] ${PCT}% context"
 
 - **Useful fields:**
   - Model and workspace: `model.display_name`, `workspace.current_dir`, `workspace.repo.name`
-  - Context and cost: `context_window.used_percentage`, `cost.total_cost_usd`
+  - Context and cost: `context_window.used_percentage` (`total_input_tokens` as a percentage of the auto-compact window, or of `context_window_size` when auto-compact is off), `cost.total_cost_usd`
   - Limits: `rate_limits.five_hour.used_percentage`, `rate_limits.seven_day.used_percentage`
   - Session state: `effort.level`, `fast_mode`, `session_name`, `vim.mode`, `worktree.name`, `pr.number`, `transcript_path`
 - **Updates:** the command runs at session start, after each assistant message, after `/compact`, and on permission-mode or vim changes. Runs are debounced by 300 ms. `refreshInterval` adds a timer, which helps for clocks or idle sessions.
@@ -168,7 +169,7 @@ Cost-related fields are explained in [[costs-and-usage]].
 - **Requirements:** a claude.ai account (not API keys, Bedrock, Agent Platform, or Foundry) and a local microphone, so not SSH or cloud sessions. Transcription doesn't count toward `/usage` limits.
 - **Modes:**
   - `/voice hold` (default): hold `Space` to talk and release to stop.
-  - `/voice tap`: tap `Space` to start, tap again to send; transcripts of three words or more auto-submit. Recording also stops after 60 seconds with no recognized words or 10 minutes total (v2.1.332 or later); the words stay in the prompt unsent. Press `Enter` to send them, or tap `Space` with the cursor at the end to add more.
+  - `/voice tap`: tap `Space` to start, tap again to send; transcripts of three words or more auto-submit. Recording also stops after 60 seconds with no recognized words or 10 minutes total (v2.1.332 or later); the words stay in the prompt unsent. Press `Enter` to send them, or tap `Space` with the cursor at the end to add more. In shell mode (`!`), the transcript is inserted and waits for `Enter` (v2.1.333 or later).
   - `/voice off` disables it.
 - **Settings:** `"voice": { "enabled": true, "mode": "tap", "autoSubmit": true }`. The `language` setting picks the dictation language, falling back to English.
 - **Space:** starts dictation only where it would type into the prompt, not in the transcript viewer or vim NORMAL mode.
@@ -187,7 +188,8 @@ A built-in mod, off by default (v2.1.287 or later, direct Anthropic API connecti
 Fullscreen is a flicker-free renderer on the terminal's alternate screen, with mouse support and flat memory in long conversations. It is in research preview. Switch with `/tui fullscreen` (it relaunches and saves the choice) and back with `/tui default` (`/tui classic` on v2.1.327 or later), or launch with `CLAUDE_CODE_NO_FLICKER=1 claude`.
 
 - **Search:** use `Ctrl+O` for the transcript, then `/` to search or `[` to write it to scrollback.
-- **Menus:** click an option to choose it (multi-select menus toggle and have a submit button); long lists get a draggable scrollbar with arrows (v2.1.281 and v2.1.286 or later). `Cmd`/`Ctrl` plus click opens URLs and file paths. `/scroll-speed` adjusts wheel speed. `/diff` opens a diff panel beside the conversation.
+- **Menus:** click an option to choose it (multi-select menus toggle and have a submit button); long lists get a draggable scrollbar with arrows (v2.1.281 and v2.1.286 or later). `Cmd`/`Ctrl` plus click opens URLs and file paths; clicking an underlined file path or tool-call file link shows the file beside the conversation (needs a git repository and a terminal at least 110 columns wide, other than VS Code's; v2.1.335 or later). `/scroll-speed` adjusts wheel speed. `/diff` opens a diff panel beside the conversation.
+- **Agent view:** `←` opens it on the first press right after you empty the prompt or step through prompt history (v2.1.337+).
 - **Selection:** in-app selection copies on mouse release. Hold `Shift` (`Option` in iTerm2, `Fn` in Terminal.app) for native selection.
 - **Mouse:** `CLAUDE_CODE_DISABLE_MOUSE=1` turns off mouse capture entirely. `CLAUDE_CODE_DISABLE_MOUSE_CLICKS=1` keeps wheel scrolling but ignores clicks.
 

@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[cli-reference]]", "[[skills]]", "[[context-window]]", "[[sessions-and-checkpoints]]", "[[models-and-effort]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [slash-command-list, claude-commands, in-session-commands, built-in-commands]
 ---
 
@@ -92,7 +92,7 @@ See [[permissions-and-modes]], [[settings]] and [[claude-md-and-memory]].
 | `/skill-doctor` | Per-skill context cost and usage, to find skills to turn off |
 | `/plugin [subcommand]` | Plugin menu, or `list`, `install`, `enable`, `disable` directly |
 | `/reload-plugins [--force]` | Apply plugin changes without restarting; `--force` accepts a prompt-cache reset |
-| `/mcp [reconnect <server>\|all\|enable\|disable [<server>\|all]]` | Manage MCP connections and OAuth |
+| `/mcp [(reconnect\|enable\|disable) (<server>\|all)]` | Manage MCP connections and OAuth; with `-p` and no argument, prints a text summary of server status |
 | `/agents` | Not in the menu; typed, it points you to asking Claude or editing `.claude/agents/` |
 | `/list-agents` | Subagents, teammates and sessions Claude can message. Alias `/peers` |
 | `/workflows` | Watch, pause, resume or save workflows |
@@ -114,7 +114,7 @@ See [[permissions-and-modes]], [[settings]] and [[claude-md-and-memory]].
 | `/remote-control` | Make this session available through Remote Control. Alias `/rc` |
 | `/remote-env` | Default cloud environment for CLI-started cloud sessions |
 | `/autofix-pr [prompt]` | Cloud session watching this branch's PR that pushes fixes for CI failures and review comments |
-| `/desktop` | Continue in the Desktop app (macOS, x64 Windows). Alias `/app` |
+| `/desktop` | Continue in the Desktop app; needs a Claude subscription, platform minimums are in the Desktop docs. Alias `/app` |
 
 See [[worktrees-and-background-work]], [[workflows]] and [[routines-and-scheduling]].
 
@@ -173,7 +173,7 @@ See [[costs-and-usage]].
 | `/theme`, `/color [color\|default]` | Color theme, including `auto`, daltonized, ANSI and custom themes; prompt bar color for this session |
 | `/output-style [style]` | List output styles or switch to one, e.g. `/output-style concise` |
 | `/tui [classic\|fullscreen]` | Switch renderer and relaunch; `default`, or `classic` on v2.1.327+, selects the classic renderer |
-| `/focus` | Toggle the focus view (fullscreen only) |
+| `/focus` | Toggle the focus view (last prompt, one-line tool summary, final response). In the terminal needs fullscreen and persists across sessions (`viewMode` overrides); from a Remote Control client it lasts for the current session only (v2.1.281+) |
 | `/scroll-speed` | Mouse-wheel scroll speed (fullscreen only) |
 | `/output-style [style]` | List output styles or switch, e.g. `/output-style concise` |
 | `/statusline` | Configure the status line |
@@ -195,13 +195,14 @@ See [[interface]].
 | `/web-setup` | Connect GitHub for cloud sessions using local `gh` credentials |
 | `/artifacts` | List (this session's first), attach, open or copy links to your artifacts; the `⧉` footer pill opens it |
 | `/slides [brief]` | (S) New Claude Slides presentation artifact from your brief (v2.1.265+; needs artifacts and the Slides template) |
-| `/artifact-capabilities`, `/artifact-diagramming` | (S) Load the reference for runtime capabilities a published artifact can use (connectors, file download); load diagramming guidance with inline SVG that reads in light and dark themes |
+| `/artifact-capabilities`, `/artifact-diagramming` | (S) Load the reference for runtime capabilities a published artifact can use (connectors, file download); load diagramming guidance with inline SVG that reads in light and dark themes; offered in some sessions that have artifacts (`/artifact-diagramming` v2.1.221+) |
+| `/access` | Read-only list of the verification programs your account is in, such as the Cyber Verification Program; needs a Claude subscription and v2.1.334+ |
 | `/motion [brief]` | (S) New Claude Motion animation artifact from your brief (v2.1.323+; Desktop app local sessions and cloud sessions; Team or Enterprise with the Motion template) |
 | `/whiteboard [brief]` | (S) New Claude Whiteboards artifact from your brief (v2.1.323+; needs artifacts and the Whiteboards template) |
 | `/design [brief]` | (S) Draft artboards on a canvas artifact you can edit, export or implement ([[artifacts]]) |
 | `/design-sync [hint]`, `/design-login` | (S) Publish your repo's React design system to claude.ai as a Design System artifact (v2.1.329+ and a session meeting the artifact requirements; otherwise it stops or uploads to standalone claude.ai/design); authorize design-system access |
 | `/dataviz [request]` | (S) Chart and dashboard design guidance |
-| `/claude-api [subcommand]` | (S) Claude API and Managed Agents reference, with subcommands such as `migrate`, `prompt-audit`, `latency-optimize`, `api-version` and `managed-agents-secure` |
+| `/claude-api [subcommand]` | (S) Claude API and Managed Agents reference, with subcommands such as `migrate`, `prompt-audit`, `harness-audit`, `latency-optimize`, `api-version` and `managed-agents-secure` |
 | `/plugin-authoring` | Load the reference Claude works from to write a mod; from a built-in plugin you can turn off in `/plugin` (v2.1.287+) |
 | `/restart` | Restart Claude Code and resume this session to apply an installed update; Pro, Max or Ultra on a native macOS or Linux install, not WSL (v2.1.288+). Alias `/update` |
 | `/team-onboarding` | Onboarding guide from your last 30 days |

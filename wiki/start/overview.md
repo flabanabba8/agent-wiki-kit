@@ -10,9 +10,9 @@ sources:
   - raw/docs/official/claude-projects.md
 related: ["[[install-and-setup]]", "[[how-claude-code-works]]", "[[prompting-and-workflows]]", "[[claude-md-and-memory]]", "[[cli-reference]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [what-is-claude-code, claude-code-intro, claude-code-surfaces, getting-started-with-claude-code]
 ---
 
@@ -37,7 +37,7 @@ Install steps, login, and updates are covered in [[install-and-setup]].
 | Terminal CLI | Terminal workflows, scripting, remote servers | The most complete surface. Scripting (`claude -p`) and the Agent SDK are CLI-only | [[cli-reference]], [[headless-mode]] |
 | VS Code (and Cursor) | Working inside the editor | Inline diffs, @-mentions, plan review, conversation history | [[ide-integrations]] |
 | JetBrains IDEs | IntelliJ, PyCharm, WebStorm, and others | Diff viewer and selection sharing. Needs the CLI installed separately | [[ide-integrations]] |
-| Desktop app | Visual review, parallel sessions | Diff viewer, app preview, scheduled tasks. Computer use on Pro, Max and Ultra | [[desktop-app]] |
+| Desktop app | Visual review, parallel sessions | Diff viewer, app preview, scheduled tasks. Computer use with a supported plan | [[desktop-app]] |
 | Web (claude.ai/code) | Long tasks that need little steering, repos you don't have locally | Cloud sessions that keep going after you disconnect. A project lets Claude coordinate many cloud sessions for one body of work | [[claude-code-on-the-web]], [[claude-projects]] |
 | Mobile (Claude app for iOS and Android) | Starting and monitoring tasks away from your desk | Thin client for cloud sessions and Remote Control | [[claude-code-on-the-web]] |
 

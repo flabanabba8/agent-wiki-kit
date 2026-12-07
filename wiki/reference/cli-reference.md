@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[headless-mode]]", "[[slash-commands]]", "[[environment-variables]]", "[[permissions-and-modes]]", "[[worktrees-and-background-work]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 ---
 
@@ -58,6 +58,7 @@ Only a leading `--dangerously-skip-permissions` or `--allow-dangerously-skip-per
 | Command | Purpose |
 |---|---|
 | `claude mcp` | Configure MCP servers (see [[mcp]]) |
+| `claude mcp add --web <name> <url>` | Add a remote MCP server to your claude.ai account as a connector; sends you to claude.ai to finish (v2.1.330+, v2.1.332+ on Team and Enterprise). Unavailable with feature-flag fetching off |
 | `claude mcp login <name>`, `claude mcp logout <name>` | Run a configured server's OAuth flow from the shell (HTTP, SSE, claude.ai connectors; `--no-browser` prints the URL over SSH); clear a server's stored OAuth credentials |
 | `claude plugin` | Manage plugins; alias `claude plugins`. See [[plugins]] |
 | `claude import [source]` | Start a session running `/import` to bring configuration from other coding agents; `--dry-run`, `--yes`. Unavailable on Bedrock, Agent Platform, Foundry, Claude Platform on AWS, or with feature-flag fetching off |
@@ -70,7 +71,7 @@ Only a leading `--dangerously-skip-permissions` or `--allow-dangerously-skip-per
 | `claude gateway`, `claude self-hosted-runner` | Run the self-hosted Claude apps gateway (SSO and policy in front of Bedrock, Agent Platform or Foundry), which requires `--config gateway.yaml`; register this machine as a runner for a self-hosted cloud environment, with subcommands `setup`, `doctor`, `orchestrator` |
 | `claude remote-control` | Start a Remote Control server with no local interactive session (`--name`; `--settings <file>` applies a settings file to every session it starts; `--sandbox` and `--no-sandbox` exit with an error, so set `sandbox.enabled` in settings) |
 | `claude ultrareview [target]` | Run ultrareview non-interactively. `--json` for raw output, `--timeout <minutes>` (default 45), `--post` posts findings to a github.com PR (`--no-post` is the default). Requires workspace trust: asks on a terminal, otherwise refuses unless scripts pass `--trust-workspace` (no value; put a PR number or base branch before it) or set `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK=1`. Exit 0 on success, 1 otherwise |
-| `claude purge [path]` (older name `claude project purge`) | Delete a project's local state: transcripts, task lists, debug logs, edit and prompt history, its `~/.claude.json` entry. `--dry-run`, `-y`/`--yes`, `-i`/`--interactive`, `--all` |
+| `claude purge [path]` (older name `claude project purge`) | Delete local state for a project, such as transcripts, task lists, debug logs, edit and prompt history, its `~/.claude.json` entry. `--dry-run`, `-y`/`--yes`, `-i`/`--interactive`, `--all` |
 
 ## Flags
 
@@ -93,7 +94,7 @@ Session mechanics: [[sessions-and-checkpoints]].
 | `--model` | Alias (`sonnet`, `opus`, `haiku`, `fable`) or full model name. Overrides the `model` setting and `ANTHROPIC_MODEL` |
 | `--effort` | `low`, `medium`, `high`, `xhigh`, `max`, or `ultracode` for this session only; `CLAUDE_CODE_EFFORT_LEVEL` overrides it |
 | `--fallback-model` | Comma-separated chain tried in order when the primary is overloaded or unavailable, e.g. `sonnet,haiku`. Overrides `fallbackModel` |
-| `--advisor <model>`, `--betas` | Enable the advisor tool with `fable`, `opus`, `sonnet`, or a model ID; extra beta headers (API key users only) |
+| `--advisor <model>`, `--betas` | Enable the advisor tool with `fable`, `opus`, `sonnet`, or a model ID; extra beta headers in API requests with `-p` (API key users only) |
 | `--autocompact <auto\|tokens>` | Auto-compact window for this session, e.g. `500k` |
 
 See [[models-and-effort]].
@@ -122,7 +123,7 @@ Rule syntax and modes: [[permissions-and-modes]]. Tool names: [[tools-reference]
 
 The replacement flags are mutually exclusive; append flags combine with either. Appending keeps the default tool guidance and safety instructions; replace only when the identity or permission model differs. Switchable personas are output styles ([[interface]]); project conventions go in CLAUDE.md ([[claude-md-and-memory]]).
 
-The built prompt is recorded on a conversation's first request and reused, including after `--resume` or `--continue`, until compaction or a new conversation. Pass `--system-prompt-snapshot off` while iterating across `--continue` runs; outside cloud sessions, bare mode doesn't record unless you pass `--system-prompt-snapshot on`. In a replacement prompt, a line containing only `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` splits static instructions (cached) from per-run context below it.
+The built prompt is recorded on a conversation's first request and reused, including after `--resume` or `--continue`, until compaction or a new conversation. Pass `--system-prompt-snapshot off` while iterating across `--continue` runs; outside cloud sessions, bare mode doesn't record unless you pass `--system-prompt-snapshot on`. In a replacement prompt, a line containing only `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` gives the text above it its own cache breakpoint, separating static instructions from per-run context (v2.1.275+; some setups need v2.1.334+).
 
 ### Print mode and output
 
@@ -132,7 +133,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 - `--include-partial-messages`, `--include-hook-events`: partial streaming events; hook lifecycle events in the stream (both require stream-json).
 - `--replay-user-messages`, `--forward-subagent-text`, `--prompt-suggestions`: re-emit stdin user messages (stream-json in and out); subagent text and thinking blocks with `parent_tool_use_id`; emit `prompt_suggestion` messages (also needs `--verbose`) — all require stream-json.
 - `--init`, `--maintenance`, `--init-only`: run Setup hooks with the `init` or `maintenance` matcher first (print mode); or run Setup and `SessionStart` hooks, then exit.
-- `--bare`: skip discovery of hooks, skills, commands, subagents, installed plugins, MCP servers, auto memory and CLAUDE.md; only Bash, file read and file edit tools. Sets `CLAUDE_CODE_SIMPLE`.
+- `--bare`: skip discovery of hooks, skills, commands, subagents, MCP servers, auto memory and CLAUDE.md; only Bash, file read and file edit tools. Sets `CLAUDE_CODE_SIMPLE`.
 
 ### Configuration loading
 
@@ -140,7 +141,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 - `--mcp-config`, `--strict-mcp-config`: load MCP servers from JSON files or strings (with `-p`, waits for pending servers up to `MCP_TIMEOUT`); use only servers from `--mcp-config`.
 - `--plugin-dir`, `--plugin-url`: load a plugin directory, `.zip`, or folder of plugins for this session, repeated per path; fetch a plugin `.zip` from a URL.
 - `--agent`, `--agents`, `--disable-slash-commands`: run the session as a named agent (overrides the `agent` setting); define subagents as JSON, where invalid JSON exits at startup; disable all skills and commands.
-- `--safe-mode`: load no customizations (CLAUDE.md, skills, plugins, hooks, MCP servers, output styles, themes, keybindings, status line, LSP servers, auto memory). Auth, model, built-in tools and permissions work; managed policy still applies. Sets `CLAUDE_CODE_SAFE_MODE`.
+- `--safe-mode`: start with your customizations disabled to troubleshoot a broken configuration. Auth, model, built-in tools and permissions work normally, unlike `--bare`; some managed configuration stays on. Sets `CLAUDE_CODE_SAFE_MODE`.
 
 ### Background, worktrees, cloud, remote
 
@@ -156,7 +157,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 - `--chrome`, `--no-chrome`: enable or disable Claude in Chrome.
 - `--ax-screen-reader`: flat, screen-reader friendly output.
 - `--debug`, `--debug-file <path>`: debug mode, where category filters bind only in `=` form, e.g. `--debug='mcp,startup'`; write debug logs to a file, which implies debug mode.
-- `--desktop`: open the Claude desktop app on the current directory, or on a session with `--continue` or `--resume <id>` (ID only), then exit; takes no prompt and no other flags except `--verbose` and `--debug` flags. macOS and x64 Windows with a subscription login, v2.1.285+.
+- `--desktop`: open the Claude desktop app on the current directory, or on a session with `--continue` or `--resume <id>`, then exit; takes no prompt and no other flags except `--verbose` and `--debug` flags. Requires a Claude subscription and v2.1.285+.
 - `--version`, `-v`: print the version.
 
 ## Examples

@@ -20,9 +20,9 @@ sources:
   - raw/docs/official/agent-sdk__typescript.md
 related: ["[[agent-sdk]]", "[[permissions-and-modes]]", "[[hooks]]", "[[mcp]]", "[[subagents]]", "[[skills]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [agent-sdk-permissions, agent-sdk-hooks, agent-sdk-sessions, can-use-tool, agent-sdk-subagents]
 ---
 
@@ -76,7 +76,7 @@ Each model keeps its own prompt cache, so the request after a switch recomputes 
 | `plan` | Explores without editing. Edits and file-modifying shell commands always go to the callback |
 | `dontAsk` | Denies anything that would prompt, and never calls the callback. Pair it with `allowed_tools` for a fixed tool surface |
 | `auto` | A model classifier approves or denies prompts |
-| `bypassPermissions` | Approves everything that reaches the mode step. TypeScript also requires `allowDangerouslySkipPermissions: true`. On Linux and macOS, as root or under `sudo` outside a recognized sandbox, the query fails before the first turn |
+| `bypassPermissions` | Approves everything that reaches the mode step. In TypeScript, `allowDangerouslySkipPermissions: true` is required to switch a session that started in another mode to it with `setPermissionMode()`. On Linux and macOS, as root or under `sudo` outside a recognized sandbox, the query fails before the first turn |
 
 Change mode mid-session with `set_permission_mode()` / `setPermissionMode()`. A subagent runs in its parent's mode; its own `permissionMode` applies only under a `default`, `dontAsk` or `plan` parent, and never grants `bypassPermissions`.
 
@@ -149,9 +149,9 @@ options = ClaudeAgentOptions(
 - **Transports.** stdio (a command), `http` or `sse` (a URL), or an in-process SDK server.
 - **Permission.** MCP tools need approval. Prefer `allowed_tools` wildcards: `acceptEdits` doesn't cover MCP tools.
 - **Status.** The `init` message reports each server as `pending`, `connected`, `failed`, `needs-auth` or `disabled`; `pending` alone isn't failure. Poll `get_mcp_status()` / `mcpServerStatus()`, and retry with `reconnect_mcp_server()` / `reconnectMcpServer()`.
-- **First-turn wait.** If `mcp_servers` holds a stdio, HTTP or SSE server, the first turn waits up to `MCP_TIMEOUT` for pending servers (including `.mcp.json` and plugin servers). Otherwise it waits up to 2 s, and with tool search on (the default) only for `alwaysLoad` servers. Set `CLAUDE_CODE_MCP_STARTUP_WAIT_MS` in `env` to set the wait for every pending server (`0` skips it); servers still pending keep connecting in the background.
+- **First-turn wait.** An HTTP or SSE server with a cached tool list isn't waited for. Other stdio, HTTP and SSE servers in `mcp_servers`, and the server providing your `permissionPromptToolName` tool, are waited for until they connect or `MCP_TIMEOUT` passes; an in-process SDK server waits for its connect and tool listing. Pending `.mcp.json` and plugin servers get up to `MCP_TIMEOUT` when `mcp_servers` holds a stdio, HTTP or SSE server. Otherwise they get up to 2 s when tool search is off, the model lacks it, or a gateway `ANTHROPIC_BASE_URL` is set with `ENABLE_TOOL_SEARCH` unset; with tool search on, only `alwaysLoad` or named servers get up to 2 s. Servers still pending keep connecting in the background.
 - **Provenance.** Hook inputs carry `mcp_server` and TypeScript `can_use_tool` options carry `mcpServer`, with `name` and `source` (`sdk`, `plugin`, `dynamic` for `mcp_servers` entries, or a config scope such as `project`). Base trust on `source`, never on the name or tool prefix.
-- **First-turn wait override.** Set `CLAUDE_CODE_MCP_STARTUP_WAIT_MS` in `env` to the milliseconds the first turn waits for pending settings-file and plugin servers (v2.1.274+; `0` skips the wait). `MCP_CONNECTION_NONBLOCKING` set to `0` makes startup wait for the whole connection batch, up to 5 s unless `MCP_CONNECT_TIMEOUT_MS` changes it.
+- **First-turn wait override.** Set `CLAUDE_CODE_MCP_STARTUP_WAIT_MS` in `env` to the milliseconds the first turn waits for stdio, HTTP and SSE servers still connecting, wherever configured (v2.1.274+; `0` skips the wait). The `permissionPromptToolName` server, in-process SDK servers (up to `MCP_TIMEOUT`) and named servers (at least 2 s) are still waited for. `MCP_CONNECTION_NONBLOCKING` set to `0` makes startup wait for the whole connection batch, up to 5 s unless `MCP_CONNECT_TIMEOUT_MS` changes it.
 - **OAuth.** The SDK runs no browser flow; complete OAuth in your app and pass the token in `headers`.
 - **Limits.** Connections time out after 30 s (`MCP_TIMEOUT`); tool calls have `MCP_TOOL_TIMEOUT`. Results over 25,000 tokens go to a file (`MAX_MCP_OUTPUT_TOKENS`). Tool search defers MCP tool schemas by default.
 
@@ -168,7 +168,7 @@ Each entry is an `AgentDefinition`:
 | `description`, `prompt` | Required: when to use the agent, and its system prompt |
 | `tools`, `disallowedTools` | The agent's tool set. Tools left out don't exist for the subagent; listing a tool doesn't pre-approve it |
 | `model`, `effort` | A model alias (`sonnet`, `opus`, `haiku`, `inherit`) or full model ID, and effort level |
-| `skills`, `mcpServers`, `memory` | Skills to preload, MCP servers, memory source. In TypeScript, put an in-process `createSdkMcpServer()` server in `Options.mcpServers`; v0.3.327+ ignores it in an agent's `mcpServers` |
+| `skills`, `mcpServers`, `memory` | Skills to preload, MCP servers added to any the agent inherits, memory source. In TypeScript, put an in-process `createSdkMcpServer()` server in `Options.mcpServers`; v0.3.327+ ignores it in an agent's `mcpServers` |
 | `maxTurns`, `background`, `permissionMode` | Turn cap (output is marked partial when hit), forced background run, permission mode |
 
 Field names are camelCase in Python too.
@@ -176,7 +176,7 @@ Field names are camelCase in Python too.
 - **Context.** A subagent sees only its own prompt, the Agent tool's prompt string, project CLAUDE.md and its tools, never the parent's history. Only its final message returns.
 - **Background.** Subagents run in the background by default (the Agent tool result has `status: "async_launched"`); Claude waits when its next step needs the report, or set `background` on the definition. A subagent's own Agent calls run in the foreground by default.
 - **Forks and built-ins.** Claude can start forks (`subagent_type: "fork"`, v2.1.302+) with nothing configured; add an `Agent(fork)` deny rule to stop them. `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1` removes the default `general-purpose` agent, so a call without `subagent_type` fails.
-- **Limits.** Cap the tree with `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (default 3), `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (default 20) and `max_budget_usd`, which counts the call's own spend including subagents. Claude Opus 5 delegates readily, so set these limits on Opus 5 runs.
+- **Limits.** Cap the tree with `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (default 3), `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (at least 20 by default; ultracode sessions are exempt) and `max_budget_usd`, which counts the call's own spend including subagents. Claude Opus 5 delegates readily, so set these limits on Opus 5 runs.
 - **Detection.** A subagent call is a `tool_use` block named `Agent` (listed as `Task` in `init`). Messages from inside it carry `parent_tool_use_id`. To resume one, resume its session and name the `agentId` from the Agent tool result in your prompt.
 - **Larger fan-out.** For dozens of agents, use the TypeScript SDK's `Workflow` tool ([[workflows]]).
 

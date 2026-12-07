@@ -7,9 +7,9 @@ sources:
   - raw/docs/official/channels-reference.md
 related: ["[[mcp]]", "[[plugins]]", "[[enterprise-admin]]", "[[permissions-and-modes]]", "[[routines-and-scheduling]]", "[[claude-code-on-the-web]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-channels, telegram-channel, discord-channel, webhook-channel, permission-relay]
 valid_until: 2027-03-15
 ---
@@ -125,6 +125,8 @@ A **reply tool** is an ordinary MCP tool (for example `reply` with `chat_id` and
 
 An ungated channel is a prompt-injection vector. Check the **sender** (`message.from.id`), not the room (`message.chat.id`), against an allowlist before emitting anything. Otherwise anyone in an allowlisted group chat could inject messages.
 
+A webhook receiver bound to `127.0.0.1` is unreachable from other machines but not from a web page open in a browser on the same machine. Refuse any request whose `Host` isn't `localhost` or `127.0.0.1` (DNS rebinding) or that carries an `Origin` header (403), and refuse non-POST requests (405) before anything reaches Claude. Send test `curl` requests to `localhost` with no `Origin` header, or you get `forbidden`.
+
 ### Test locally
 
 Register the server in `.mcp.json` (for example `"webhook": { "command": "bun", "args": ["./webhook.ts"] }`), then run:
@@ -135,7 +137,7 @@ claude --dangerously-load-development-channels plugin:yourplugin@yourmarketplace
 curl -X POST localhost:8788 -d "build failed on main"
 ```
 
-The flag bypasses the allowlist only for the entries you name, after a confirmation dialog. `channelsEnabled` still applies. Use it in an interactive session: with `-p` or through the Agent SDK Claude Code ignores the flag and the channel doesn't register. If nothing arrives, check `/mcp` for a `failed` status, restart with `claude --debug …`, and read `~/.claude/debug/<session-id>.txt`.
+The flag bypasses the allowlist only for the entries you name. Before the session opens you answer, in order: folder trust (if the folder isn't trusted), project server consent (the first time after adding the server to `.mcp.json`), then the development channels warning. `channelsEnabled` still applies. Use it in an interactive session: with `-p` or through the Agent SDK Claude Code ignores the flag and the channel doesn't register. If nothing arrives, check `/mcp` for a `failed` status, restart with `claude --debug …`, and read `~/.claude/debug/<session-id>.txt`.
 
 ## Permission relay
 

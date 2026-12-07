@@ -15,9 +15,9 @@ sources:
   - raw/docs/official/env-vars.md
 related: ["[[models-and-effort]]", "[[context-window]]", "[[claude-models]]", "[[enterprise-admin]]", "[[headless-mode]]", "[[agent-teams]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [usage-limits, token-costs, cost-command, reduce-token-usage, usage-credits, cost-per-task, prompt-audit]
 valid_until: 2027-03-15
 ---
@@ -106,7 +106,7 @@ These limits apply at the organization level, so per-user allocations shrink as 
 
 - **Long context:** each request resends the whole conversation, re-read at the cached rate, so a one-line question late in a long session still costs the full history. On Opus 5.5 a turn's cache read costs about \$0.004 at 20K tokens of context and \$0.03 at 150K, so 30 turns cost \$0.12 versus \$0.90 in reads alone. Stale stack traces, finished files and old test output ride along on every turn.
 - **Cache misses:** the first message after a break longer than the cache lifetime reprocesses everything. The lifetime is one hour on a subscription, five minutes while drawing on usage credits, and five minutes by default on API keys and cloud providers.
-- **Idle-time triggers:** scheduled tasks, cross-session messages, and goal check-ins can start turns on an idle session, each sending the full context. Session recap and idle compaction can also use tokens while you're idle ([[context-window]]). Set `crossSessionInbound` to `hold` to queue inbound messages, and set `CLAUDE_CODE_GOAL_CHECKIN_MINUTES` to `0` to turn check-ins off.
+- **Idle-time triggers:** scheduled tasks, cross-session messages, goal check-ins, and (on some accounts) check-ins on a background command that stops producing output while you're away can start turns on an idle session, each sending the full context. Session recap and idle compaction can also use tokens while you're idle ([[context-window]]). Set `crossSessionInbound` to `hold` to queue inbound messages, and set `CLAUDE_CODE_GOAL_CHECKIN_MINUTES` to `0` to turn goal check-ins off. To end background-command check-ins, stop the command from `/tasks`; for a command the main conversation started, any message you send ends them and keeps the command running.
 - **Agent teammates** consume tokens until they exit. Teams "use approximately 7x more tokens than standard sessions when teammates run in plan mode" ([[agent-teams]]).
 - **Compaction** is itself a large request (economics in [[context-window]]). `/clear` costs nothing.
 - **Background work** such as summarizing past sessions for `claude --resume` uses a small amount of tokens, "typically under \$0.04 per session". Prompt suggestions send a short request to the session's model after each response, mostly cache reads; they are skipped near your usage limit and can be turned off.

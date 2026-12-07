@@ -6,15 +6,16 @@ sources:
   - raw/docs/official/routines.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.326-to-2.1.332.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
   - raw/docs/official/scheduled-tasks.md
   - raw/docs/official/desktop-scheduled-tasks.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
 related: ["[[claude-code-on-the-web]]", "[[desktop-app]]", "[[ci-cd-and-code-review]]", "[[mcp]]", "[[channels]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [cloud-scheduled-tasks, scheduled-tasks-was-routines, routines, schedule-command, loop-command, cron-tasks, scheduled-tasks]
 valid_until: 2027-03-15
 ---
@@ -38,11 +39,11 @@ To react to events as they happen instead of polling, use [[channels]]. For sche
 
 ## Cloud scheduled tasks (routines)
 
-A **cloud scheduled task** saves a prompt, one or more GitHub repositories, a cloud environment and a set of connectors, and runs them automatically as a full Claude Code cloud session. They are a research preview on Pro, Max, Ultra, Team and Enterprise. On Enterprise plans with Chat and Cowork unified turned on, cloud scheduled tasks in claude.ai chat and Claude Cowork are generally available while the Claude Code ones stay in preview. The feature's earlier name, routines, still appears in the web address `claude.ai/code/routines`, the `/routines` alias, the `/fire` endpoint path, its beta header, the `<routine-fire-payload>` tag, and in some accounts the app labels (**New routine**). Tasks belong to your individual account and are not shared. Commits, PRs and connector actions appear under your identity. Ask Claude for scheduled work inside a project and the routine it creates runs as threads there, listed on the project's **Routines** tab ([[claude-projects]]).
+A **cloud scheduled task** saves a prompt, one or more GitHub repositories, a cloud environment and a set of connectors, and runs them automatically as a full Claude Code cloud session. They are a research preview on Pro, Max, Ultra, Team and Enterprise. On Enterprise plans with Chat and Cowork unified turned on, cloud scheduled tasks in claude.ai chat and Claude Cowork are generally available while the Claude Code ones stay in preview. The feature's earlier name, routines, still appears in the web address `claude.ai/code/routines`, the `/routines` alias, the `/fire` endpoint path, its beta header, the `<routine-fire-payload>` tag, and, in some Desktop app versions with a third-party provider, the **Routines** sidebar entry and **New routine** button. Tasks belong to your individual account and are not shared. Commits, PRs and connector actions appear under your identity. Ask Claude for scheduled work inside a project and the routine it creates runs as threads there, listed on the project's **Routines** tab ([[claude-projects]]).
 
 ### Create
 
-- **Web:** [claude.ai/code/routines](https://claude.ai/code/routines) → **New task** (**New routine** in some accounts). A dialog may offer **Create with Claude** or **Set up manually**.
+- **Web:** [claude.ai/code/routines](https://claude.ai/code/routines) → **New task**. A dialog may offer **Create with Claude** or **Set up manually**.
 - **CLI:** `/schedule` (alias `/routines`), for example `/schedule daily PR review at 9am` or `/schedule in 2 weeks, open a cleanup PR that removes the feature flag`. Claude asks follow-up questions and then saves the task. A task with only API or GitHub triggers has no next run time.
 - **Desktop:** Code tab → **Scheduled** → **New task**, or the full-page form's **Cloud** option. Choosing **Local** (or turning on **Only on this computer**) creates a Desktop scheduled task instead.
 
@@ -57,6 +58,8 @@ All three surfaces write to the same account. The form sets:
 A routine can combine any number of these:
 
 **Schedule.** Choose hourly, daily, weekdays or weekly, entered in your local time. A run exactly on the hour can start several minutes late, so pick a few minutes past. For a custom cron, select **Custom** in the edit dialog or run `/schedule update`; a bare five-field expression is read in UTC unless it starts with a `CRON_TZ=` prefix. Expressions more frequent than hourly are rejected. A one-off run fires once at a timestamp (for example `/schedule tomorrow at 9am, summarize yesterday's merged PRs`), then turns itself off and shows as **Completed**; to rerun it, set a new time in the edit dialog. One-off runs count against the same hourly limits as other scheduled runs.
+
+**Frequency.** The **New scheduled task** dialog's frequency menu also offers **One-time** and **Custom** (a cron schedule), so a cloud task can run once (v2.1.334+). Unlinking a GitHub account no longer turns off members' own scheduled tasks on its repositories; tasks that run under Claude's agent identity are still turned off.
 
 **API.** Add this on the web only (token and trigger can't be managed from the CLI): edit the task → **Add another trigger** → **API** → **Generate token**. The token is shown once, is scoped to that one task, and can be regenerated or deleted (deleting removes the API trigger). The trigger takes effect as soon as the token exists, without **Save changes**.
 
@@ -98,7 +101,7 @@ The response carries `claude_code_session_id` and `claude_code_session_url`. The
 
 ## Desktop scheduled tasks
 
-Local tasks need Claude Desktop 1.1.5368 or later. In the Desktop Code tab → **Scheduled** → **New task**, turn on **Only on this computer** (or pick **Local** in the full-page form), choose a local folder, then set a name, description, instructions (with permission mode, model, working folder and an optional worktree toggle) and a schedule (Manual, Hourly, Daily, Weekdays or Weekly). For other intervals, ask Claude in any Desktop session.
+Local tasks need Claude Desktop 1.1.5368 or later. In the Desktop Code tab → **Scheduled** → **New task**, turn on **Only on this computer** (or pick **Local** in the full-page form), choose a local folder, then set a name, description, instructions (with permission mode, model, working folder and an optional worktree toggle) and a schedule (Manual, Hourly, Daily, Weekdays or Weekly). For other intervals, ask Claude in a local Desktop session.
 
 - The app checks the schedule every minute while it is open and the computer is awake; a run during sleep is skipped (turn on **Keep computer awake** to prevent idle sleep). Each task gets a deterministic delay of a few minutes. The **Scheduled** sidebar group and a task's **History** show skipped runs and why.
 - Name becomes a unique lowercase kebab-case folder name. The forms offer Hourly, Daily, Weekdays and Weekly; **Manual** and **Custom** (a cron in local time, hourly or slower, days and months as numbers, Sunday is `0`) are in the **Edit** form. Claude can set 30-minute or one-off schedules when asked in a session.
@@ -142,6 +145,6 @@ See [[desktop-app]] for the Desktop app itself.
 - **Expiry:** recurring tasks run up to 30 days while their session keeps running, with a note when they end; tasks created before v2.1.330 still end at 7 days. Choosing "Exit and stop tasks" at exit ends the session's scheduled tasks so they don't run again on `--resume`. In new signed-in sessions, most tasks saved by earlier versions need scheduling again, though `--resume` of their own session still runs them.
 - **Cron syntax:** `*`, values, `*/15`, ranges and lists. `L`, `W`, `?` and names like `MON` are not supported. If both day fields are set, a date matches when either one matches.
 - Starting a new conversation clears all tasks. `--resume` or `--continue` restores unexpired `CronCreate` tasks (not expired recurring ones or passed one-shots) but not a self-paced `/loop`, and doesn't fire runs missed in the meantime. Background Bash commands and monitors aren't restarted. Backgrounding the session carries `/loop` tasks over (see [[worktrees-and-background-work]]).
-- With feature-flag fetching off, a task you ask to keep across sessions is saved to the project's `.claude/scheduled_tasks.json` (a symlinked `.claude` or file is an error) and runs only in that folder; a copy in another worktree is listed but never fires.
+- With feature-flag fetching off, a task you ask to keep across sessions is saved to the project's `.claude/scheduled_tasks.json` (a symlinked `.claude` or file is an error). To run a saved task in another folder, such as a new worktree, create it again there.
 
 To disable the scheduler, set `CLAUDE_CODE_DISABLE_CRON=1`; `CronCreate` and `/loop` become unavailable and tasks stop firing, though `CronList` and `CronDelete` stay available while `.claude/scheduled_tasks.json` holds tasks.

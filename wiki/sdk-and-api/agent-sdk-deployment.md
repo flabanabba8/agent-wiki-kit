@@ -14,9 +14,9 @@ sources:
   - raw/docs/official/agent-sdk__subagents.md
 related: ["[[agent-sdk]]", "[[sandboxing-and-security]]", "[[enterprise-admin]]", "[[costs-and-usage]]", "[[managed-agents]]", "[[network-config]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [agent-sdk-hosting, secure-agent-deployment, agent-sdk-observability, agent-sdk-cost-tracking, session-store]
 ---
 
@@ -74,7 +74,7 @@ What to design around:
 - **Resume from a matching working directory.** The store key encodes the original `cwd`.
 - **Some options conflict.** A store can't be combined with `persistSession: false` or with file checkpointing.
 - **It stores transcripts only.** CLAUDE.md and working-directory files need their own volume or sync. The SDK never deletes anything from your store, so use your backend's expiry mechanism or run cleanup yourself.
-- **No transcript left behind.** To keep a fresh session off local disk, set `CLAUDE_CONFIG_DIR` to a private temp directory in `options.env` (spread `process.env` in TypeScript). A claude.ai login or user `apiKeyHelper` then fails with `Not logged in`; set an API key, set `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (model requests only, no claude.ai connectors), or copy the config files in.
+- **No transcript left behind.** To keep a fresh session off local disk, set `CLAUDE_CONFIG_DIR` to a private temp directory in `options.env` (spread `process.env` in TypeScript). A claude.ai login or user `apiKeyHelper` then fails with `Not logged in`; set an API key, set `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, or copy the config files in.
 - **Python auth on resume.** When resuming from a store, Python copies only credentials and `.claude.json` into the temporary config directory. An `apiKeyHelper` in user settings then fails with `Not logged in`, so set `ANTHROPIC_API_KEY` in `env` instead.
 
 ## Isolate tenants
@@ -125,7 +125,7 @@ OTEL_LOGS_EXPORTER=otlp
 OTEL_TRACES_EXPORTER=otlp
 CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1          # needed for traces only
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-OTEL_EXPORTER_OTLP_ENDPOINT=http://collector.example.com:4318
+OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com:4318
 OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer your-token"
 ```
 

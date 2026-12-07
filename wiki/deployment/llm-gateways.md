@@ -17,11 +17,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[cloud-providers]]", "[[enterprise-admin]]", "[[settings]]", "[[data-and-privacy]]", "[[open-models]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [llm-gateway, anthropic-base-url, claude-apps-gateway, gateway-setup, api-key-helper]
 valid_until: 2027-03-15
 ---
@@ -98,7 +99,7 @@ Use these only if your gateway team names a provider route. Foundry and Claude P
 
 ### Other surfaces
 
-- **VS Code:** set the variables in `claudeCode.environmentVariables` in VS Code user settings. The extension's login check doesn't read `~/.claude/settings.json`.
+- **VS Code:** set the variables in `claudeCode.environmentVariables` in VS Code user settings (command **Preferences: Open User Settings (JSON)**).
 - **Desktop app:** reads its own third-party inference configuration, distributed by an admin or set under Developer → Configure Third-Party Inference. With a gateway, it runs only local sessions.
 - **GitHub Actions:** set `ANTHROPIC_BASE_URL` in `env` and pass the key as `anthropic_api_key`. For bearer gateways, also set `ANTHROPIC_AUTH_TOKEN` in `env`.
 - **Agent SDK:** in TypeScript, `options.env` replaces the environment, so spread `process.env`. In Python, `env` merges ([[agent-sdk]]).
@@ -148,13 +149,13 @@ Token-counting endpoints are optional; without them `/context` shows estimates. 
 
 On responses, return `retry-after` as integer seconds (a value above 60 stops retries and shows the error), and pass `x-should-retry` and `anthropic-ratelimit-unified-*` through unchanged. If the gateway rejects the advisor tool entry as an unknown tool type (`Input tag 'advisor_20260301'`), Claude Code retries once without it and leaves the advisor out for that base URL until it exits.
 
-**Automatic retries.** When the upstream rejects an optional capability with a `400`, Claude Code re-sends the request once with that part removed or changed and remembers the choice, matching on the error wording, so forward error bodies unmodified. It covers: `thinking.type` `enabled` versus `adaptive`; mid-conversation `role: "system"` messages (sent for Opus 4.8 and later models and unrecognized IDs; text moves to user messages); a `cache_control` marker on those messages; thinking signatures; the advisor tool entry; `output_config.effort` with `effort-2025-11-24` (v2.1.310+); `context_management` (v2.1.304+); tool-search fields such as `defer_loading`; and, for most values, any other `anthropic-beta` value rejected by name (v2.1.314+). Tool search is on by default behind a custom `ANTHROPIC_BASE_URL`. `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` stops the paired fields; `CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS=1` (v2.1.288+) stops only the format. Fine-grained tool streaming is off through a custom base URL unless developers set `CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING=1`. `x-claude-code-prompt-id` (v2.1.283+) groups requests by user prompt.
+**Automatic retries.** When the upstream rejects an optional capability with a `400`, Claude Code re-sends the request once with that part removed or changed and remembers the choice, matching on the error wording, so forward error bodies unmodified. It covers: `thinking.type` `enabled` versus `adaptive`; mid-conversation `role: "system"` messages (sent for Opus 4.8 and later models and unrecognized IDs; text moves to user messages); a `cache_control` marker on those messages; thinking signatures; the advisor tool entry; `output_config.effort` with `effort-2025-11-24` (v2.1.310+); `context_management` (v2.1.304+); tool-search fields such as `defer_loading`; and, for most values, any other `anthropic-beta` value rejected by name (v2.1.314+). Tool search is on by default behind a custom `ANTHROPIC_BASE_URL`. `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` stops the paired fields; `CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS=1` (v2.1.288+) stops only the format. Fine-grained tool streaming is off through a custom base URL unless developers set `CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING=1`. If a `400` or `422` body isn't recognized and the request carried earlier `thinking` or `redacted_thinking` blocks, Claude Code retries the same body once, then, if that is rejected too, once more without those blocks; a gateway that rewrites error bodies avoids the second retry by putting `capability_rejected: thinking_signature` in the message. `CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE=1` (v2.1.334+) turns both retries off. `x-claude-code-prompt-id` (v2.1.283+) groups requests by user prompt.
 
 An `ANTHROPIC_BASE_URL` gateway receives Anthropic IDs, the full beta set, and adaptive-reasoning and effort fields even for unrecognized alias IDs; provider-format routes and Claude apps gateway sign-ins send only the betas Bedrock and Agent Platform accept.
 
 ## Claude apps gateway
 
-Claude apps gateway is built into the `claude` binary and run with `claude gateway --config gateway.yaml`. It suits organizations that must or prefer to route inference through their own cloud provider, for example for data residency. A gateway sign-in replaces a Teams or Enterprise login, and gateway sessions don't fetch claude.ai server-managed settings, so deliver policy from the gateway's `managed` block and leave `forceLoginMethod` and `forceLoginOrgUUID` out of it.
+Claude apps gateway is built into the `claude` binary and run with `claude gateway --config gateway.yaml`. It suits organizations that must or prefer to route inference through their own cloud provider, for example for data residency. A gateway sign-in replaces a Teams or Enterprise login, and gateway sessions don't fetch claude.ai server-managed settings, so deliver policy from the gateway's `managed` block and leave `forceLoginMethod` and `forceLoginOrgUUID` out of it. `claude gateway --config <file> --check config` validates a config file without starting, and a normal start reports a bad managed policy before it connects to Postgres (v2.1.334+). The 429 for a user's reached spend limit carries `error.details.error_code: spend_limit_reached` (v2.1.333+). `modelPricing` and gateway `pricing.overrides` take `cacheWrite5m` and `cacheWrite1h` (`cache_write_5m`, `cache_write_1h` in `pricing.overrides`) and, for Haiku 5.5, `longPrompt` (`long_prompt`); the old keys still work (v2.1.334+).
 
 **Requirements**
 

@@ -11,11 +11,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.278.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[desktop-app]]", "[[ide-integrations]]", "[[mcp]]", "[[sandboxing-and-security]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-in-chrome, browser-automation, computer-use, screen-control, chrome-extension]
 ---
 
@@ -30,7 +31,7 @@ Computer use is the broadest and slowest option, so Claude tries more precise to
 
 1. An MCP server or connector for the service ([[mcp]])
 2. Bash, for shell tasks
-3. Claude in Chrome, for browser work when it's set up
+3. The Desktop Browser pane or Claude in Chrome, for browser work when available
 4. The iOS Simulator pane, for iOS apps in Desktop
 5. Computer use, for everything else: native apps, simulators and tools with no API
 
@@ -38,8 +39,8 @@ Computer use is the broadest and slowest option, so Claude tries more precise to
 |---|---|---|---|
 | Surfaces | CLI, VS Code | Desktop app | CLI (macOS), Desktop (macOS, Windows) |
 | Identity | Your browser's logins | Clean profile, no logins | Whichever apps you approve |
-| Plans | Pro, Max, Ultra, Team, Enterprise | Paid plans with Desktop | Pro, Max and Ultra only |
-| Setup | Extension plus `claude --chrome` | Built in | `/mcp` in the CLI, or the Settings toggle in Desktop (**Enable computer use** under **This computer > System** or **Capabilities**) |
+| Plans | Pro, Max, Ultra, Team, Enterprise | Paid plans with Desktop | Pro, Max, Ultra; public beta on Team and Enterprise |
+| Setup | Extension plus `claude --chrome` | Built in | `/mcp` in the CLI, or the Settings toggle in Desktop (**Enable computer use** under **Settings > Capabilities**) |
 
 The Desktop Browser pane is covered in [[desktop-app]].
 
@@ -114,7 +115,10 @@ On Windows, an `EADDRINUSE` named-pipe conflict means another process holds the 
 
 ## Computer use
 
-Computer use requires a Pro, Max or Ultra plan and isn't available on Team or Enterprise. The CLI version is a research preview.
+Computer use is available on Pro, Max and Ultra plans, and in public beta on Team and Enterprise.
+
+- In the CLI it requires macOS 14 or later.
+- On Team and Enterprise, the CLI needs Claude Code v2.1.336 or later, Desktop needs v18.33141.0 or later, and an Owner must turn on computer use for the organization.
 
 - It needs claude.ai auth and an interactive session, so it doesn't run with `-p`.
 - It isn't available in the Linux desktop app.
@@ -123,17 +127,18 @@ Computer use requires a Pro, Max or Ultra plan and isn't available on Team or En
 
 **CLI (macOS only)**
 
-1. Run `/mcp`, select the built-in `computer-use` server and choose **Enable**. The setting persists per project.
+1. If Claude Code asks **Turn on computer use?** during a task, choose **Turn on** to allow it in all projects except those where you disabled it in `/mcp`. **Not now** lets it ask again later; **Turn off** stops it asking until you enable it in `/mcp`. To enable it yourself, run `/mcp`, select the built-in `computer-use` server and choose **Enable**.
 2. On first use, grant two macOS permissions, then select **Try again**. You may need to restart Claude Code after granting Screen Recording.
    - **Accessibility** lets Claude click, type and scroll.
    - **Screen Recording** lets Claude see the screen.
 
 **Desktop (macOS and Windows)**
 
-- In Settings, go to **This computer > System** (or **Capabilities** if there's no **This computer**) and turn on **Enable computer use**. On Windows it takes effect immediately; macOS also needs the two permissions above.
-- Desktop adds a **Denied apps** list and an **Unhide apps when Claude finishes** toggle.
-- On macOS, computer use can run in the background on approved apps while you keep working.
-- Dispatch-spawned sessions can use computer use; their app approvals expire after 30 minutes.
+- In Settings, go to **Capabilities** and turn on **Enable computer use**. On Windows it takes effect immediately; macOS also needs the two permissions above.
+- Desktop adds a personal denied apps list (not available in the CLI) and an **Unhide apps when Claude finishes** toggle.
+- On macOS 15 or later, computer use can run in the background on approved apps while you keep working.
+- On macOS, turning computer use on in `/mcp` first asks in a dialog with its warnings (people who already have it on aren't asked). App approvals end after 2 hours without computer use (30 minutes for the clipboard and system shortcuts) and always 24 hours after you approve (v2.1.335+).
+- Dispatch-spawned sessions can use computer use on Pro, Max and Ultra plans; their app approvals expire after 30 minutes.
 
 ### App approval and control tiers
 
@@ -158,7 +163,7 @@ Approve Finder to let Claude click the desktop, the Dock or a Finder window.
 - **One session at a time**: a session takes a lock at its first computer use action and releases it when the session exits. A second session gets "Computer use is in use by another Claude session".
 - **Other apps are hidden** while Claude works and restored when the turn ends. Your terminal stays visible but is excluded from screenshots.
 - **Screenshots are downscaled automatically.** A 3456×2234 Retina capture becomes roughly 1372×887. If text is too small for Claude to read, enlarge it in the app rather than changing your display resolution.
-- **Stopping**: press `Esc` anywhere, or `Ctrl+C` in the terminal. Claude stops and unhides your apps, and the Esc keypress is consumed so on-screen content can't use it.
+- **Stopping**: press `Esc` to stop the turn and restore the hidden apps; if Claude keeps working, press `Ctrl+C` in the terminal. The session keeps the lock until it exits.
 
 ### Safety
 
@@ -176,9 +181,10 @@ Example prompt: "Build the MenuBarStats target, launch it, open the preferences 
 
 **`computer-use` missing from `/mcp`?** Check that:
 
-- you're on macOS
-- you have a Pro, Max or Ultra plan (confirm with `/status`)
+- you're on macOS 14 or later
+- your plan includes computer use (confirm with `/status`)
 - you're signed in through claude.ai, not a third-party provider
 - the session is interactive
+- on Team or Enterprise, you run Claude Code v2.1.336 or later (`claude --version`) and an Owner has turned on computer use; then start a new session
 
 **macOS permission prompt keeps coming back?** Quit Claude Code completely, then confirm your terminal app is listed and enabled under Privacy & Security > Screen Recording.

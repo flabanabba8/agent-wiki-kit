@@ -14,9 +14,9 @@ sources:
   - raw/docs/official/env-vars.md
 related: ["[[sandboxing-and-security]]", "[[settings]]", "[[hooks]]", "[[headless-mode]]", "[[enterprise-admin]]", "[[trustworthy-agents]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [permission-modes, auto-mode, allow-ask-deny-rules, bypass-permissions, plan-mode]
 ---
 
@@ -35,7 +35,7 @@ A **permission mode** sets the session baseline and **permission rules** (allow,
 | `dontAsk` | Reads and pre-approved tools; anything that would prompt is denied | Locked-down CI and scripts |
 | `bypassPermissions` | Everything | Isolated containers and VMs only |
 
-Never auto-approved in any mode, `bypassPermissions` included: tools matched by an explicit ask rule, `AskUserQuestion` and MCP tools marked `requiresUserInteraction`, connector tools an organization set to `ask`, PowerShell commands flagged `could not fully check your permission rules` (approve the prompt if you trust the command; if denied, ask Claude to reword it), `rm`/`rmdir` targeting a critical path, and, while `permissions.blockReadsOutsideWorkingDirectories` is on, unsandboxed reads outside the working directories or commands the shell parser can't trace. Deny rules block in every mode. While `permissions.blockWritesOutsideWorkingDirectories` is on (v2.1.314 or later), Write, Edit and NotebookEdit refuse paths outside the working directories in every mode; it doesn't limit shell commands, so use sandboxing for those. Allow rules have no effect in `bypassPermissions`.
+Never auto-approved in any mode, `bypassPermissions` included: tools matched by an explicit ask rule, `AskUserQuestion` and MCP tools marked `requiresUserInteraction`, connector tools an organization set to `ask`, the first file transfer from your computer to each supporting connector other than Google Drive, Gmail and Microsoft 365 (an allow rule or a classifier allow doesn't skip it), PowerShell commands flagged `could not fully check your permission rules` (approve the prompt if you trust the command; if denied, ask Claude to reword it), `rm`/`rmdir` targeting a critical path, and, while `permissions.blockReadsOutsideWorkingDirectories` is on, unsandboxed reads outside the working directories or commands the shell parser can't trace. Deny rules block in every mode. While `permissions.blockWritesOutsideWorkingDirectories` is on (v2.1.314 or later), Write, Edit and NotebookEdit refuse paths outside the working directories in every mode; it doesn't limit shell commands, so use sandboxing for those. Allow rules have no effect in `bypassPermissions`.
 
 ### Which mode a session starts in
 
@@ -72,14 +72,14 @@ A classifier reviews each action before it runs, blocking actions that escalate 
 1. Allow, ask, and deny rules resolve immediately, except: protected-path writes, critical-path removals, and commands carrying per-command sandbox domains go to the classifier; `requiresUserInteraction` MCP tools and content-scoped ask rules such as `Bash(git push *)` prompt.
 2. Reads and working-directory edits are auto-approved, except protected paths. The first Read, Grep, or Glob outside the working directories asks whether to keep allowing such reads; the prompt doesn't appear in `-p` runs, Agent SDK sessions, background sessions, the VS Code chat panel or the desktop app, where the read runs.
    The prompt for a read outside the working directories also offers **Yes, but ask again next time**, which allows that one read and keeps asking about later ones.
-3. Everything else goes to the classifier. Claude Code's own classifier requests carry user messages, tool calls, and CLAUDE.md but not tool results. Outside Code Mode it also reviews each `SendMessage` to another agent before delivery (v2.1.222 or later); an allow rule matching `SendMessage` or a `PreToolUse` `"allow"` can skip that review.
+3. Everything else goes to the classifier. Claude Code's own classifier requests include user messages, CLAUDE.md, and tool calls other than some read-only lookups such as file reads. Outside Code Mode it also reviews each `SendMessage` to another agent before delivery (v2.1.222 or later); an allow rule matching `SendMessage` or a `PreToolUse` `"allow"` can skip that review.
 4. On a block, Claude gets the name of the matched policy or rule, such as `[Destructive or Unwanted Actions]` or `[Data Exfiltration]`, and tries another approach.
 
 **Blocked by default** (abridged; `claude auto-mode defaults` prints the rules built into Claude Code, though the server's built-in rules can differ while `/status` shows `Auto mode server` as `Enabled`): `curl | bash`, sending sensitive data out, production deploys, mass cloud deletion, IAM or repo permission grants, force push, `git reset --hard`, `terraform destroy`. **Allowed by default:** working-directory file operations, installing declared dependencies, sending `.env` credentials to their matching API, read-only HTTP, and pushing to any branch of the working repo, the default branch included, except branches named as deploy targets such as `production` or `gh-pages`, which the classifier judges on their own terms. The classifier also blocks recursive forced deletes whose target is an unassigned shell variable until you name the exact path.
 
 In auto mode, broad allow rules that grant arbitrary code execution are dropped until you leave it: `Bash(*)`, `PowerShell(*)`, wildcarded interpreters like `Bash(python*)`, a wrapper followed only by a wildcard (`Bash(timeout *)`), shell rules starting with a wildcard (`Bash(* --version)`), some wildcarded paths (`Bash($HOME/bin/*)`), package-manager run commands, and `Agent` and `Monitor` allow rules. Narrow rules such as `Bash(npm test)` stay in effect. `autoMode.classifyAllShell: true` suspends every shell allow rule, in plan mode too while the classifier reviews commands.
 
-**Fallback.** After 3 consecutive blocks or 20 in a session (not configurable), auto mode pauses and prompting resumes. The **Recently blocked** tab in `/permissions` lists blocks; `r` approves an action so Claude may retry it (it is checked again and can be blocked again). Use a deny rule, not a chat instruction, for a hard boundary.
+**Fallback.** After 3 consecutive blocks or 20 in a session (not configurable), auto mode pauses and prompting resumes. In terminal sessions with the countdown, the third block in a row shows `Claude Code will automatically block this request` and you have two minutes to answer; the Up or Down arrow key keeps the prompt waiting, and on timeout the action is blocked and Claude keeps working (outside Code Mode the next prompt in that run of blocks waits until you answer). Blocks count as in a row even when Claude reads files or runs an allowed command between them. The **Recently blocked** tab in `/permissions` lists blocks; `r` approves an action so Claude may retry it (it is checked again and can be blocked again). Use a deny rule, not a chat instruction, for a hard boundary.
 
 **Subagents** started with the Agent tool are checked at spawn, on every action, and on return (not agent-team teammates, on return); a flagged or unreviewable report still arrives, prefixed with a warning. A subagent's `permissionMode` frontmatter is ignored.
 

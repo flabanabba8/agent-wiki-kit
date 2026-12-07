@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[worktrees-and-background-work]]", "[[headless-mode]]", "[[permissions-and-modes]]", "[[cli-reference]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [resume-session, continue-conversation, rewind, checkpoints, fork-session]
 ---
 
@@ -33,9 +33,11 @@ A **session** is a saved conversation tied to a project directory. The CLI write
 
 Sessions created with `claude -p` or the Agent SDK are hidden from the picker and from `claude --continue`; resume them by ID. Sessions whose first prompt was `/loop` are hidden too. `claude --continue` won't attach to a background session that is still running; use `claude agents` for that (see [[worktrees-and-background-work]]).
 
+An interactive session you start inside another one, such as in a terminal window Claude opened, doesn't appear in the picker of terminals you opened yourself, and `claude --continue` skips it there too. Resume it with `claude --resume <session-id>`, taking the ID from its transcript file name (a session that wasn't saved can't be resumed). To make your next such session appear in the picker, start it with `CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1`.
+
 **What comes back on resume:**
 
-- Full history, including tool calls. A compacted session opens at a `Conversation compacted` row and continues from the last summary plus the messages after it; the summarized messages aren't loaded again. A tool that was mid-run when the process died doesn't re-run; Claude sees it marked as cut off and is told to check whether it took effect before running it again (unless `CLAUDE_CODE_RESUME_INTERRUPTED_TURN` is set).
+- Full history, including tool calls. A compacted session continues from the last compaction's summary, the messages it left unsummarized, and every message since. When `CLAUDE_CODE_RESUME_INTERRUPTED_TURN` continues an interrupted turn, the interrupted tool calls are dropped unless `CLAUDE_CODE_RESUME_SHOWS_CUT_OFF_CALLS=1` keeps them marked as cut off.
 - With `--resume` or `--continue`, the model the session was using, unless `--model`, `ANTHROPIC_MODEL`, or a pinned-family variable picks one, or the model is retired or excluded by `availableModels`.
 - An active goal and scheduled tasks (with exceptions).
 - The permission mode, when you resume from a terminal with `--continue`, `--resume <session-id>`, or `--resume <name>` matching one session. Pass `--permission-mode` or `--dangerously-skip-permissions` to override. Exceptions: a `bypassPermissions` session starts in the normal starting mode, `auto` returns only if you still meet the requirements, and a Manual session starts in Manual when a new session would start in auto. The picker and `/resume` don't restore the stored mode, except that a conversation that ended in plan mode resumes in plan mode (not with `--fork-session`, and not when a deny rule removes `ExitPlanMode` or `permissions.denyInsteadOfPrompting` is on). `claude -p --resume` starts in the mode a new `-p` run would, except for plan mode under a permission prompt tool. See [[permissions-and-modes]].

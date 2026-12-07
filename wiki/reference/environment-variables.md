@@ -8,11 +8,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[settings]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[enterprise-admin]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [env-vars, claude-code-env, environment-variable-list, anthropic-env-vars]
 ---
 
@@ -80,12 +81,15 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `CLAUDE_ENABLE_STREAM_WATCHDOG`, `CLAUDE_ENABLE_BYTE_WATCHDOG` | Force the stream watchdogs on (`1`) or off (`0`) |
 | `CLAUDE_CODE_MAX_RETRIES` | Retry count, default 10 |
 | `CLAUDE_CODE_RETRY_WATCHDOG` | Unattended runs: keep retrying `429`/`529` capacity errors past `CLAUDE_CODE_MAX_RETRIES`; spend limits and exhausted usage credits can end the retries |
+| `CLAUDE_CODE_DISABLE_POWERSHELL_PARSER_OVERLAP` | `1` stops a slow PowerShell parser before its retry starts, so the two don't run together (v2.1.333+) |
 | `CLAUDE_CODE_DISABLE_PROXY_SCHEME_REPAIR`, `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION` | `1` stops at startup on a plain `host:port` in `HTTPS_PROXY` even with no terminal (v2.1.327+); `1` requests uncompressed model responses when a proxy leaves compressed ones unfinished (v2.1.331+); both ignored in project and local settings |
 | `CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS` | Cap how long unattended retry mode waits out `429` and `529` errors |
 | `CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS` | With the retry watchdog, minimum interval between checks whether a claude.ai session or weekly usage limit has already lifted; `60000` to `10800000`, otherwise no checks (v2.1.305+) |
 | `CLAUDE_CODE_OVERLOADED_RETRY_BASE_DELAY_MS`, `CLAUDE_CODE_OVERLOADED_RETRY_MAX_DELAY_MS` | Longer base and maximum backoff delay when retrying an overloaded (`529`) request |
 | `CLAUDE_CODE_NONSTREAMING_TIMEOUT_RETRIES` | Cap re-sends of a non-streaming fallback request that timed out |
 | `CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK` | No non-streaming fallback (proxies that duplicate tool calls) |
+| `CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE` | `1` turns off the two retries (unchanged, then without earlier thinking blocks) after an unrecognized `400` or `422` on connections other than the Claude API (v2.1.334+) |
+| `CLAUDE_CODE_DISABLE_STREAM_DAMAGE_CHECK` | `1` turns off the check that fails a streamed response when an event name is damaged or missing; a tool call can then run on incomplete input (v2.1.337+) |
 
 ## Models, effort, thinking
 
@@ -115,7 +119,7 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 |---|---|
 | `DISABLE_AUTO_COMPACT`, `DISABLE_COMPACT` | Turn off auto-compaction (`/compact` still works), or all compaction, including `/compact` and the rewind menu's summarize options |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | Auto-compact window, a token count of 100000 or more (`200k` suffix from v2.1.304); beats `/autocompact` |
-| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | Compact earlier, as a percentage (can't raise the threshold) |
+| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | Percentage (1-100) of the auto-compact window at which compaction triggers: lower values compact earlier, higher ones stop at the default threshold; on native 1M models outside cloud sessions it makes the default window 1M |
 | `DISABLE_PROMPT_CACHING` | Disable caching for all models; per-family variants end in `_OPUS`, `_SONNET`, `_HAIKU`, `_FABLE` |
 | `ENABLE_PROMPT_CACHING_1H`, `CLAUDE_CODE_PROMPT_CACHE_TTL`, `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`, `FORCE_PROMPT_CACHING_5M` | Cache TTL choice (`5m` or `1h`); `FORCE_PROMPT_CACHING_5M` wins |
 | `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` | Skip CLAUDE.md files; toggle auto memory; load memory files from `--add-dir` directories |
@@ -139,6 +143,7 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `USE_BUILTIN_RIPGREP` | `0` uses system `rg` |
 | `CLAUDE_CODE_WEBFETCH_CACHE_TTL_MS`, `CLAUDE_CODE_WEBFETCH_DEADLINE_MS`, `CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | WebFetch cache (900000) and download deadline (300000); WebSearch cap, default 200 |
 | `CLAUDE_CODE_DISABLE_WEB_FETCH` | Turn off the WebFetch tool |
+| `CLAUDE_CODE_WEBFETCH_SILENCE_MS` | Milliseconds WebFetch waits with no data before the fetch fails; `0` turns the limit off, though a fetch can still time out after 60 seconds with no data (v2.1.333+) |
 | `CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR` | Interactive WebSearch budget refill rate (default 100 an hour); `0` turns refilling off |
 | `CLAUDE_CODE_ENABLE_TODO_TOOLS`, `CLAUDE_CODE_ENABLE_TASKS`, `CLAUDE_CODE_TASK_LIST_ID` | Task-tracking tools on every model; `0` selects `TodoWrite`; shared task list |
 | `CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT`, `CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT` | Skip the `rm -rf "$(...)"` prompt; stop the dangerous-`rm` prompt auto-denying after 2 minutes |
@@ -159,9 +164,9 @@ Tool behavior: [[tools-reference]].
 
 | Variable | Purpose |
 |---|---|
-| `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` | Concurrency (default 20) and nesting depth (default 3) |
+| `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` | Concurrency (default at least 20) and nesting depth (default 3) |
 | `CLAUDE_CODE_FORK_SUBAGENT` | Fork mode, on by default; `0` turns it off, for example to let Claude wait for a subagent |
-| `CLAUDE_CODE_SUBAGENT_HISTORY` | `0` removes the `/tasks` row for reopening ended subagents |
+| `CLAUDE_CODE_SUBAGENT_HISTORY` | `0` hides the "Earlier in this session" row in `/tasks`, which lists ended subagents |
 | `CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS`, `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS` | Remove built-in subagents |
 | `CLAUDE_AUTO_BACKGROUND_TASKS`, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`, `CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS` | Auto-backgrounding on/off; subagent stall timeout |
 | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | Enable agent teams |
@@ -196,7 +201,7 @@ Tool behavior: [[tools-reference]].
 | `CLAUDE_CODE_PLUGIN_CACHE_DIR`, `CLAUDE_CODE_PLUGIN_SEED_DIR`, `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS`, `CLAUDE_CODE_PLUGIN_PREFER_HTTPS`, `CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE` | Plugin storage, container seeding, git behavior |
 | `CLAUDE_CODE_SYNC_PLUGIN_INSTALL`, `FORCE_AUTOUPDATE_PLUGINS`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL` | Plugin install and update behavior |
 | `CLAUDE_CODE_PLUGIN_DIRS` | Absolute plugin paths (`:`-separated, `;` on Windows) loaded like `--plugin-dir` |
-| `CLAUDE_CODE_PLUGIN_DIR_WATCH` | `1` reloads mods in `--plugin-dir` directories when files change as skills-directory mods do; `0` turns reloading off everywhere (v2.1.287+) |
+| `CLAUDE_CODE_PLUGIN_DIR_WATCH` | `1` reloads mods in `--plugin-dir` directories when their code changes as skills-directory mods do; `0` turns reloading off everywhere (v2.1.287+) |
 | `CLAUDE_CODE_DISABLE_BUNDLED_SKILLS`, `CLAUDE_CODE_DISABLE_POLICY_SKILLS`, `CLAUDE_CODE_SYNC_SKILLS`, `SLASH_COMMAND_TOOL_CHAR_BUDGET` | Bundled and managed skills; claude.ai skill sync in `-p`; skill listing budget |
 
 ## Privacy, updates, telemetry
@@ -212,6 +217,7 @@ Tool behavior: [[tools-reference]].
 | `CLAUDE_CODE_ARTIFACT_PUBLISH_EDITS` | `0` stops Claude applying small changes to an artifact's local file while publishing (v2.1.300+) |
 | `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` | `1` turns off feature-flag fetching (v2.1.319+); telemetry stays on unless `DISABLE_TELEMETRY` is also set |
 | `CLAUDE_CODE_ENABLE_SHARE_BUNDLE` | `1` makes `/share` save its report and the whole transcript to `~/.claude/feedback-bundles/` instead of sending the report to Anthropic |
+| `CLAUDE_CODE_ATTRIBUTION_PROJECT` | Name (UUID or ID) of the claude.ai Project your usage is reported under; set in the launch environment; beats the `attributionProject` setting (v2.1.305+) |
 | `CLAUDE_CODE_ATTRIBUTION_HEADER`, `CLAUDE_GATEWAY_LOG_FORMAT` | `0` removes the attribution block in sessions behind a Claude apps gateway; `json` makes gateway log lines JSON |
 | `CLAUDE_CODE_ENABLE_TELEMETRY`; `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`, `OTEL_LOG_RAW_API_BODIES` | Turn on OpenTelemetry export; opt content into it (redacted by default) |
 | `OTEL_RESOURCE_INCLUDE_HOST` | `1` adds `host.name` and `host.id` to OpenTelemetry resource attributes; ignored in project and local settings (v2.1.326+) |

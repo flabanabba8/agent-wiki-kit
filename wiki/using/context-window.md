@@ -21,9 +21,9 @@ sources:
   - raw/docs/official/env-vars.md
 related: ["[[claude-md-and-memory]]", "[[costs-and-usage]]", "[[subagents]]", "[[models-and-effort]]", "[[context-engineering]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [compaction, auto-compact, prompt-caching, context-management, slash-context, session-length, cache-hit-rate]
 valid_until: 2027-03-15
 ---
@@ -51,7 +51,7 @@ Anthropic's aggregate Claude Code data for March to September 2026 shows prompts
 
 | Feature | When it loads | Context cost |
 |---|---|---|
-| CLAUDE.md | Session start | Full content, every request |
+| CLAUDE.md | Session start | Content, every request |
 | Skills | Descriptions at start, body when used | Low until used. Zero for user-only skills |
 | MCP servers | Names at start, schemas when used | Low until a tool is used |
 | Code intelligence | After edits and on lookup | Low, and often replaces broad file reads |
@@ -78,16 +78,16 @@ Token-cost tactics such as model choice and preprocessing hooks are covered in [
 
 ## Compaction
 
-As the window nears its limit, Claude Code **first clears older tool outputs, then summarizes the conversation**. A full window doesn't end the session. Your requests and key code snippets are kept, but detailed instructions from early on can be lost. If the summarization request is refused, it retries on a fallback model; a session dominated by one very large first prompt has that prompt summarized on its own.
+As the conversation nears the auto-compact window, Claude Code **first clears older tool outputs, then summarizes the conversation**. A full window doesn't end the session. Your requests and key code snippets are kept, but detailed instructions from early on can be lost. If the summarization request is refused, it retries on a fallback model; a session dominated by one very large first prompt has that prompt summarized on its own.
 
 ### When auto-compaction runs
 
 By default, compaction runs when the conversation reaches the model's context limit, with these exceptions:
 
-- Models running with a native 1M window (the Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later) compact early, at about 967K tokens.
-- Sonnet 4.6 and Opus 4.6 without extended context, and Opus 4.8 and later on a 200K window (for example on Bedrock, Agent Platform, or Foundry), compact at the 200K boundary. So do native-1M models when `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` is set.
-- Cloud sessions compact as the conversation approaches the limit.
-- An unrecognized model ID, such as a gateway alias, compacts at the window Claude Code assumes for it, which is 1M. If that is wrong, run `/autocompact` to compact earlier, or set `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` to keep 200K. To declare the real window, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS`. It takes effect on its own for an unrecognized ID without `[1m]` (including `claude-` IDs such as `claude-sonnet-latest`, v2.1.324 or later) and for a recognized ID only together with `DISABLE_COMPACT`.
+- Models running with a native 1M window (the Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 4.7 and later) use the `auto` window, which is 400K, so they compact near 400K tokens (about 367K). `/autocompact 1M` uses the full window and compacts at about 967K. A few sessions run past 400K on `auto`: a very large system prompt, tools and instruction files (over about 180K tokens per request), resuming a conversation already past 400K, scheduled tasks and self-hosted sessions, and Claude Code before v2.1.334.
+- Sonnet 4.6 and Opus 4.6 without extended context compact at the 200K boundary. So do native-1M models when `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` is set.
+- Cloud sessions can compact before these thresholds.
+- An unrecognized model ID, such as a gateway alias, compacts at the window Claude Code assumes for it (a warning names it). If that is wrong, run `/autocompact` to compact earlier, or set `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` to keep 200K. To declare the real window, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS`. It takes effect on its own for an unrecognized ID without `[1m]` (including `claude-` IDs such as `claude-sonnet-latest`, v2.1.324 or later) and for a recognized ID only together with `DISABLE_COMPACT`.
 
 Extended-context availability and `[1m]` variants are in [[models-and-effort]].
 
@@ -95,7 +95,7 @@ Extended-context availability and `[1m]` variants are in [[models-and-effort]].
 
 | Where | How | Notes |
 |---|---|---|
-| Saved setting | `/autocompact 500k` (or `200000`, `1M`, `200`). `/autocompact auto` resets | Writes `autoCompactWindow` to user settings, kept per model. A managed setting can override it |
+| Saved setting | `/autocompact 500k` (or `200000`, `1M`, `200`). `/autocompact auto` resets | Saves the size for the current model under `modelSettings` in user settings (the `autoCompactWindow` key sets one window for every model). A higher-priority scope such as managed settings can override it |
 | One launch | `claude --autocompact 500k` | Not preempted by managed settings |
 | Scripts and cloud | `CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000` | Beats everything else. `k` and `M` suffixes such as `200k` need v2.1.304 or later |
 

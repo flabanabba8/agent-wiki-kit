@@ -13,15 +13,15 @@ sources:
   - raw/docs/changelog-2.1.326-to-2.1.332.md
 related: ["[[agent-teams]]", "[[skills]]", "[[hooks]]", "[[models-and-effort]]", "[[workflows]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [custom-agents, agent-tool, forked-subagent, claude-agents-directory]
 ---
 
 # Subagents
 
-A subagent is a Claude worker with its own context window, system prompt, tools and permissions. Claude delegates through the Agent tool, and only the subagent's summary returns to your conversation.
+A subagent is a Claude worker with its own context window, system prompt and tools, and it runs under your permission rules. Claude delegates through the Agent tool, and only the subagent's summary returns to your conversation.
 
 ## When to use one
 
@@ -34,8 +34,8 @@ A subagent is a Claude worker with its own context window, system prompt, tools 
 
 | Agent | Model | Tools and purpose |
 | :-- | :-- | :-- |
-| Explore | Inherits the main model, capped at Opus on the Claude API | Read-only codebase search. Claude picks a thoroughness: quick, medium or very thorough |
-| Plan | Inherits the main model | Read-only research during plan mode |
+| Explore | Inherits the main model, capped at Opus on the Claude API | Codebase search with Bash and MCP tools; Edit, Write and NotebookEdit are excluded. Claude picks a thoroughness: quick, medium or very thorough |
+| Plan | Inherits the main model | Research during plan mode with Bash and MCP tools; Edit, Write and NotebookEdit are excluded |
 | general-purpose | Follows the model order below | Every tool available to subagents; exploration plus changes |
 | claude | Follows the model order below | Catch-all when no specialist fits; default agent for dispatched background sessions |
 | statusline-setup | Sonnet | Runs for `/statusline` |
@@ -93,7 +93,7 @@ Only `name` and `description` are required. Names are camelCase and must match e
 | `permissionMode` | `default` (alias `manual`), `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions` or `plan` |
 | `maxTurns` | Turn cap; output at the cap is marked partial and the subagent can be resumed |
 | `skills` | Skills whose full content is preloaded at startup, at most 32, each once |
-| `mcpServers` | Server names to reuse, or inline server definitions scoped to this subagent |
+| `mcpServers` | Servers added to any the subagent inherits: names of configured servers, or inline definitions scoped to this subagent |
 | `hooks` | Hooks active only while this subagent runs; `Stop` becomes `SubagentStop` |
 | `memory` | Persistent memory scope: `user`, `project` or `local` |
 | `background` | `true` keeps it in the background even when Claude asks for the foreground; custom subagents Claude spawns from the main conversation already start there |
@@ -130,7 +130,7 @@ With `permissionMode` unset, a subagent inherits the main conversation's mode. I
 
 - **`skills`** injects full skill content at startup. Unlisted skills stay reachable through the Skill tool; remove `Skill` from `tools` to block that. Skills with `disable-model-invocation: true` can't be preloaded.
 - **`mcpServers`** inline servers connect when the subagent starts and disconnect when the last agent using them finishes, keeping their tool descriptions out of the main context. Inline servers from a project agent file load only after you trust that folder. Managed MCP policy applies ([[mcp]]).
-- **`memory`** gives a persistent directory under `~/.claude/agent-memory/<agent>/` (`user`), `.claude/agent-memory/<agent>/` (`project`, the recommended default) or `.claude/agent-memory-local/<agent>/` (`local`). The prompt includes the first 200 lines or 25KB of its `MEMORY.md`, and Read, Write and Edit are enabled. It does nothing when auto memory is off.
+- **`memory`** gives a persistent directory under `~/.claude/agent-memory/<agent>/` (`user`), `.claude/agent-memory/<agent>/` (`project`, the recommended default) or `.claude/agent-memory-local/<agent>/` (`local`). The prompt includes the first 200 lines or 25KB of its `MEMORY.md`. Claude Code adds Read, Write and Edit to the subagent's tools, and they work outside the memory directory too; list one in `disallowedTools` to remove it. It does nothing when auto memory is off.
 - **`hooks`** in frontmatter run only while the subagent is active, and for project agents only after you accept workspace trust. Tool-event hooks from settings, managed policy and plugins also fire inside subagents, and `SubagentStart`/`SubagentStop` match on agent type. For the built-in `web-fetch` subagent those two events run only from managed settings; match `WebFetch` in `PreToolUse`/`PostToolUse` instead. Schemas are on [[hooks]].
 
 ## Invoke explicitly
@@ -149,7 +149,7 @@ A **fork** inherits the whole conversation, system prompt, tools and model, and 
 
 - Subagents can nest up to three layers below the main conversation. Set `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` to change the depth; `1` disables nesting.
 - Interactively, a subagent waits for the background subagents it launched. In `-p` and the SDK it waits only for foreground nested subagents, so a late background nested result reports to the main conversation.
-- Spawning fails with `Concurrent subagent limit reached` when 20 are running. Change it with `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`.
+- Spawning fails with `Concurrent subagent limit reached` at the limit, which is at least 20 running at once. Change it with `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`.
 - Subagents auto-compact like the main conversation.
 - Background subagents move a shell command to the background after 3 minutes on every provider, so the prompt cache doesn't expire while it runs.
 - With "Switch models when a message is flagged" set to "Ask each time", a subagent stops instead of switching models.

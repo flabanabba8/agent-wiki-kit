@@ -17,7 +17,7 @@ related: ["[[context-window]]", "[[claude-md-and-memory]]", "[[subagents]]", "[[
 created: 2026-09-15
 updated: 2026-11-14
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-code-best-practices, explore-plan-implement-commit, common-workflows, prompt-tips, debugging-with-claude, steering-long-runs, opus-5-5-playbook]
 ---
 

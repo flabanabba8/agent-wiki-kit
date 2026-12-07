@@ -9,9 +9,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[agent-sdk]]", "[[cli-reference]]", "[[permissions-and-modes]]", "[[ci-cd-and-code-review]]", "[[agent-sdk-control]]", "[[hooks]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-p, print-mode, non-interactive-mode, bare-mode, json-output]
 ---
 
@@ -34,7 +34,7 @@ claude -p "Find and fix the bug in auth.py" --allowedTools "Read,Edit,Bash"
 
 ## Bare mode
 
-`--bare` skips auto-discovery of your hooks, skills, custom commands, subagents, installed plugins, MCP servers, auto memory and CLAUDE.md. It is the recommended mode for scripted and SDK calls that don't need hooks, because the result doesn't depend on what is in a teammate's `~/.claude` or the repository. The docs say it will become the default for `-p` in a future release.
+`--bare` skips auto-discovery of your hooks, skills, custom commands, subagents, MCP servers, auto memory and CLAUDE.md. It is the recommended mode for scripted and SDK calls that don't need hooks, because the result doesn't depend on what is in a teammate's `~/.claude` or the repository. The docs say it will become the default for `-p` in a future release.
 
 ```bash
 claude --bare -p "Summarize README.md" --allowedTools "Read"
@@ -153,7 +153,7 @@ gh pr diff "$1" | claude -p \
   --output-format json
 ```
 
-In a `--system-prompt` that contains a `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` line, the text above the line is cached globally, as the SDK's array form is. Replacing the prompt with `--system-prompt` also drops the git status snapshot. `--system-prompt-file` and `--append-system-prompt-file` read the text from a file instead of the command line.
+In a `--system-prompt` that contains a `__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__` line, the text above the line gets its own cache breakpoint (Claude Code v2.1.275 or later). Replacing the prompt with `--system-prompt` also drops the git status snapshot. `--system-prompt-file` and `--append-system-prompt-file` read the text from a file instead of the command line.
 
 ## Process lifecycle
 

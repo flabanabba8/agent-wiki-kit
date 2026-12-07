@@ -13,9 +13,9 @@ sources:
   - raw/docs/changelog-2.1.326-to-2.1.332.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[workflows]]", "[[sessions-and-checkpoints]]", "[[hooks]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [git-worktrees, agent-view, claude-agents, background-sessions, parallel-sessions]
 valid_until: 2027-03-15
 ---
@@ -65,7 +65,7 @@ The fetch never waits for terminal input: a prompt for a password, passphrase or
 
 ### Isolation enforcement
 
-A session is isolated when you start it with `--worktree` (without `--tmux`) or Claude moves it with `EnterWorktree`. While it is isolated, Claude Code blocks four kinds of tool call, and the same checks apply to every subagent it spawns:
+A session is isolated when you start it with `--worktree` (without `--tmux`) or Claude moves it with `EnterWorktree`. While it is isolated, Claude Code blocks these kinds of tool call, and the same checks apply to every subagent it spawns:
 - `Edit`/`Write`/`NotebookEdit` calls that target the main checkout.
 - Bash, PowerShell or Monitor commands whose working directory is (or can't be shown not to be) the main checkout.
 - Git pointed at the main checkout (`git -C`, `--git-dir`, `GIT_DIR`, `GIT_WORK_TREE`, or `cd` then git).

@@ -19,9 +19,9 @@ sources:
   - raw/docs/official/agent-sdk__typescript.md
 related: ["[[agent-sdk-control]]", "[[agent-sdk-deployment]]", "[[managed-agents]]", "[[headless-mode]]", "[[how-claude-code-works]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [agent-sdk-configuration, agent-sdk-options, claude-agent-sdk, claude-code-sdk, agent-sdk-python, agent-sdk-typescript, claude-sdk-client]
 ---
 
@@ -66,7 +66,7 @@ async def main():
     async for message in query(
         prompt="Review utils.py for bugs that would cause crashes. Fix any issues you find.",
         options=ClaudeAgentOptions(
-            allowed_tools=["Read", "Edit", "Glob"],  # auto-approve these
+            allowed_tools=["Read", "Glob"],  # auto-approve these
             permission_mode="acceptEdits",
         ),
     ):
@@ -108,7 +108,7 @@ Check `ResultMessage.subtype` before reading `result`, which is present only on 
 
 After yielding an error result, a single-shot `query()` raises, so wrap the loop in `try`. In TypeScript, a streaming-input loop also throws when the last response ends in an error result. To detect a refusal, check for `stop_reason == "refusal"`.
 
-When Claude Code refuses to start for a known reason (for example `cwd_unavailable`, `bypass_root`, `org_pin_mismatch` or `cli_version_too_old`), the TypeScript SDK (v0.3.274+) can receive an `error_during_execution` result with zeroed totals and a `startup_failure_reason` field, so your app can offer the fix instead of retrying. Only some failures produce it by default; set `CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1` in `env` to get it for every reason.
+When Claude Code refuses to start for a known reason (for example `cwd_unavailable`, `bypass_root`, `org_pin_mismatch` or `cli_version_too_old`), the TypeScript SDK (v0.3.274+) can receive an `error_during_execution` result with zeroed totals and a `startup_failure_reason` field, so your app can offer the fix instead of retrying. Set `CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1` in `env` to get it for every reason; when it is unset, check stderr and the exit code, though some failures still produce the result.
 
 ## Key options
 

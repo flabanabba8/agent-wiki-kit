@@ -11,9 +11,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[subagents]]", "[[hooks]]", "[[multi-agent-systems]]", "[[worktrees-and-background-work]]", "[[costs-and-usage]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [teammates, team-lead, claude-code-experimental-agent-teams, teammate-mode]
 ---
 
@@ -93,7 +93,7 @@ Claude Code picks each teammate's model from the first source that applies:
 
 To define a reusable role, write a subagent definition and name it in the spawn prompt: "Spawn a teammate using the security-reviewer agent type to audit the auth module." Claude Code applies parts of the definition:
 
-- **`tools`** limits the teammate's tools. In-process teammates also get `SendMessage` and, where available, the task tools.
+- **`tools`** limits the teammate's tools, plus Read, Write and Edit when the definition enables persistent memory. In-process teammates also get `SendMessage` and, where available, the task tools.
 - **`model`** applies when the spawn prompt names no model.
 - **Body** is appended to an in-process teammate's system prompt and replaces a split-pane teammate's prompt.
 - **`skills`** is not applied; teammates load skills from project and user settings.
@@ -108,7 +108,7 @@ When Claude messages an in-process teammate that has stopped, Claude Code brings
 - **Plans.** A teammate spawned while the lead is in plan mode works read-only until its plan is ready, then sends an approval request that the lead grants automatically.
 - **Revival.** When Claude messages an in-process teammate that is no longer running, Claude Code brings it back in the same session with its saved conversation and the message as its next prompt. A definition from a project `.claude/agents/` or `--add-dir` directory is re-applied only if you trusted the folder holding that file; otherwise the teammate returns without its tools or instructions.
 - **Split-pane teammates** (tmux and iTerm2) start in the session's folder, check that requests come from their team lead (a teammate that outlives its lead has its asks refused, and plan approvals must be re-sent after `/clear` or `/resume`), and inherit the leader's tool deny and `--tools` rules. An unrecognized `teammateMode` value is listed as a skipped entry by `claude -p`, the startup warning and `claude doctor`.
-- **Shutdown.** "Ask the researcher teammate to shut down." The teammate can approve or reject with an explanation. Shared team directories are cleaned up when the session ends.
+- **Shutdown.** "Ask the researcher teammate to shut down." The teammate can approve or reject with an explanation. Claude Code removes the team config directory when the lead's session exits normally; the task list stays on disk.
 
 Teammates load CLAUDE.md, MCP servers and skills like a normal session, plus the spawn prompt, but not the lead's conversation history. Put task-specific detail in the spawn prompt.
 
@@ -128,7 +128,7 @@ Payloads and decision fields are on [[hooks]].
 
 Each session has exactly one team, named `session-` plus the first eight characters of the session ID. Claude Code creates and updates it automatically.
 
-- Team config: `~/.claude/teams/{team-name}/config.json`, holding a `members` array; removed when the session ends. Don't edit it; runtime updates overwrite changes. A project file such as `.claude/teams/teams.json` is not recognized.
+- Team config: `~/.claude/teams/{team-name}/config.json`, holding a `members` array; removed when the lead's session exits normally. Don't edit it; runtime updates overwrite changes. A project file such as `.claude/teams/teams.json` is not recognized.
 - Mailboxes: `~/.claude/teams/{team-name}/inboxes/{agent-name}.json`.
 - Task list: `~/.claude/tasks/{team-name}/`, kept locally for resumed sessions and swept by `cleanupPeriodDays`. Resuming with `--resume`, `--continue`, `/resume` or `--session-id` restores the task list.
 
@@ -149,6 +149,6 @@ Each session has exactly one team, named `session-` plus the first eight charact
 - No nested teams: only the lead manages the team, and it can't hand off leadership.
 - An in-process teammate's own subagents run in the foreground; a definition with `background: true` errors.
 - Teammates may stop early after errors. Open the teammate and give instructions, or spawn a replacement.
-- If a tmux session outlives the team, find it with `tmux ls` and end it with `tmux kill-session -t <session-name>`.
+- Teammates still running in tmux after the lead exits: if the lead ran inside tmux, close the panes in your own window. Otherwise the panes are in a `claude-swarm` session on a separate tmux server. Find the socket named `claude-swarm-<lead-pid>` in `${TMUX_TMPDIR:-/tmp}/tmux-$(id -u)/`, confirm the lead is gone with `ps -p <lead-pid>`, then run `tmux -L claude-swarm-<lead-pid> kill-session -t claude-swarm`.
 
 For the research on when multi-agent setups help or fail, see [[multi-agent-systems]].

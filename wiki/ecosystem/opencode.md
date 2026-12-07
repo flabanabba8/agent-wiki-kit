@@ -38,9 +38,9 @@ sources:
   - raw/docs/agentic-2026-11/opencode-upgrade-rce-datadog.md
 related: ["[[openai-codex]]", "[[skills]]", "[[mcp]]", "[[permissions-and-modes]]", "[[hooks]]", "[[agent-standards]]"]
 created: 2026-09-17
-updated: 2026-11-25
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [opencode, opencode-vs-claude-code, opencode-config, opencode-plugin-hooks, opencode-skills]
 valid_until: 2027-03-15
 ---

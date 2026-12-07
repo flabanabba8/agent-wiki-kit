@@ -11,12 +11,13 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.333-to-2.1.337.md
   - raw/docs/agentic-2026-11/mcp-spec-2026-07-28-changelog.md
 related: ["[[plugins]]", "[[enterprise-admin]]", "[[channels]]", "[[advanced-tool-use]]", "[[hooks]]", "[[agent-standards]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [mcp-servers, mcp-json, claude-mcp-add, managed-mcp, mcp-tool-search]
 ---
 
@@ -47,11 +48,11 @@ claude mcp add-json events-server '{"type":"ws","url":"wss://mcp.example.com/soc
 - Claude Code picks an MCP runtime at launch and keeps it. It uses v2 everywhere, including Amazon Bedrock, Claude Platform on AWS, Google Cloud's Agent Platform, Microsoft Foundry, gateway sign-ins and telemetry-disabled sessions. v2 asks HTTP servers whether they support MCP 2026-07-28 and uses it with those that do, plus claude.ai connector servers in sessions that fetch feature flags; `MCP_PROTOCOL_NEGOTIATION=auto` also asks stdio servers and connectors everywhere, and `legacy` stops it asking. `MCP_SDK_GENERATION=v1` runs the v2 client in a compatibility mode (earlier handshake, relaxed OAuth sign-in checks), because the v1 client is removed. A stdio server that dies in under 3 seconds for its own reason is pinned to the legacy handshake for 7 days.
 - `"type": "sdk"` entries in `.mcp.json`, settings, plugins and agent files are skipped with a warning, because only an SDK host application can register an in-process server ([[agent-sdk-control]]).
 - Short flags: `-t`, `-H`, `-e`, `-s`. Put another option between `--env` and the server name.
-- Stdio servers receive `CLAUDE_PROJECT_DIR` in their environment. Servers that limit filesystem access should implement `roots/list`, which returns the launch directory plus added working directories.
-- Server names may contain only letters, numbers, hyphens and underscores. Built-in names such as `workspace`, `claude-in-chrome` and `computer-use` are reserved.
+- Stdio servers receive `CLAUDE_PROJECT_DIR` in their environment.- Server names may contain only letters, numbers, hyphens and underscores. Built-in names such as `workspace`, `claude-in-chrome` and `computer-use` are reserved.
 - For setup instructions written for another client, turn a URL into `--transport http`, a launch command into `-- <command>`, or the object inside an `mcpServers` block into `claude mcp add-json <name> '<json>'`.
 - To pipe JSON in, run `cat server.json | claude mcp add-json <name> -` outside a session (v2.1.327+).
 - `claude mcp add-from-claude-desktop` imports Claude Desktop servers on macOS and WSL. `claude mcp serve` runs Claude Code itself as a stdio MCP server.
+- `claude mcp add --web <name> <https-url>` adds a remote server as a claude.ai connector on your account instead of in your Claude Code configuration (v2.1.330+ on Pro, Max and Ultra; v2.1.332+ on Team and Enterprise). It needs a claude.ai login and feature-flag fetching, waits up to 10 minutes for you to finish on claude.ai, and then `/reload-plugins` loads the tools. `claude mcp remove` can't remove a connector.
 
 ## Scopes and `.mcp.json`
 
@@ -83,6 +84,7 @@ claude mcp add-json events-server '{"type":"ws","url":"wss://mcp.example.com/soc
 
 - `claude mcp list`, `claude mcp get <name>` and `claude mcp remove <name> --scope <scope>` manage servers from the shell; `/mcp` manages them in a session. Removing a remote server deletes its stored OAuth tokens.
 - Statuses: `✔ Connected`, `! Needs authentication`, `✘ Failed to connect` (with the HTTP status or error detail), `⏸ Pending approval`, `⊘ Disabled for this project`. `/mcp`, `claude mcp list` and `claude mcp get` show `${VAR}` references by name, not their values. A remote server used before can show `cached`, meaning its tool list came from the discovery cache (`MCP_DISCOVERY_CACHE`) and it connects on first use.
+- `/mcp enable` and `/mcp disable` with no server name open the MCP screen in the terminal; `all` changes every server (v2.1.335+).
 - Toggling a server off in `/mcp` writes `disabledMcpServers` for that project in `~/.claude.json`. Default-off built-ins such as `computer-use` are enabled through `enabledMcpServers`.
 - Claude Code refreshes tools on `list_changed` notifications and reconnects dropped remote servers with exponential backoff, up to five attempts. Stdio servers are not reconnected. When reconnection gives up, a notification appears: `MCP server "<name>" disconnected · still retrying · open /mcp to reconnect now` means Claude Code keeps retrying in the background for up to about a day (`/mcp` shows `retrying`; disable the server for the project to stop it), and `MCP server "<name>" disconnected · open /mcp to reconnect` means it isn't retrying. In `claude -p` and Agent SDK runs, background retries of an HTTP or SSE server after a transient error last about half an hour, or about a day for some servers. The startup notice for servers needing sign-in names each server once and skips it at later launches until it has connected and needs signing in again; `/mcp` always lists them all.
 
@@ -146,7 +148,8 @@ Set `"alwaysLoad": true` on a server, or `"anthropic/alwaysLoad": true` in a too
 | Plugin servers only | `strictPluginOnlyCustomization` including `mcp` |
 | Denylist | `deniedMcpServers` |
 
-- `managed-mcp.json` lives at `/Library/Application Support/ClaudeCode/managed-mcp.json` (macOS), `/etc/claude-code/managed-mcp.json` (Linux and WSL) or `C:\Program Files\ClaudeCode\managed-mcp.json` (Windows). It takes exclusive control: user, plugin and `--mcp-config` servers are blocked, and claude.ai connectors are suppressed unless `allowAllClaudeAiMcps` is set. Server-managed settings can't deliver it. Don't put credentials in it.
+- `managed-mcp.json` lives at `/Library/Application Support/ClaudeCode/managed-mcp.json` (macOS), `/etc/claude-code/managed-mcp.json` (Linux and WSL) or `C:\Program Files\ClaudeCode\managed-mcp.json` (Windows). It takes exclusive control: user, plugin and `--mcp-config` servers are blocked, and claude.ai connectors are suppressed unless `allowAllClaudeAiMcps` is set. On a self-hosted runner (v2.1.301+), the `claude-code-remote` server still loads with only its repository tools. Server-managed settings can't deliver it. Don't put credentials in it.
+- `allowedMcpServers` doesn't block Claude Code's own Artifacts server (v2.1.337+); `deniedMcpServers` and your organization's Artifacts setting still do. In an organization managed in Anthropic's Enterprise Admin Console, turning off "Allow local MCP servers" stops local servers unless an admin's allowlist names them (v2.1.335+). Hooks receive `built_in` in a server's details, set by Claude Desktop on its own servers (v2.1.337+).
 - List entries match by `serverUrl` (with `*` wildcards), `serverCommand` (exact argument array) or `serverName`. A name is a user-chosen label and not a security control. The denylist always wins and merges from every scope. Without `allowManagedMcpServersOnly`, users can extend the allowlist. That lock applies from any admin source, and the managed allowlist then comes from the highest-ranked admin source that sets one.
 - `deniedMcpServers` URL entries also block Anthropic-provided servers whose upstream URL matches, and cloud-session and self-hosted-runner connectors; otherwise deny a connector by name. `allowedMcpServers` does not filter `managed-mcp.json` stdio servers that use `${VAR}` only in `env`; use `deniedMcpServers` to keep one off. Open terminal sessions show a notice beginning `Your organization now manages MCP servers on this computer` when the file takes effect. A user's mod can hold a managed server from connecting (v2.1.323+), shown in `/mcp` ([[plugins]]).
 - Blocked servers disappear silently from `/mcp`, and `claude mcp add` fails with an enterprise-policy error, so tell users what you block. Setting `OTEL_LOG_TOOL_DETAILS=1` records server and tool names in telemetry. Managed settings delivery is on [[enterprise-admin]].

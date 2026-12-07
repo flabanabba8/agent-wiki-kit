@@ -2,7 +2,7 @@
 
 A knowledge wiki that maintains itself, plus the harness that keeps it honest. It ships as a working example, a source-backed wiki about Claude Code and agentic systems, and it is built to be pointed at your own subject.
 
-It currently holds **79 wiki pages** in 11 topic folders, cross-linked with **1,400+ wikilinks** and verified against **536 raw source files**. Every claim traces to a primary source, every identifier is checked against those sources, and the same rules are enforced whether you work in Claude Code, OpenAI Codex, OpenCode or Hermes Agent.
+It currently holds **79 wiki pages** in 11 topic folders, cross-linked with **1,400+ wikilinks** and verified against **537 raw source files**. Every claim traces to a primary source, every identifier is checked against those sources, and the same rules are enforced whether you work in Claude Code, OpenAI Codex, OpenCode or Hermes Agent.
 
 > [!IMPORTANT]
 > **Two things to know before you start.**
@@ -167,9 +167,9 @@ Four subagents do the heavy lifting: `wiki-researcher` (read-only, with web acce
 | Metric | Value |
 |---|---|
 | Wiki pages | 79 |
-| Words | 165,000+ |
-| Wikilinks | 1,401 (76 unique) |
-| Raw sources | 536 files |
+| Words | 170,000+ |
+| Wikilinks | 1,428 (76 unique) |
+| Raw sources | 537 files |
 | Official doc pages snapshotted | 253 |
 | Skills | 9 |
 | Agents | 4 |

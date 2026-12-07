@@ -36,9 +36,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[claude-code-on-the-web]]", "[[claude-projects]]", "[[ci-cd-and-code-review]]", "[[channels]]", "[[enterprise-admin]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-code-in-slack, claude-tag, slack-app-setup, at-claude-in-slack]
 ---
 
@@ -99,7 +99,7 @@ Claude Tag replaces local Claude Code configuration with admin settings: a sessi
 | Symptom | Fix |
 |---|---|
 | "Claude is disabled in this channel" | Claude Tag was never launched, the scope's version is **Off**, or a blocked channel pattern matches |
-| A Claude Tag channel's sessions fail immediately | The channel points at a personal cloud environment. An Owner shares their own environment from the environment selector, or recreates it as organization-shared on the **Cloud environments** admin page, then sets it as the default or on the scope ([[enterprise-admin]]) |
+| A Claude Tag channel's sessions fail immediately | The channel points at a personal cloud environment. An Owner shares one of their own environments other than Default from the environment selector, or recreates it as organization-shared on the **Cloud environments** admin page, then sets it as the default or on the scope ([[enterprise-admin]]) |
 | Claude can't reach a host | Add it to the bundle's **Domains** tab or use a broader network level, then retry in a fresh thread |
 | A new connection doesn't work in a running thread | Threads keep the skills, plugins and instructions they started with; start a new top-level thread |
 | "This workspace isn't set up for Claude Tag yet" | The workspace isn't connected to Claude Tag; start with `@Claude connect` and the Claude Tag setup |

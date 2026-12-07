@@ -15,9 +15,9 @@ sources:
   - raw/docs/agentic-2026-11/plugin4shell-air.md
 related: ["[[permissions-and-modes]]", "[[data-and-privacy]]", "[[enterprise-admin]]", "[[trustworthy-agents]]", "[[settings]]", "[[plugin-marketplaces]]", "[[opencode]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [bash-sandbox, sandbox-settings, prompt-injection, network-isolation, dev-container-isolation]
 ---
 
@@ -59,7 +59,7 @@ Auto-allow is not the same as auto mode. Auto-allow trusts the OS boundary; auto
 
 To keep the sandbox on and skip prompts for sandboxed commands, set both `sandbox.enabled` and `sandbox.autoAllowBashIfSandboxed` to `true`; in managed settings put the second key in the highest-ranking managed source. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` turns auto-allow off. Set the key in managed settings to keep a repository's files from changing it.
 
-**Escape hatch.** When a command fails because of the sandbox, Claude may retry it with `dangerouslyDisableSandbox`, which goes through the normal permission flow (prompt in Manual, classifier in auto). The prompt is titled "Bash command (unsandboxed)".
+**Escape hatch.** When a command fails because of the sandbox, Claude may retry it with `dangerouslyDisableSandbox`, which goes through the normal permission flow (prompt in Manual, classifier in auto). The prompt's title contains "unsandboxed".
 
 - To force a prompt on every retry, add an ask rule for `Bash(dangerouslyDisableSandbox:true)`.
 - To forbid retries, set `allowUnsandboxedCommands: false` (**Strict sandbox mode**). Then only commands listed in `excludedCommands` run outside the sandbox.
@@ -173,7 +173,7 @@ A cloud session needs a Claude subscription, plus a connected GitHub account to 
   - `curl` and `wget` aren't auto-approved.
   - Suspicious commands need approval even if allowlisted, and unmatched commands require approval (fail-closed).
   - First-time codebases and new MCP servers require trust verification, which `-p` skips.
-  - In auto mode, Claude Code's own classifier requests strip tool results, and a server-side probe flags suspicious tool output.
+  - In auto mode, a classifier reviews actions before they run, and a server-side probe flags suspicious tool output.
 - **Credentials** are stored in the macOS Keychain when available, and protected by file permissions on Linux and Windows.
 - **MCP:** Anthropic doesn't security-audit MCP servers; use your own or trusted providers.
 - **Windows:** avoid enabling WebDAV or allowing paths such as `\\*`, which can trigger network requests that bypass permissions.

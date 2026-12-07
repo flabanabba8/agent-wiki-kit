@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[skills]]", "[[hooks]]", "[[settings]]", "[[enterprise-admin]]", "[[prompting-and-workflows]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-md, auto-memory, claude-rules, memory-md, project-instructions]
 ---
 
@@ -116,7 +116,7 @@ A directly-read `AGENTS.md` differs from a CLAUDE.md in four ways: it isn't list
 
 Some sessions read CLAUDE.md only, with no **Project instructions** row in `/config`: ones that don't fetch feature flags, such as Amazon Bedrock and other third-party providers or telemetry off; the first session after an install or upgrade; ones with `disableAllHooks` or `allowManagedHooksOnly` set; and ones where you disabled the `agents-md` plugin in `/plugin`.
 
-**To share one file with other coding tools** in those sessions, alongside a `CLAUDE.md`, or under `claude-md`, put `@AGENTS.md` at the top of a `CLAUDE.md` beside it with any Claude-specific instructions below the import, which Claude reads first. A symlink (`ln -s AGENTS.md CLAUDE.md`, silent on success) works when you need nothing extra, with two constraints: Edit and Write refuse to write through a symlink and direct Claude to edit `AGENTS.md` instead, and on Windows a symlink needs Administrator or Developer Mode while Git checks a committed one out as a plain one-line file unless `core.symlinks` is on.
+**To share one file with other coding tools** in those sessions, alongside a `CLAUDE.md`, or under `claude-md`, put `@AGENTS.md` at the top of a `CLAUDE.md` beside it with any Claude-specific instructions below the import. A symlink (`ln -s AGENTS.md CLAUDE.md`, silent on success) works when you need nothing extra, with two constraints: Edit and Write refuse to write through a symlink and direct Claude to edit `AGENTS.md` instead, and on Windows a symlink needs Administrator or Developer Mode while Git checks a committed one out as a plain one-line file unless `core.symlinks` is on.
 
 ## Rules: `.claude/rules/`
 

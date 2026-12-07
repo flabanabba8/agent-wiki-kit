@@ -8,9 +8,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[settings]]", "[[llm-gateways]]", "[[worktrees-and-background-work]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [corporate-proxy, custom-ca-certificates, mtls-client-certificates, network-allowlist, corporate-launcher]
 ---
 
@@ -56,7 +56,7 @@ export CLAUDE_CODE_CLIENT_KEY=/path/to/client-key.pem
 export CLAUDE_CODE_CLIENT_KEY_PASSPHRASE="your-passphrase"   # only for an encrypted key
 ```
 
-**Rotation without restart.** Replace the files at the same paths before the old pair expires. Claude Code re-reads them when it next applies settings, or when a request fails with a connection-level error such as a reset or a TLS handshake failure. It then retries with the new pair. It does not watch the files, and it doesn't re-read after a completed handshake that returns an HTTP error. If it reads a half-written pair that doesn't match, it keeps the previous pair. OTLP telemetry exporters keep their first certificate until restart. `CLAUDE_CODE_DISABLE_MTLS_RELOAD_ON_STALE_CONNECTION=1` turns the connection-error re-read off.
+**Rotation without restart.** Replace the files at the same paths before the old pair expires. Claude Code re-reads them when it next applies settings, or when a request fails with a connection-level error such as a reset or a TLS handshake failure. It then retries with the new pair. It does not watch the files. If requests keep failing with an HTTP error after you replace the files, restart Claude Code to load the new pair. If it reads a half-written pair that doesn't match, it keeps the previous pair. OTLP telemetry exporters keep their first certificate until restart. `CLAUDE_CODE_DISABLE_MTLS_RELOAD_ON_STALE_CONNECTION=1` turns the connection-error re-read off.
 
 **Cloud sessions** ignore `CLAUDE_CODE_CLIENT_CERT`, `CLAUDE_CODE_CLIENT_KEY`, `CLAUDE_CODE_CLIENT_KEY_PASSPHRASE`, `NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED` and `CLAUDE_CODE_OAUTH_SCOPES` from a settings `env` block, because the hosting environment manages the API connection ([[claude-code-on-the-web]]).
 
@@ -123,6 +123,7 @@ The body idle timeout is 180 seconds on the direct Anthropic API and 300 seconds
 | `api.anthropic.com` | API requests, the WebFetch domain safety check, feature flags, telemetry events |
 | `claude.ai`, `claude.com`, `platform.claude.com` | claude.ai and Console sign-in, OAuth token exchange and refresh |
 | `sso.claude.com` | Browser sign-in for organizations that use single sign-on |
+| `hcaptcha.com`, `*.hcaptcha.com` | The hCaptcha check in the browser you sign in with, for claude.ai and Console accounts; blocking it can fail sign-in with a "couldn't verify your browser" message |
 | `mcp-proxy.anthropic.com` | MCP connectors from claude.ai (turn off with `ENABLE_CLAUDEAI_MCP_SERVERS=false`) |
 | `downloads.claude.ai` | Native installer, auto-updater, plugin executables |
 | `storage.googleapis.com` | Plugin install counts and metadata in `/plugin` |
@@ -131,6 +132,7 @@ The body idle timeout is 180 seconds on the direct Anthropic API and 300 seconds
 | `*.frame.claudeusercontent.com` | Artifact content reads (drop by setting `"enableArtifact": false` or `CLAUDE_CODE_DISABLE_ARTIFACT=1`) |
 | `*.claudemcpcontent.com` | Interactive widgets (MCP Apps) in Claude Desktop and claude.ai; keep the wildcard. Blocking it only stops the widgets |
 | `github.com` | Cloning GitHub-hosted plugin marketplaces and plugins over HTTPS or SSH (`CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` forces HTTPS) |
+| `api.github.com` | PR review status and auto mode's repository visibility check for `github.com` repositories; optional, Claude Code runs without these checks if blocked |
 | `raw.githubusercontent.com` | `/release-notes` changelog feed |
 | `code.claude.com` | Documentation lookups by the built-in guide agent and pre-approved WebFetch |
 | `formulae.brew.sh` | Update checks on Homebrew installs only |

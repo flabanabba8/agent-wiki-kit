@@ -14,9 +14,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[sandboxing-and-security]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[sessions-and-checkpoints]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [hipaa, hipaa-setup, hipaa-configuration, baa, zero-data-retention, zdr, data-retention, disable-telemetry, claude-code-privacy]
 ---
 
@@ -114,8 +114,8 @@ With ZDR enabled, Anthropic processes Claude Code prompts and responses in real 
 - **Cloud providers:** ZDR on Enterprise covers only Anthropic's direct platform. On Bedrock, Agent Platform and Foundry, the provider's own agreement governs retention ([[cloud-providers]]).
 - **Coverage:** Claude Code inference for requests that authenticate into the ZDR organization. Personal accounts and keys from other organizations aren't covered; deploy `forceLoginMethod` and `forceLoginOrgUUID` to pin logins to the ZDR organization.
 - **Not covered:** claude.ai chat, Cowork, Claude Code Analytics metadata (emails, usage stats), user and seat management data, and third-party tools or MCP servers.
-- **Disabled under ZDR** (blocked in the backend): cloud sessions (including those started from the Desktop app), Claude Tag, Artifacts, feedback submission (`/feedback`, `/bug`, `/share`) and Remote Control. Contribution metrics are also unavailable, so the analytics dashboard shows usage only.
-- **Also not covered:** artifacts in chat and Cowork (kept until deleted unless your organization sets a retention period) and the Claude in Chrome extension; Artifacts and Claude in Chrome aren't available in Claude Code with ZDR.
+- **Disabled under ZDR** (blocked in the backend): cloud sessions (including those started from the Desktop app), Claude Tag, Artifacts (including Claude Docs and Claude Sheets), feedback submission (`/feedback`, `/bug`, `/share`) and Remote Control. Contribution metrics are also unavailable, so the analytics dashboard shows usage only.
+- **Also not covered:** artifacts in chat and Cowork, including Claude Docs and Claude Sheets (kept until deleted unless your organization sets a retention period) and the Claude in Chrome extension; Artifacts and Claude in Chrome aren't available in Claude Code with ZDR.
 - **Models:** Claude Fable 5.2, Fable 5.1 and Fable 5 are Covered Models that require data retention by default. Where a ZDR organization can't use them, they are hidden or disabled in `/model`, and the `best` alias resolves to Opus.
 
 ### ZDR admin features on Enterprise
@@ -146,7 +146,7 @@ An organization setting on Claude Enterprise for organizations with PHI and a BA
 }
 ```
 
-`forceLoginOrgUUID` exits Claude Code at startup for claude.ai sign-ins from another organization, so check the value. With either login key set, sessions authenticating through `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper` are refused. `cleanupPeriodDays` isn't limited by the configuration, so set it in managed settings to override a developer's value. Gaps: Console sign-ins and federation credentials aren't checked by `forceLoginOrgUUID`; repeat the keys in server-managed settings if you use them; versions before v2.1.285 ignore `allowedProviders`, and v2.1.163 through v2.1.284 can be stopped with `requiredMinimumVersion` set to `"2.1.285"`. A fuller `managed-settings.json` is `settings-hipaa.json` in the settings examples repository. Claude Desktop sign-in needs `forceLoginOrgUUID` in the Desktop policy separately.
+`forceLoginOrgUUID` exits Claude Code at startup for claude.ai sign-ins from another organization, so check the value. With either login key set, sessions authenticating through `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `apiKeyHelper` are refused. `cleanupPeriodDays` isn't limited by the configuration, so set it in managed settings to override a developer's value. Gaps: Console sign-ins and federation credentials aren't checked by `forceLoginOrgUUID`; repeat the keys in server-managed settings if you use them; versions before v2.1.285 ignore `allowedProviders`, and v2.1.163 through v2.1.284 can be stopped with `requiredMinimumVersion` set to `"2.1.285"`. A fuller `managed-settings.json` is `settings-hipaa.json` in the settings examples repository. Claude Desktop sign-in needs `forceLoginOrgUUID` in the Desktop policy separately; with it only in Claude Code's managed settings, a developer already using a Claude API key or Console account in Desktop can keep running Code tab sessions with it.
 
 **Confirm on a computer.** After restart (a running session picks it up within about an hour): the startup notice `Per your organization's policy, some features are limited · /status for details`, a `HIPAA configured` footer tag, `HIPAA` on the `Organization configuration` line in `/status`, and a **HIPAA configured** label in Desktop. Applying the configuration turns the Code tab off until an Owner re-enables the **Desktop** toggle under Organization settings > Claude Code. If `HIPAA` is missing, check the account and connection, then the `Organization policy` line in `/status` or `claude doctor` (a blocked policy fetch), then whether the Primary Owner applied it.
 

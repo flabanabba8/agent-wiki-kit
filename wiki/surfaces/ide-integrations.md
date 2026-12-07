@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[install-and-setup]]", "[[permissions-and-modes]]", "[[mcp]]", "[[plugins]]", "[[chrome-and-computer-use]]", "[[desktop-app]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [vs-code-extension, jetbrains-plugin, cursor-extension, ide-mcp-server, claude-code-in-intellij]
 ---
 
@@ -26,7 +26,7 @@ The **VS Code extension** is a graphical chat panel that also installs in Cursor
 |---|---|---|
 | Interface | Graphical panel (terminal mode optional) | CLI in the integrated terminal |
 | Bundles the CLI | Yes, a private copy that is not put on PATH | No, so install the CLI first |
-| Focus / launch | `Cmd+Esc` / `Ctrl+Esc` toggles focus | `Cmd+Esc` / `Ctrl+Esc` opens Claude Code |
+| Focus / launch | `Cmd+Esc` / `Ctrl+Esc` (`Alt+Y` on Windows, v2.1.335 or later) toggles focus | `Cmd+Esc` / `Ctrl+Esc` opens Claude Code |
 | Insert file reference | `Option+K` / `Alt+K` inserts `@app.ts#5-10` | `Cmd+Option+K` / `Alt+Ctrl+K` inserts `@src/auth.ts#L1-99` |
 | Model-visible IDE tools | `mcp__ide__getDiagnostics`, `mcp__ide__executeCode` | `mcp__ide__getDiagnostics` |
 
@@ -44,8 +44,8 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 
 ### Prompt box
 
-- **Permission modes**: click the mode indicator to switch between Auto, Manual, Plan and Edit automatically. From Claude Code v2.1.283 Auto is the built-in starting mode; earlier versions only on Pro, Max, Ultra and Team. Plan opens the plan as a Markdown document that you can comment on inline. What each mode does is in [[permissions-and-modes]].
-- **Model and effort**: click the model name or choose **Switch model…** from the `/` menu. Typing `/model` alone opens the picker (v2.1.284 or later). An **Effort** row appears for models that support effort levels, with an **Ultracode** switch under it when dynamic workflows are enabled and the model supports it; a level other than `max` is saved as that model's default under `modelSettings` in user settings, while `max` lasts one session.
+- **Permission modes**: click the mode indicator to switch between Auto, Manual, Plan and Accept edits. From Claude Code v2.1.283 Auto is the built-in starting mode; earlier versions only on Pro, Max, Ultra and Team. Plan opens the plan as a Markdown document that you can comment on inline. What each mode does is in [[permissions-and-modes]].
+- **Model and effort**: click the model name or choose **Switch model** from the `/` menu. Typing `/model` alone opens the picker (v2.1.284 or later). An **Effort** row appears for models that support effort levels, with an **Ultracode** switch under it when dynamic workflows are enabled and the model supports it; a level other than `max` is saved as that model's default under `modelSettings` in user settings, while `max` lasts one session.
 - **Command menu** (`/`):
   - attach files and a **Thinking** switch in the Model section (absent on models where thinking can't be turned off; set `showThinkingSummaries` to `true` and reload to see summaries behind `Thought for 12s` labels)
   - a Customize section for MCP servers, commands, output styles, hooks, permissions and plugins, plus **Memory** (auto-memory toggles, memory folders, and viewing, editing or deleting a saved memory) and **Instructions** (editing the CLAUDE.md files)
@@ -63,6 +63,7 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 - **Suggested prompts**: gray italic text in the empty prompt box; `Tab` accepts it, and `promptSuggestionEnabled: false` in `~/.claude/settings.json` (or `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `false`) turns it off. Each costs a short background request.
 - **Bookmarks**: **Bookmark response** on a response, reviewed in the Bookmarks panel or with `/bookmarks` (v2.1.286 or later).
 - **Files Claude sends you**: over Remote Control, the `SendUserFile` tool shows a row you click to open the file (v2.1.295 or later); network-host paths aren't linked.
+- **Diagrams**: `mermaid` code blocks render as diagrams once the new look is on (`newLook`, v2.1.334 or later); a diagram that can't be drawn shows its source.
 - **Math**: LaTeX in responses is typeset from v2.1.301 (`$$ $$`, `\[ \]`, `$ $`, `\( \)` and fenced `math` blocks), not in terminal mode.
 - **Stop**: stopping Claude ends the turn (`Esc` does so unless `escapeStopsClaude` is off, v2.1.330 or later); background agents keep running until they finish or you stop them from the map (v2.1.286 or later).
 - **Focus view**: `Ctrl+Option+F` / `Ctrl+Alt+F` hides tool calls and thinking behind expandable rows.
@@ -74,15 +75,15 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 
 ### Sessions, tabs and checkpoints
 
-- **Session history** has **Local** and **Web** tabs. The Web tab lists cloud sessions (only the open folder's repository when it is a GitHub repo) and your Remote Control sessions; a Remote Control session from the open folder reopens the local conversation instead of downloading a copy ([[claude-code-on-the-web]]). It needs a Claude.ai subscription sign-in, and changes to a downloaded copy are not synced back. Clicking a conversation that another Claude process still has open shows a notice with **Open here anyway** (wait about 10 minutes if the extension just restarted); `claudeProcessWrapper` skips the check.
+- **Session history** has **Local** and **Cloud** tabs. The Cloud tab lists cloud sessions (only the open folder's repository when it is a GitHub repo) and your Remote Control sessions; a Remote Control session from the open folder reopens the local conversation instead of downloading a copy ([[claude-code-on-the-web]]). It needs a Claude.ai subscription sign-in, and changes to a downloaded copy are not synced back. Clicking a conversation that another Claude process still has open shows a notice with **Open here anyway** (wait about 10 minutes if the extension just restarted); `claudeProcessWrapper` skips the check.
 - **Filter**: **Active** and a status funnel (**Needs input**, **Working**, **Completed**, **Open**, **Closed**) narrow the Activity Bar list (v2.1.271 or later); archived sessions are hidden while a filter is on.
-- **Auto-archive**: sessions inactive for 14 days move to **Archived sessions** unless they are open, unread or grouped; the **Archived sessions** header can unarchive all at once. Change this with `archiveInactiveSessions` (`1`, `2`, `7`, `14`, or `0` to turn it off).
-- **Parallel conversations**: use **Open in New Tab** (`Cmd+Shift+Esc` / `Ctrl+Shift+Esc`), which opens beside your current editor group, or **Open in New Window**. A blue tab dot means a pending permission request; orange means Claude finished while hidden.
+- **Auto-archive**: sessions inactive for 14 days move to **Archived sessions** unless they are open, unread or grouped; the **Archived sessions** header can unarchive all at once, and with v2.1.336 or later sending a prompt in an archived session restores it. Change this with `archiveInactiveSessions` (`1`, `2`, `7`, `14`, or `0` to turn it off).
+- **Parallel conversations**: use **Open in New Tab** (`Cmd+Shift+Esc` / `Ctrl+Shift+Esc`; `Shift+Alt+Y` on Windows, v2.1.335 or later), which opens beside your current editor group, or **Open in New Window**. A blue tab dot means a pending permission request; orange means Claude finished while hidden.
 - **Shared history**: the extension and CLI share conversation history, so `claude --resume` in a terminal can pick up an extension conversation.
 - **Reviewing edits**: the proposed-change diff has **Accept this change** / **Reject this change** buttons under each change (also **Accept/Reject Change at Cursor** in the Command Palette); diffs over 100 changes are reviewed as a whole file.
 - **After a reload**: Claude continues an interrupted step (`continueAfterReload`); a step interrupted in plan mode stops with a notice instead. A conversation whose last two opens didn't finish stays closed with an **Open it anyway** notice. `CLAUDE_CODE_RESUME_*` variables have no effect in the panel.
 - **Fork from the latest message**: type `/fork` in the prompt box once Claude finishes; text after it, as in `/fork try the other approach`, waits unsent in the fork's prompt box (v2.1.330 or later).
-- **Rewind**: hover a message and choose **Fork conversation from here**, **Rewind code to here**, or **Fork conversation and rewind code** ([[sessions-and-checkpoints]]).
+- **Rewind**: hover a message and choose **Fork session from here**, **Rewind code to here**, or **Fork session and rewind code** ([[sessions-and-checkpoints]]).
 
 ### Key extension settings
 
@@ -99,6 +100,9 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 | `allowDangerouslySkipPermissions` | `false` | Add Bypass permissions to the mode selector |
 | `claudeProcessWrapper` | unset | Executable that launches Claude, such as a separately installed `claude` |
 | `attachSelection` / `attachOpenFile` | `true` | Send your selected text / open file with messages |
+| `openSessionsInActiveGroup` | `false` | Open tabs from the sessions list in the active group when no group has Claude tabs (v2.1.335 or later) |
+| `newLook` | `false` | Use the new look; needs a window reload, set on the User tab (v2.1.333 or later) |
+| `promptSuggestions` | `true` | Show a suggested next prompt after Claude replies (v2.1.326 or later) |
 | `lockEditorGroups` | `true` | Lock the editor groups Claude opens tabs in, so your files open elsewhere |
 | `scrollToBottomOnSend` | `true` | Scroll to the bottom when you send |
 | `pinPrompt` | `true` | Keep your message pinned at the top while Claude's reply scrolls (v2.1.330 or later) |
@@ -131,7 +135,7 @@ open "vscode://anthropic.claude-code/open?prompt=review%20my%20changes"   # xdg-
 |---|---|---|
 | Commands and skills | All | Subset (type `/`) |
 | MCP config, checkpoints | Yes | Yes |
-| `!` Bash shortcut, tab completion | Yes | No |
+| `!` Bash shortcut | Yes | No |
 
 For CLI-only features, run `claude` in the integrated terminal. If you run `claude` in an external terminal, use `/ide` to connect it to VS Code.
 
@@ -146,7 +150,7 @@ For CLI-only features, run `claude` in the integrated terminal. If you run `clau
 
 ### Third-party providers
 
-Turn on **Disable Login Prompt**, then configure Bedrock, Agent Platform or Foundry in `~/.claude/settings.json` ([[cloud-providers]]). Features that need a claude.ai account are unavailable: plan usage bars, voice dictation and the Web tab.
+Turn on **Disable Login Prompt**, then configure Bedrock, Agent Platform or Foundry in `~/.claude/settings.json` ([[cloud-providers]]). Features that need a claude.ai account are unavailable: plan usage bars, voice dictation and the Cloud tab.
 
 ### Uninstall
 
@@ -168,6 +172,7 @@ The plugin works with IntelliJ IDEA, PyCharm, WebStorm, GoLand and most other Je
 
 - **Diff tool**: in `/config`, set **Diff tool** to `auto` for the IDE diff viewer or `terminal` to keep diffs in the terminal (setting `diffTool`). The entry appears only while Claude Code is connected to the IDE.
 - **Plugin settings**: under **Settings → Tools → Claude Code [Beta]**, the **Claude command** field accepts a custom command such as `/usr/local/bin/claude` or `npx @anthropic-ai/claude-code`. On WSL, use `wsl -d Ubuntu -- bash -lic "claude"`.
+- **Option+Enter (macOS)**: if the Option key is captured unexpectedly, turn off **Enable using Option+Enter for multi-line prompts** and clear **Use Option as Meta key** in **Settings > Tools > Terminal**; restart the terminal.
 - **Esc key**: if it doesn't interrupt Claude, uncheck "Move focus to the editor with Escape" in terminal settings.
 - **Remote Development**: install the plugin on the remote host, not the local client.
 - **Diagnostics**: Claude calls `getDiagnostics` itself; nothing is requested automatically after edits.
@@ -204,6 +209,6 @@ In auto-edit modes, Claude can modify IDE configuration files the IDE may execut
 | Symptom | Fix |
 |---|---|
 | Spark icon missing | Open a file, run "Developer: Reload Window", disable conflicting AI extensions, and check workspace trust (no Restricted Mode) |
-| `Cmd+Esc` does nothing on macOS Tahoe | Clear the Game Overlay shortcut under Keyboard Shortcuts → Game Controllers, or rebind `Claude Code: Focus input` |
+| `Cmd+Esc` does nothing on macOS Tahoe | Clear the Game Overlay shortcut under Keyboard Shortcuts → Game Controllers, or rebind `Claude Code: Focus Input` |
 | `Not logged in · Please run /login` with no sign-in screen | Run "Developer: Reload Window" |
 | JetBrains "command not found" | Check `claude --version` and set the Claude command path in plugin settings |

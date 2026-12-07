@@ -14,7 +14,7 @@ related: ["[[overview]]", "[[settings]]", "[[troubleshooting]]", "[[cloud-provid
 created: 2026-09-15
 updated: 2026-11-30
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [install-claude-code, claude-code-login, update-claude-code, release-channel, uninstall-claude-code]
 valid_until: 2027-03-15
 ---

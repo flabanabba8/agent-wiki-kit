@@ -23,9 +23,9 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
 related: ["[[claude-code-on-the-web]]", "[[cloud-providers]]", "[[headless-mode]]", "[[costs-and-usage]]", "[[claude-md-and-memory]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [github-actions, gitlab-ci-cd, code-review-command, automated-pr-review, ultrareview]
 valid_until: 2027-03-15
 ---
@@ -152,7 +152,7 @@ Defaults an Owner sets:
 | **Review runs** (per repository) | Once after PR creation (open, reopen, ready for review), After every push, Manual (`@claude review`) |
 | **Show tips on pull requests** | On by default; Claude posts a short comment when no review starts and why |
 
-A repository added from the dialog starts at After every push, which runs the most reviews. An organization row in the **Repositories** table covers every repository the app can access, including later ones, with the three options plus Off; it needs a github.com organization you own and a monthly spend limit, and personal accounts and GitHub Enterprise Server aren't eligible. Individually changed repositories show as **Custom**. Unlinking a GitHub organization turns off its All repositories setting.
+A repository added from the dialog starts at After every push, which runs the most reviews. An organization row in the **Repositories** table covers every repository the app can access, including later ones, with the three options plus Off; it needs a github.com organization you own and a monthly spend limit, and personal accounts aren't eligible. Individually changed repositories show as **Custom**. Unlinking a GitHub organization turns off its All repositories setting.
 
 ### Reading and requesting reviews
 
@@ -178,7 +178,7 @@ To gate a merge from CI, read the last line of the check run's `output.text` (vi
 
 ### Customizing reviews
 
-`CLAUDE.md` gives project context, and a change that clearly breaks one of its rules can be flagged at a fitting severity (the root file and parent-directory files of each changed file are read, plus a subdirectory's when the PR changes a file under it). `REVIEW.md` is review-only text for the finding and verification agents and the final step; use it to redefine Important, cap nits, skip paths, add checks, or demand evidence. The local `/code-review` command reads `CLAUDE.md` but not `REVIEW.md`.
+`CLAUDE.md` gives project context, and a change that clearly breaks one of its rules can be flagged at a fitting severity (the root file and parent-directory files of each changed file are read, plus a subdirectory's when the PR changes a file under it). `REVIEW.md` is review-only text for the finding and verification agents and the final step; use it to redefine Important, cap nits, skip paths, add checks, or demand evidence. The local `/code-review` command reads `CLAUDE.md` and the root `REVIEW.md` from the `origin` default branch as of your last fetch (v2.1.333 or later); with a commit range or no target it also follows the default branch's subdirectory `REVIEW.md` files for changed subdirectories (v2.1.334 or later).
 
 - **Branch**: `REVIEW.md` is read from the PR's base branch or the default branch, never from the PR's own changes. Severity lowering, exclusions and nit caps are honored only from a protected branch (a classic rule or ruleset on the default branch; a ruleset only on another branch). With an unprotected default branch only the root file is read; if protection can't be confirmed, nothing is read.
 - **Subdirectory files** apply only on a protected branch and not under test, example, generated or third-party directory names such as `tests`, `fixtures`, `examples`, `generated`, `vendor` or `node_modules`; they share 150,000 bytes beyond the root file.

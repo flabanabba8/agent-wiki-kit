@@ -17,9 +17,9 @@ sources:
   - raw/docs/official/plugins__install.md
 related: ["[[plugins]]", "[[enterprise-admin]]", "[[settings]]", "[[skills]]", "[[mcp]]"]
 created: 2026-09-25
-updated: 2026-11-30
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [plugin-marketplace, marketplace-json, host-a-marketplace, publish-a-plugin, private-marketplace, plugin-release-channels, claude-code-hint]
 ---
 
@@ -106,6 +106,7 @@ Users get a new copy only when the computed version changes: `plugin.json` `vers
 - **Hold a version** with `ref`/`sha` on the entry or `#<ref>` on the add command.
 - **Release channels:** host two marketplaces with different `name` values whose entries point at different refs, such as `stable-tools` and `latest-tools`.
 - **Renames and removals:** never change a published `name`; change `displayName` instead. If you must, add a `renames` map (old name to new, or to `null` for removed), treat it as append-only, and run `claude plugin validate .`. `"forceRemoveDeletedPlugins": true` uninstalls removed plugins from user, project and local scopes.
+- **Earlier compatible release:** to serve users whose Claude Code is outside the newest release's `engines` range, tag an earlier release (`{name}--v{version}`, `version` set in `plugin.json`). Claude Code (v2.1.323+) tries your five highest tags, skipping pre-releases and tags at or above the out-of-range version. It needs an entry `name` equal to the `plugin.json` name, `engines` set in `plugin.json` rather than the entry, and no `ref` or `sha` on the source. Users with no GitHub SSH key set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` so the tag lookup uses HTTPS.
 - **Changed `command` sources** need each user to accept the new command via the `claude plugin update` shown in the Errors tab.
 
 ## Dependencies

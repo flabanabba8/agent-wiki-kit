@@ -15,9 +15,9 @@ sources:
   - raw/docs/agentic-2026-11/claude-managed-agents-memory.md
 related: ["[[agent-sdk]]", "[[agent-sdk-deployment]]", "[[long-running-agents]]", "[[context-engineering]]", "[[trustworthy-agents]]", "[[agent-memory]]", "[[multi-agent-systems]]"]
 created: 2026-09-15
-updated: 2026-11-25
+updated: 2026-12-07
 confidence: medium
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-managed-agents, managed-agents-api, brain-and-hands, meta-harness]
 ---
 

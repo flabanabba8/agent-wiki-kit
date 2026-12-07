@@ -21,9 +21,9 @@ sources:
   - raw/docs/official/claude-projects.md
 related: ["[[overview]]", "[[how-claude-code-works]]", "[[slash-commands]]", "[[whats-new]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-11-14
+updated: 2026-12-07
 confidence: high
-last_verified: 2026-11-30
+last_verified: 2026-12-07
 aliases: [claude-code-terminology, what-is-a-subagent, define-claude-code-terms, jargon]
 ---
 
@@ -59,7 +59,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Background session** — A full conversation that keeps running with no terminal attached; you attach, reply and leave whenever you want. See [[worktrees-and-background-work]].
 
-**Bare mode** — `claude --bare` starts a session with no hooks, skills, commands, subagents, installed plugins, MCP servers, auto memory or CLAUDE.md. See [[headless-mode]].
+**Bare mode** — `claude --bare` starts a session with no hooks, skills, commands, subagents, MCP servers, auto memory or CLAUDE.md. See [[headless-mode]].
 
 **Bundled skill** — A prompt-based playbook shipped with Claude Code, such as `/code-review` or `/loop`, that Claude orchestrates rather than fixed logic. See [[skills]].
 
@@ -91,7 +91,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Design canvas** — Artboards Claude drafts from a `/design` brief, published as an artifact that runs Claude Design's editor for hand edits and PNG or PDF export. See [[artifacts]].
 
-**Dispatch** — A phone-initiated task router that spawns a session in the Desktop app when you send a coding task from the Claude mobile app. See [[desktop-app]].
+**Dispatch** — A phone-initiated task router that spawns a session in the Desktop app when you send a coding task from the Claude mobile app. Being retired and not available to new users. See [[desktop-app]].
 
 **Dynamic workflow** — A JavaScript script Claude writes that orchestrates many subagents in the background and that you can read and rerun. See [[workflows]].
 
@@ -103,7 +103,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 ## F
 
-**Fast mode** — A high-speed Claude Opus configuration, up to 2.5x faster at a higher price per token, toggled with `/fast`. Same model, same quality. See [[models-and-effort]].
+**Fast mode** — A high-speed configuration for supported models (Fable 5.2, Opus 5.5, Opus 5), up to 2.5x faster at a higher price per token, toggled with `/fast`. Same model, same quality. See [[models-and-effort]].
 
 **Forked subagent** — A subagent that inherits the full conversation instead of starting fresh, started with `/subtask`. See [[subagents]].
 
@@ -175,7 +175,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Skill** — A `SKILL.md` file of instructions, knowledge or a workflow that Claude loads when relevant or that you invoke as `/skill-name`, following the Agent Skills open standard. See [[skills]].
 
-**Subagent** — A specialized assistant with its own context window, system prompt, tool access and permissions that does a delegated task and returns a summary. Built-ins: Explore, Plan, general-purpose. See [[subagents]].
+**Subagent** — A specialized assistant with its own context window, system prompt, tool access and your permission rules that does a delegated task and returns a summary. Built-ins: Explore, Plan, general-purpose. See [[subagents]].
 
 **Surface** — Any place you reach Claude Code — CLI, VS Code, JetBrains, Desktop, claude.ai — all sharing one engine. See [[overview]].
 
