@@ -34,11 +34,12 @@ sources:
   - raw/docs/claude-tag/users__proactivity.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[claude-code-on-the-web]]", "[[claude-projects]]", "[[ci-cd-and-code-review]]", "[[channels]]", "[[enterprise-admin]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-10
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-code-in-slack, claude-tag, slack-app-setup, at-claude-in-slack]
 ---
 
@@ -71,7 +72,7 @@ An **Access bundle** is a named set of credentials, domain entries, repository g
 
 Credentials never enter the sandbox: **Agent Proxy** injects one at the network boundary when a request matches that connection's allowed websites. Other hosts are reachable only through the bundle's **Domains** list or the environment's network level; Claude names a blocked host in the thread. The proxy carries HTTP and HTTPS only, so SSH and native database protocols cannot cross it. Web search is exempt, running on Anthropic's servers rather than in the sandbox.
 
-Each scope's **Advanced** section holds the default model, the cloud environment, auto mode allow rules, the guest setting and the Claude Tag version. Sessions run in auto mode, where a permission checker reviews every action; an allow rule is one plain sentence pre-approving an action there, up to 50 rules of 1,024 characters. Credentials belong in connections, never in environment variables, since every session reads them. Sessions resolve an environment from channel, then workspace, then Default Slack access, then the organization default. Claude Tag sessions can run in self-hosted environments, where Access bundles don't apply and one runner serves sessions different people started.
+Each scope's **Advanced** section holds the default model, the cloud environment, auto mode allow rules, the guest setting and the Claude Tag version. Sessions run in auto mode, where a permission checker reviews every action; an allow rule is one plain sentence pre-approving an action there, up to 50 rules of 1,024 characters. GitHub repositories can be granted at a read-only level, so Claude reads a repository from Slack but can't push or comment. On Enterprise plans, the Compliance API records (with Slack IDs) when Claude is first added to or used in a Slack channel. Credentials belong in connections, never in environment variables, since every session reads them. Sessions resolve an environment from channel, then workspace, then Default Slack access, then the organization default. Claude Tag sessions can run in self-hosted environments, where Access bundles don't apply and one runner serves sessions different people started.
 
 **Allow Claude to work in channels with guests** takes **Restrict** (default), **Channel only** or **Allow**, or inherits. Under **Channel only** — also how Slack Connect channels run — Claude has no bundles, repositories, memory, skills or wider instructions, and only the channel's own apply, so treat those as visible to everyone there. A bundle's **attach conditions** let an Owner extend it to channels with guests and to Slack Connect channels rather than member-only ones. In a channel with guests Claude won't search the workspace or read other channels, and guests can't approve a permission request. **Blocked** and **auto-join channel patterns** steer it by name, 50 patterns each with `*` and `?` wildcards; blocked wins.
 
@@ -83,7 +84,7 @@ Claude works only in channels it was added to, so `/invite @Claude` is a user's 
 
 Exact bang words after the mention run fixed actions instead of a turn: `!help`, `!configure`, `!restart`, `!status`, `!mute` and `!unmute` must stand alone, while `!fast` (with `!fast off` to switch back; it moves the thread to Opus if needed), `!feedback`, `!routines` and `!fork` accept text. A 👎 reaction mutes that thread, and per channel **Respond automatically** switches unprompted replies off.
 
-**Routines** are standing work anyone sets up in plain language — a schedule, a channel watch, or a subscription to one pull request. They run with the channel's connections rather than the creator's, schedule in UTC, and outlast their creator leaving; asked in a thread, Claude lists that thread's own scheduled tasks. **Memory** belongs to the channel: public channels share workspace memory, private channels read it but write only their own store, and anyone can correct it. Models are chosen in words, per thread or as the channel default, from the list the organization allows; each reply's footer names the model used, and a newly connected workspace follows the current default model.
+**Routines** are standing work anyone sets up in plain language — a schedule, a channel watch, or a subscription to one pull request. They run with the channel's connections rather than the creator's, schedule in UTC, and outlast their creator leaving; asked in a thread, Claude lists that thread's own scheduled tasks. Members with the Claude Tag Admin permission can see, pause, resume and delete channels' scheduled tasks on the Activity page. **Memory** belongs to the channel: public channels share workspace memory, private channels read it but write only their own store, and anyone can correct it. Models are chosen in words, per thread or as the channel default, from the list the organization allows; each reply's footer names the model used, and a newly connected workspace follows the current default model.
 
 Claude follows instructions others write in the conversation, so use it only where you trust the participants ([[channels]]). For a personal stream of work that Claude coordinates across parallel cloud sessions, see [[claude-projects]].
 

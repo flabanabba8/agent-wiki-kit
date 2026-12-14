@@ -11,11 +11,12 @@ sources:
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.326-to-2.1.332.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[agent-teams]]", "[[skills]]", "[[hooks]]", "[[models-and-effort]]", "[[workflows]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [custom-agents, agent-tool, forked-subagent, claude-agents-directory]
 ---
 
@@ -35,7 +36,7 @@ A subagent is a Claude worker with its own context window, system prompt and too
 | Agent | Model | Tools and purpose |
 | :-- | :-- | :-- |
 | Explore | Inherits the main model, capped at Opus on the Claude API | Codebase search with Bash and MCP tools; Edit, Write and NotebookEdit are excluded. Claude picks a thoroughness: quick, medium or very thorough |
-| Plan | Inherits the main model | Research during plan mode with Bash and MCP tools; Edit, Write and NotebookEdit are excluded |
+| Plan | Inherits the main model | Designs implementation plans; Claude can use it during plan mode. Has Bash and MCP tools; Edit, Write and NotebookEdit are excluded |
 | general-purpose | Follows the model order below | Every tool available to subagents; exploration plus changes |
 | claude | Follows the model order below | Catch-all when no specialist fits; default agent for dispatched background sessions |
 | statusline-setup | Sonnet | Runs for `/statusline` |
@@ -111,7 +112,7 @@ The `--agents` JSON takes a `prompt` field for the system prompt plus `descripti
 
 Claude Code picks a subagent's model from the first source that applies:
 
-1. The per-invocation `model` parameter Claude passes to the Agent tool (kept when the subagent is resumed).
+1. The per-invocation `model` parameter Claude passes to the Agent tool (kept when the subagent is resumed). Claude is less likely to pick a costlier model than the session's without being asked.
 2. The definition's `model` field, where `inherit` means the main conversation's model.
 3. `CLAUDE_CODE_SUBAGENT_MODEL`, when set to an alias or model ID.
 4. The main conversation's model.
@@ -161,7 +162,7 @@ A **fork** inherits the whole conversation, system prompt, tools and model, and 
 
 ## Context, resume and output
 
-A non-fork subagent starts with its system prompt, Claude's delegation message, the CLAUDE.md hierarchy including any `AGENTS.md` loaded as project instructions (except Explore, Plan, `web-fetch` and `omitClaudeMd`), a git status snapshot, preloaded skills, and a roster of other named agents it can message. It never gets your conversation history, output style or auto memory, so restate rules it must follow in the delegation prompt.
+A non-fork subagent starts with its system prompt, Claude's delegation message, the CLAUDE.md hierarchy including any `AGENTS.md` loaded as project instructions (except Explore, Plan, `web-fetch` and `omitClaudeMd`), a git status snapshot, preloaded skills, and a roster of other named agents it can message. It never gets your conversation history or output style, so restate rules it must follow in the delegation prompt.
 
 To continue a finished subagent, ask Claude to resume it (via `SendMessage` to its ID or name); it keeps its full history. Transcripts live at `~/.claude/projects/{project}/{sessionId}/subagents/agent-{agentId}.jsonl` and are deleted after `cleanupPeriodDays` (30 days by default).
 

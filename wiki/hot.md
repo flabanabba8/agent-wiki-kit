@@ -1,6 +1,6 @@
 ---
 title: Hot Cache
-updated: 2026-12-07
+updated: 2026-12-14
 ---
 
 # Hot Cache
@@ -10,11 +10,12 @@ Recent decisions, fixes and gotchas. Read this first in a new session, then `ind
 ## Wiki State
 
 - **79 pages**: start (3), using (9), extending (7), automation (7), surfaces (7), deployment (6), reference (7), sdk-and-api (8), research (14), ecosystem (9), project (2)
-- **~170K words**, 1,428 wikilinks (76 unique), 537 raw files
+- **~177K words**, 1,506 wikilinks (76 unique), 547 raw files
 - Sources are not in the repo: run `./scripts/sources.py fetch` to rebuild `raw/` from the manifest.
 
 ## Compressed Observations (newest first)
 
+✅ 2026-12-14 Parity with source wiki: 53 page(s) updated by the automated export
 ✅ 2026-12-07 Parity with source wiki: 54 page(s) updated by the automated export
 ✅ 2026-11-30 Parity with source wiki: 2 page(s) updated by the automated export
 🔧 2026-11-30 Weekly job re-verifies queued pages itself (work-queue.sh) and merges when checks pass

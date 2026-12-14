@@ -8,9 +8,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[enterprise-admin]]", "[[settings]]", "[[llm-gateways]]", "[[worktrees-and-background-work]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [corporate-proxy, custom-ca-certificates, mtls-client-certificates, network-allowlist, corporate-launcher]
 ---
 
@@ -120,10 +120,11 @@ The body idle timeout is 180 seconds on the direct Anthropic API and 300 seconds
 
 | Host | Needed for |
 |---|---|
-| `api.anthropic.com` | API requests, the WebFetch domain safety check, feature flags, telemetry events |
+| `api.anthropic.com` | API requests, the WebFetch domain safety check, feature flags, telemetry events; to allow or inspect model requests by URL path, match the `/v1/messages` prefix, because requests can also go to paths under `/v1/messages/` |
 | `claude.ai`, `claude.com`, `platform.claude.com` | claude.ai and Console sign-in, OAuth token exchange and refresh |
 | `sso.claude.com` | Browser sign-in for organizations that use single sign-on |
 | `hcaptcha.com`, `*.hcaptcha.com` | The hCaptcha check in the browser you sign in with, for claude.ai and Console accounts; blocking it can fail sign-in with a "couldn't verify your browser" message |
+| `challenges.cloudflare.com` | Cloudflare browser checks claude.ai can show before a page loads, including during sign-in; blocking it leaves the check unfinished with an "Incompatible browser extension or network configuration" message |
 | `mcp-proxy.anthropic.com` | MCP connectors from claude.ai (turn off with `ENABLE_CLAUDEAI_MCP_SERVERS=false`) |
 | `downloads.claude.ai` | Native installer, auto-updater, plugin executables |
 | `storage.googleapis.com` | Plugin install counts and metadata in `/plugin` |

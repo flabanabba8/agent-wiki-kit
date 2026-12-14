@@ -13,7 +13,7 @@ related: ["[[subagents]]", "[[hooks]]", "[[multi-agent-systems]]", "[[worktrees-
 created: 2026-09-15
 updated: 2026-12-07
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [teammates, team-lead, claude-code-experimental-agent-teams, teammate-mode]
 ---
 

@@ -11,11 +11,12 @@ sources:
   - raw/docs/official/mcp.md
   - raw/docs/official/vs-code.md
   - raw/docs/official/jetbrains.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[install-and-setup]]", "[[settings]]", "[[network-config]]", "[[context-window]]", "[[mcp]]", "[[slash-commands]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-code-not-working, fix-claude-code, claude-doctor, common-error-messages]
 ---
 
@@ -50,6 +51,7 @@ Find the symptom, apply the fix. Configuration lives on the owning pages: [[sett
 - **`Auto-update failed · Run claude doctor` in the footer.** The background update didn't install; keep working, and run `claude update` in a shell to finish it or see the error.
 - **`Release verification failed for Claude Code <version> (<reason>)`.** Nothing was installed and the current version keeps working. Rerun the command; for a reason starting `sidecar_fetch_` that should pass, any other reason later. Report it with the full message if it repeats.
 - **`Installation was killed before it could finish (exit code 137)`.** Usually the out-of-memory killer; the install needs about 512MB free. Free memory or add swap, then rerun.
+- **Linux: Claude Code fails to start.** Check the memory-overcommit, `ulimit` and stack-limit requirements in [[install-and-setup]].
 - **`Bus error` ends a session.** Claude Code could no longer read its executable, for example after it was truncated or deleted on network storage; start a new session.
 - **Windows: `'claude' is not recognized` right after an update.** `claude.exe` can be missing from `%USERPROFILE%\.local\bin` with a `claude.exe.old.<timestamp>` backup beside it: rename the newest backup back to `claude.exe`, or rerun `irm https://claude.ai/install.ps1 | iex`.
 - **Windows: `running scripts is disabled on this system` (npm).** PowerShell's execution policy blocks the `.ps1` launchers: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`, call `claude.cmd`, or use the PowerShell installer.
@@ -66,7 +68,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **`OAuth error: Invalid code`.** Expired or truncated: press `c` to copy the URL, open it, finish quickly.
 - **No browser, or the pasted code does nothing (WSL2, SSH, containers).** Paste the code at the prompt, set `BROWSER` to your Windows browser in WSL2, or run `claude auth login`, which reads the code from stdin.
 - **`API Error: 403 ... forbidden` after login.** Inactive subscription, a Console account without the Claude Code or Developer role, or a proxy altering requests ([[network-config]]).
-- **`API Error: 400 ... "This organization has been disabled"` on an active subscription, or `Credit balance is too low` on a paid plan.** Requests go through a Console key: `ANTHROPIC_API_KEY` overrides a subscription and is always used in `-p`. Check the `API key` row in `/status`, `unset ANTHROPIC_API_KEY`, remove it from your shell profile, relaunch, `/login`.
+- **`API Error: 400 ... "This organization has been disabled"` on an active subscription, or `Credit balance is too low` on a paid plan.** The credential Claude Code sent belongs to a disabled organization, or a Console key is in use. A stale `ANTHROPIC_API_KEY` (an old employer's or project's) can override your subscription login. If the message starts `Your ANTHROPIC_API_KEY`, check that variable; if it starts `API Error: 400`, check other credentials such as your saved login or an `apiKeyHelper` key. Check the `API key` row in `/status`, `unset ANTHROPIC_API_KEY`, remove it from your shell profile, `.env` files and the `env` block of your settings files, relaunch, `/login`.
 - **`Claude Code access has not been granted for this account` on the sign-in page.** An Enterprise Custom role with no custom role granting Claude Code; an Owner must assign one or change your role, then log in again.
 - **Repeated re-login prompts.** An expired token or wrong system clock; run `/login`. On macOS, `claude doctor` reports `macOS Keychain is not writable`: run `security unlock-keychain ~/Library/Keychains/login.keychain-db`, then `/logout` and `/login` to move credentials back into the Keychain.
 - **`Could not load credentials from any providers`, `Could not load the default credentials`, `ChainedTokenCredential authentication failed`.** The provider CLI isn't authenticated in this shell: `aws sts get-caller-identity`, `gcloud auth application-default login` or `az login`. In an IDE, set the provider variables in the IDE's own settings ([[cloud-providers]]).
@@ -79,7 +81,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **A hook never fires.** `matcher` is an array, lowercase or misspelled, or hooks sit outside `settings.json`. Use one string with `|` (`"Edit|Write"`) and capitalized tool names under `"hooks"`; only plugins use `hooks/hooks.json`. Watch with `claude --debug`. See [[hooks]].
 - **A skill never appears in `/skills`.** The file is `.claude/skills/name.md` instead of `.claude/skills/name/SKILL.md`. If it appears but Claude never triggers it, check for the user-only badge ([[skills]]).
 - **Subdirectory CLAUDE.md seems ignored.** Those files load when Claude reads a file in that directory, so put must-always rules in the project-root file ([[claude-md-and-memory]]).
-- **`Bash(rm *)` doesn't block `/bin/rm` or `find -delete`.** Bash rules match the literal command string; use a `PreToolUse` hook or the sandbox for a guarantee ([[sandboxing-and-security]]).
+- **`Bash(rm *)` doesn't block `/bin/rm` or `find -delete`.** Bash rules match the literal command string; use a `PreToolUse` hook ([[sandboxing-and-security]]).
 - **`The server-side auto mode classifier gave no verdict`.** Auto mode denies the action; after 10 in a row it stops the turn. Send a message to retry, or leave auto mode.
 - **PowerShell vanished on Windows.** Denying Bash, even a scoped rule like `Bash(git push *)`, turns the PowerShell tool off; add a scoped `PowerShell(...)` deny rule instead ([[tools-reference]]).
 - **`Configuration error in ~/.claude.json`, or the file was empty.** Run the printed `cp` line to restore a backup from `~/.claude/backups/`; with no usable backup it starts with defaults and you re-add `user` and `local` MCP servers.
@@ -113,12 +115,12 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **`Error during compaction: Conversation too long`.** `Esc` twice, step back several turns, then `/compact`; or `/clear`.
 - **`Request too large (max 32MB)`.** Too many images and attachments; `/compact` or step back past them.
 - **Hangs or freezes.** `Ctrl+C`, restart the terminal if needed, then `claude --resume` in the same directory.
-- **Search, `@file` mentions or custom agents find nothing.** The bundled `ripgrep` can't run: install your system `ripgrep`, set `USE_BUILTIN_RIPGREP=0`, and check the Search line in `claude doctor`. On WSL, keep projects under `/home/`; cross-filesystem search misses matches.
+- **Search or `@file` mentions find nothing.** The bundled `ripgrep` can't run: install your system `ripgrep`, set `USE_BUILTIN_RIPGREP=0`, and check the Search line in `claude doctor`. On WSL, keep projects under `/home/`; cross-filesystem search misses matches.
 - **Usage limits.** `/usage` shows each window and its reset; Opus and Sonnet limits are per family, so `/model` keeps you working, and `/usage-credits` buys or requests more ([[costs-and-usage]]).
 
 ## Sessions
 
-- **Code Mode session won't resume.** Start `claude --continue` or `claude --resume` with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`; startup failures are listed under Code Mode on [[tools-reference]].
+- **Resumed Code Mode session uses the ordinary tools.** Resumed with Code Mode off, a session usually moves to the ordinary tools for good; to stay in Code Mode, start `claude --continue` or `claude --resume` with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`; startup failures are listed under Code Mode on [[tools-reference]].
 - **`Failed to resume the conversation`.** Retry with `claude --resume <session-id>` from the message, or start fresh with `claude`.
 - **`No conversation found with session ID`.** In `claude --resume`, `Ctrl+A` widens the picker to every project. Transcripts are swept after 30 days by default; `-p` runs aren't in the picker, so use the `session_id` from `--output-format json`.
 - **`API Error: 400 orphaned tool_result`, `duplicate tool_use ID`, `thinking blocks ... cannot be modified`.** History reached an inconsistent state after an interrupted tool call: `/rewind` or `Esc` twice to a checkpoint before it.
@@ -135,7 +137,7 @@ Install methods, release channels and requirements: [[install-and-setup]].
 - **`Claude Code process exited with code N`.** Follow **Show logs** in VS Code, reproduce with `claude` in the same project, and run `claude doctor`.
 - **`The connection to Claude Code ended. Your message may not have been processed`** (VS Code). Send the message again; if it repeats, run `claude` in a terminal to see the real error.
 - **`Could not locate the Claude CLI on PATH`** (VS Code, Windows PowerShell). Put the install directory in the user or system `PATH`, not your PowerShell profile, then restart VS Code.
-- **VS Code extension problems.** It needs VS Code 1.94.0 or later; the Spark icon needs an open file and a trusted workspace; on macOS Tahoe the system Game Overlay takes `Cmd+Esc`, so clear that checkbox or rebind **Claude Code: Focus input**.
+- **VS Code extension problems.** It needs VS Code 1.94.0 or later; the Spark icon needs an open file and a trusted workspace; on macOS Tahoe the system Game Overlay takes `Cmd+Esc`, so clear that checkbox or rebind **Claude Code: Focus Input**.
 - **JetBrains: `/ide` reports no available IDEs.** Confirm the plugin is enabled, restart the IDE fully, launch `claude` from its integrated terminal, and install the plugin on the remote host for remote development ([[ide-integrations]]).
 
 ## Still stuck

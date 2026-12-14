@@ -3,6 +3,7 @@ title: Install and Set Up Claude Code
 type: how-to
 tldr: "Install, log in, update, uninstall"
 sources:
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
   - raw/docs/official/setup.md
   - raw/docs/official/authentication.md
   - raw/docs/official/quickstart.md
@@ -12,9 +13,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[overview]]", "[[settings]]", "[[troubleshooting]]", "[[cloud-providers]]", "[[environment-variables]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [install-claude-code, claude-code-login, update-claude-code, release-channel, uninstall-claude-code]
 valid_until: 2027-03-15
 ---
@@ -33,6 +34,8 @@ This page covers installing the CLI, logging in, running a first session, keepin
 | Network | Internet connection required |
 | Location | An Anthropic supported country |
 | Account | Pro, Max, Ultra, Team, Enterprise, or Console. The free claude.ai plan has no Claude Code access |
+
+The binaries for every platform are compiled ahead of time: they ignore `BUN_INSPECT` and most `BUN_OPTIONS` flags, and on Linux and macOS need a stack limit of at least 540 KB. On Linux, Claude Code may fail to start with `vm.overcommit_memory=2`, at some `ulimit -d` values under 7 GB, or as x64 under Rosetta with its cache on.
 
 ripgrep usually ships with Claude Code. Git is optional; with it installed, `claude plugin eval` and uploads of a local repository to a cloud session need git 2.31 or later.
 
@@ -63,7 +66,7 @@ If you see `The token '&&' is not a valid statement separator`, you're in PowerS
 | Homebrew (latest channel) | `brew install --cask claude-code@latest` | No. Run `brew upgrade claude-code@latest` |
 | WinGet | `winget install Anthropic.ClaudeCode` | No. Run `winget upgrade Anthropic.ClaudeCode` |
 | apt / dnf / apk | Signed repos at `downloads.claude.ai`, each with `stable` and `latest` channels | No. Updates come through your system upgrade |
-| npm | `npm install -g @anthropic-ai/claude-code` (needs Node.js 22+) | Upgrade with `npm install -g @anthropic-ai/claude-code@latest`, not `npm update -g` |
+| npm | `npm install -g @anthropic-ai/claude-code` (needs Node.js 18+) | Upgrade with `npm install -g @anthropic-ai/claude-code@latest`, not `npm update -g` |
 
 npm notes: the package installs the same native binary through a per-platform optional dependency, so your package manager must allow optional dependencies. Don't use `sudo npm install -g`.
 
@@ -128,7 +131,7 @@ Run `claude` in a project directory. On first launch a browser window opens for 
 | Claude Console | Your Console credentials. You can sign in with or without creating an API key |
 | Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry | Set the provider's environment variables before running `claude`. You can also pick **3rd-party platform** at the login prompt, which starts a setup wizard for Bedrock and Agent Platform. See [[cloud-providers]] |
 | Claude apps gateway | Corporate SSO through `/login` or from VS Code. See [[llm-gateways]] |
-| Enterprise Admin Console | If an Owner turned on this sign-in for your organization's provider or gateway, run `claude auth login` in your shell and select your organization in the browser. The terminal shows `Signed in to the organization` |
+| Enterprise Admin Console | If an Owner turned on this sign-in for your organization's provider or gateway, run `claude auth login` in your shell and select your organization in the browser. The terminal shows `Signed in to the organization`. Vertex AI organizations can sign in with Google ([[cloud-providers]]) |
 
 ### Which credential wins
 
@@ -142,7 +145,7 @@ When several are present, Claude Code uses the first match:
 6. Anthropic profile and federation credentials
 7. Subscription OAuth from `/login`
 
-A signed-in Claude apps gateway session sits above the whole list. If `/login` saved an API key and `CI` isn't set, Claude Code uses that key instead of any profile or federation source; `/logout` removes it. A common gotcha is a stale `ANTHROPIC_API_KEY` overriding your subscription. Run `unset ANTHROPIC_API_KEY`, then check `/status` to see which credential is active.
+While you are signed in to a Claude apps gateway, model requests use the gateway token instead of any credential in this list. If `/login` saved an API key and `CI` isn't set, Claude Code uses that key instead of any profile or federation source; `/logout` removes it. A common gotcha is a stale `ANTHROPIC_API_KEY` overriding your subscription. Run `unset ANTHROPIC_API_KEY`, then check `/status` to see which credential is active.
 
 ### Tokens for CI and scripts
 
@@ -162,7 +165,7 @@ The token requires a Pro, Max, Ultra, Team, or Enterprise plan. It can't start R
 
 **Login expiry.** A claude.ai login has two end dates. Run `claude auth status --text` and look for the `Sign-in` line (v2.1.318+), for example `Sign-in ends: between 2026-11-20 and 2026-11-23 (...)`. Sign in again with `/login` or `claude auth login` before the earlier date; using Claude Code doesn't extend the login. The line is absent for other credentials or when no date is known. Starting on the earlier date, startup shows `Your login expires in 3 days · run /login to renew`, but only when a claude.ai login is the active credential. When the later date is under 10 days away, `claude -p` with text output prints `Warning: this sign-in` on stderr.
 
-After the login expires, run `/login`. Until then, requests fail with `Login reached its time limit` or `Login expired`, or use another saved credential such as an `ant auth login` profile, billed to its organization. `/status` shows a `Login` row reading `Expired — log in again`. A Remote Control session disconnects until you sign in; a background session in agent view stops making progress if no other credential is saved.
+When a Team or Enterprise login expires, Claude Code usually stops instead of continuing on a saved Console sign-in. After the login expires, run `/login`. Until then, requests fail with `Login reached its time limit` or `Login expired`, or use another saved credential such as an `ant auth login` profile, billed to its organization. `/status` shows a `Login` row reading `Expired — log in again`. A Remote Control session disconnects until you sign in; a background session in agent view stops making progress if no other credential is saved.
 
 **Several accounts:** give each its own directory, e.g. `alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'`; each directory has its own settings, history and login. Console sign-ins without an API key aren't kept apart, because they are stored outside the configuration directory.
 

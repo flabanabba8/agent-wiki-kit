@@ -21,11 +21,12 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[claude-code-on-the-web]]", "[[cloud-providers]]", "[[headless-mode]]", "[[costs-and-usage]]", "[[claude-md-and-memory]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [github-actions, gitlab-ci-cd, code-review-command, automated-pr-review, ultrareview]
 valid_until: 2027-03-15
 ---
@@ -98,7 +99,7 @@ Two actor checks run before Claude starts, and the run fails if either rejects: 
 
 ### Useful inputs
 
-`claude_args` passes any CLI argument through — `--max-turns`, `--model`, `--mcp-config`, `--allowedTools`, `--debug`. `settings` takes settings JSON or a path to it. `plugin_marketplaces` and `plugins` install plugins before the run, so `prompt` can invoke a plugin skill such as `/code-review:code-review`; for a repository-local skill, check out first and pass `/skill-name` ([[skills]]). A plain-text prompt gets no shell or GitHub access until you grant tools with `--allowedTools` or a `permissions.allow` rule ([[permissions-and-modes]]).
+`claude_args` passes any CLI argument through — `--max-turns`, `--model`, `--mcp-config`, `--allowedTools`, `--debug`. `settings` takes settings JSON or a path to it. `plugin_marketplaces` and `plugins` install plugins before the run, so `prompt` can invoke a plugin skill such as `/code-review:code-review`; for a repository-local skill, check out first and pass `/skill-name` ([[skills]]). `--allowedTools` pre-approves tools; to pre-approve built-in tools through settings, add a `permissions.allow` rule to the `settings` input ([[permissions-and-modes]]).
 
 To route inference through your own cloud account, set `use_bedrock`, `use_vertex` or `use_foundry` to `"true"` and authenticate via OIDC federation, storing `AWS_ROLE_TO_ASSUME`, the `GCP_*` secrets or the `AZURE_*` secrets instead of a Claude key ([[cloud-providers]]). On public repositories those credential steps run before the write-access check, so add your own access check first if you don't want unauthorized comments to burn runner minutes.
 
@@ -127,7 +128,7 @@ claude:
     - /bin/gitlab-mcp-server || true
     - >
       claude
-      -p "${AI_FLOW_INPUT:-'Review this MR and implement the requested changes'}"
+      -p "Task: ${AI_FLOW_INPUT:-'Review this MR and implement the requested changes'}"
       --permission-mode acceptEdits
       --allowedTools "Bash Read Edit Write mcp__gitlab"
 ```
@@ -187,7 +188,7 @@ To gate a merge from CI, read the last line of the check run's `output.text` (vi
 
 ### Cost and usage
 
-Billing is per token through usage credits, separate from plan usage and charged to the organization, not the PR author, even on Bedrock, Google Cloud or Foundry. There is no flat price; it scales with review level, change size, code complexity and number of candidate issues, multiplied by how often reviews run; a Claude Approvals policy file can start reviews that **Review runs** wouldn't. To estimate, pilot a few repositories on Once or Manual, in **Organization settings > Claude Ship** click **Edit** on each repository's row in the **Repositories** table and read **Cost**, then multiply by monthly PRs (and pushes per PR for After every push). Set a monthly limit for the Claude Code Review service at claude.ai/admin-settings/usage; reviews are also skipped when the organization limit or credits balance runs out or what remains is below one review's expected cost. A skipped review gets a PR comment starting "⚠️ Code review skipped" (and sometimes a **Code review declined** check run) naming the cap, empty credits or "too low" cause; after an admin restores budget, comment `@claude review`. The analytics page at claude.ai/analytics/code-review shows PRs reviewed, cost this month, auto-resolved comments, findings by severity and a per-repository breakdown (estimated at list price, so it can differ from the invoice); admin settings can export costs as CSV.
+Billing is per token through usage credits, separate from plan usage and charged to the organization, not the PR author, even on Bedrock, Google Cloud or Foundry. There is no flat price; it scales with review level, change size, code complexity and number of candidate issues, multiplied by how often reviews run; a Claude Approvals policy file can start reviews that **Review runs** wouldn't. To estimate, pilot a few repositories on Once or Manual, in **Organization settings > Claude Ship** click **Edit** on each repository's row in the **Repositories** table and read **Cost**, then multiply by monthly PRs (and pushes per PR for After every push). Code Review has no monthly spend limit of its own, including on a trial of your plan, until one is set. Set a monthly limit for the Claude Code Review service at claude.ai/admin-settings/usage; reviews are also skipped when the organization limit or credits balance runs out or what remains is below one review's expected cost. A skipped review gets a PR comment starting "⚠️ Code review skipped" (and sometimes a **Code review declined** check run) naming the cap, empty credits or "too low" cause; after an Owner restores budget, comment `@claude review`. The analytics page at claude.ai/analytics/code-review shows PRs reviewed, cost this month, auto-resolved comments, findings by severity and a per-repository breakdown (estimated at list price, so it can differ from the invoice); admin settings can export costs as CSV.
 
 ### Troubleshooting
 
@@ -195,16 +196,19 @@ Start with the check run title: **queued** or **in progress** means wait; **foun
 
 ## Review locally with /code-review
 
-`/code-review` reviews your branch's commits ahead of upstream plus uncommitted changes, reporting correctness bugs and, depending on your model and effort level, cleanup opportunities; `/review` is an alias. Pass a target instead: a path, a PR number, a branch, or a range like `main...my-feature`.
+`/code-review` reviews your branch's commits ahead of upstream plus uncommitted changes, reporting correctness bugs; `/review` is an alias. Pass a target instead: a path, a PR number, a branch, or a range like `main...my-feature`.
 
 - `--fix` applies findings to the working tree. A background review's edits sit outside session checkpoints, so `/rewind` won't undo them.
 - `--comment` posts findings as inline comments on a GitHub pull request, or one note on a GitLab merge request through the `glab` CLI (v2.1.257 or later; pass the MR as a URL or `!123`, since a bare number or branch counts as an MR only when origin is on gitlab.com; without `glab` the findings print in the terminal).
 - `--max-findings <n>`, `all` or `default` raises or resets the findings limit (32 where the review reports through the findings tool); later reviews reuse the value until you pass `default`, but a value typed in a `-p` run isn't remembered (v2.1.288 or later).
+- On Claude Opus 5.5 and Fable models below `max` effort, the review hides pre-existing bugs and nits by default; `--include-nits` and `--include-pre-existing` show them (v2.1.339 or later; the default also applies to `claude -p` and the Agent SDK from v2.1.347). A nit or pre-existing bug still appears when marked as a security problem or a `REVIEW.md` violation (category `security` or `review-md` in `-p` text or JSON output).
 - Effort levels `low` through `max` trade coverage for confidence: `low` reports only what it is most confident in, `medium` through `max` broaden coverage. With no level, the review reuses the last level you typed (a level typed in `-p` or with `ultra` doesn't update it); if none was ever typed it uses the session's effort.
 - Text after the level and flags is the review target, even if it starts with another command name; with `ultra`, a single word is a base branch or PR number and longer text becomes a note attached to the review. Run `/code-review` without `ultra` in scheduled tasks, since a session-scoped scheduled task never launches the cloud review.
 - In a host that asks for a findings list, such as the desktop app, findings come back through the `ReportFindings` tool as a list with file location, one-sentence summary and a category tag; later fixes mark each entry fixed, skipped or no change needed.
 
-It runs as a background subagent with its own context window, so it doesn't fill your conversation, and runs in the foreground when another review is already going, in non-interactive runs ([[headless-mode]]), or with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` set to `1`. Claude can start it unprompted, and a scheduled task can too; a `skillOverrides` entry of `"code-review": "user-invocable-only"` restricts it to commands you type.
+To find out which of your past bugs `/code-review` catches, or to test a `REVIEW.md` change before merging it, run `/eval-builder` (needs a Claude subscription sign-in, v2.1.346 or later and feature-flag fetching).
+
+In cloud sessions it follows a repository's `REVIEW.md`. It runs as a background subagent with its own context window, so it doesn't fill your conversation, and runs in the foreground when another review is already going, in non-interactive runs ([[headless-mode]]), or with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` set to `1`. Claude can start it unprompted, and a scheduled task can too; a `skillOverrides` entry of `"code-review": "user-invocable-only"` restricts it to commands you type.
 
 ## The multi-agent ultra review
 

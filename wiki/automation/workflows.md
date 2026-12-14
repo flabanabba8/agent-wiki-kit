@@ -8,11 +8,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.278.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
   - raw/docs/official/env-vars.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[skills]]", "[[models-and-effort]]", "[[costs-and-usage]]", "[[worktrees-and-background-work]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [dynamic-workflows, workflow-tool, ultracode, deep-research, orchestrate-subagents]
 valid_until: 2027-03-15
 ---
@@ -74,11 +75,11 @@ Run `/workflows` to list runs and open one's progress view (it opens a lone run 
 | `r` | Restart the selected running agent |
 | `s` | Save the run's script as a command |
 
-**Resume semantics.** Resume a paused run with `p`. For a stopped run, ask Claude to relaunch it. On replay, completed agents return their cached results until the first agent whose prompt differs, and that agent and every later one run again. Agents that were running start over. A failed agent reruns along with every agent started after it, so a failure mid-fan-out reruns finished work. Stopping a single agent with `x` counts as a failure. A run that failed at a usage limit (v2.1.318 or later) reruns just that agent and returns saved results for completed ones, unless a later agent already returned a result. Reordering agents in an edited script reruns from the first changed position.
+**Resume semantics.** Resume a paused run with `p`; `Esc` also cancels a workflow you asked to resume while Claude was working. For a stopped run, ask Claude to relaunch it. On replay, completed agents return their cached results until the first agent whose prompt differs, and that agent and every later one run again. Agents that were running start over. A failed agent reruns along with every agent started after it, so a failure mid-fan-out reruns finished work. Stopping a single agent with `x` counts as a failure. A run that failed at a usage limit (v2.1.318 or later) reruns just that agent and returns saved results for completed ones, unless a later agent already returned a result. Reordering agents in an edited script reruns from the first changed position.
 
 What happens when you leave the session: a run doesn't continue on its own. After backgrounding with `/bg` or choosing `Move to background and exit`, ask Claude in the background session to relaunch the workflow (it may ask you to approve; attach if it shows under `Needs input`). A `nothing to resume` failure means starting over as a new run, which is the case for scripts started from a file path outside `~/.claude/projects/`. After `Exit and stop tasks`, `claude --resume` the session and ask Claude to relaunch; a fresh session starts over. Cloud sessions keep saved results with the conversation history.
 
-**Usage limits.** In an interactive terminal session, or a local Code-tab session (Desktop v2.1.319 or later), signed in with a claude.ai subscription without usage-based billing and with `autoContinueAtUsageLimit` on, the run pauses at a usage limit and continues after the reset (in the Code tab the **Auto-continue when limits reset** checkbox on the limit card, checked by default, and the app must stay open). In `-p`, SDK, background, Remote Control, agent-team, SSH, WSL, Dispatch or scheduled-task sessions the affected agents fail instead; relaunch after the reset.
+**Usage limits.** In an interactive terminal session, or a local Code-tab session (Desktop v2.1.319 or later), signed in with a claude.ai subscription without usage-based billing and with `autoContinueAtUsageLimit` on, the run pauses at a usage limit and continues after the reset (in the Code tab the **Auto-continue when limits reset** checkbox on the limit card, checked by default, and the app must stay open). In `-p`, SDK, background, Remote Control, agent-team, SSH, WSL or scheduled-task sessions the affected agents fail instead; relaunch after the reset.
 
 **Stalled agents.** An agent whose output stops is restarted automatically from the same prompt (name gains `(retry 1)`), at most five restarts counting your `r` presses. After six attempts the `agent()` call fails (`agent stalled on all 6 attempts`, `agent lost its reply on all 6 attempts` or `agent abandoned after 6 attempts`); inside `parallel()`/`pipeline()` the slot becomes `null`, awaited directly the run ends. Pass `stallMs` on `agent()` or set `CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS` to lengthen the window; `CLAUDE_STREAM_IDLE_TIMEOUT_MS` sets the streaming idle watchdog.
 
@@ -143,6 +144,6 @@ The prompt cache for workflow agents lasts 5 minutes by default. Set `subagentPr
 
 ## Turn workflows off
 
-Toggle Dynamic workflows off in `/config`, set `"disableWorkflows": true` (in user settings, or in managed settings for an organization), or set `CLAUDE_CODE_DISABLE_WORKFLOWS=1`. That removes the `/workflows` progress view, the bundled workflow commands, `/workflow-authoring`, the `ultracode` keyword and the **Ultracode** toggle in `/effort`; a run already in progress keeps going. No managed setting disables ultracode alone, and an effort cap lowers a session's effort level without turning ultracode off.
+Toggle Dynamic workflows off in `/config`, set `"disableWorkflows": true` (in user settings, or in managed settings for an organization), or set `CLAUDE_CODE_DISABLE_WORKFLOWS=1`. That removes the `/workflows` progress view, the bundled workflow commands, `/workflow-authoring`, the `ultracode` keyword and the **Ultracode** toggle in `/effort`; a run already in progress keeps going. No managed setting disables ultracode alone, and an effort cap lowers a session's effort level without turning ultracode off. If you use only the admin settings toggle or server-managed settings, workflows can still run when `ANTHROPIC_BASE_URL` points at an LLM gateway; see [[llm-gateways]] for the settings that keep them off in gateway sessions.
 
 For running independent sessions in parallel instead, see [[worktrees-and-background-work]].

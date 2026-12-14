@@ -12,9 +12,9 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[skills]]", "[[hooks]]", "[[settings]]", "[[enterprise-admin]]", "[[prompting-and-workflows]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-md, auto-memory, claude-rules, memory-md, project-instructions]
 ---
 
@@ -48,7 +48,7 @@ Listed in load order, broadest first:
 
 **How they load:**
 
-- Files in the working directory **and every parent** load at launch, concatenated rather than overridden: root-most first, working directory last, `CLAUDE.local.md` after `CLAUDE.md` at each level. **Subdirectory** files load on demand when Claude reads files there.
+- Files in the working directory **and the directories above it** load at launch, concatenated rather than overridden: highest directory first, working directory last, `CLAUDE.local.md` after `CLAUDE.md` at each level. Claude Code skips the filesystem root, so for a session started in `/app`, use `/app/CLAUDE.md`, not `/CLAUDE.md`. **Subdirectory** files load on demand when Claude reads files there.
 - Block-level HTML comments (`<!-- notes -->`) are stripped before injection, so they cost no tokens.
 - Files from `--add-dir` directories load only with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
 - A CLAUDE.md up to 4 MiB loads in full; larger files are skipped. The content arrives as a user message after the system prompt.
@@ -59,7 +59,7 @@ Listed in load order, broadest first:
 
 ### Write instructions that stick
 
-- **Size:** under 200 lines per file. Longer files cost context and reduce adherence.
+- **Size:** under 200 lines per file. Longer files cost context and reduce adherence. In the terminal, a warning appears at startup and in `/status` when a file that loads at session start is too large (40,000 characters per file with a 200K context window), or when files under that size add up past a combined limit.
 - **Structure:** use headers and bullets, not dense paragraphs.
 - **Specificity:** make instructions verifiable. Write "Use 2-space indentation", not "Format code properly". Write "Run `npm test` before committing", not "Test your changes".
 - **Consistency:** when two rules contradict, Claude may pick either. Review nested files and rules periodically.
@@ -80,22 +80,22 @@ Listed in load order, broadest first:
 ### Imports
 
 ```text
-See @README for project overview and @package.json for npm commands.
+See @README.md for project overview and @package.json for npm commands.
 - git workflow @docs/git-instructions.md
 - @~/.claude/my-project-instructions.md
 ```
 
 - A path with spaces needs a backslash before each space (`@Design\ Docs/api.md`); a quoted path isn't imported.
-- Relative paths resolve from the importing file. Imports nest up to **four hops**, and imports inside code spans and fenced blocks are ignored, so `` `@README` `` stays literal.
+- Relative paths resolve from the importing file. Imports nest up to **four hops**, and imports inside code spans and fenced blocks are ignored, so `` `@README.md` `` stays literal.
 - Imported files load at launch, so imports organize content without saving context.
-- The first time a project file imports a path outside the working directory, Claude Code asks for approval; decline and those imports stay disabled. Imports in your own user-scope files load without asking.
+- The first time you start an interactive terminal session in a project whose files import a path outside the working directory, Claude Code asks for approval; decline and those imports stay disabled. Imports in your own user-scope files load without asking.
 - A gitignored `CLAUDE.local.md` exists only in the worktree where you made it; to share personal notes across worktrees, import a file from your home directory.
 
 ### AGENTS.md
 
 Claude Code can read `AGENTS.md` as your project instructions, so a repository already set up for other coding agents needs no `CLAUDE.md`, import, or setting. By default it reads your `AGENTS.md` files only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits in the working directory or above it, and your CLAUDE.md files instead when one does. Your `~/.claude/CLAUDE.md`, the managed policy file, and `.claude/rules/` don't count for that check and load either way — but a `CLAUDE.local.md` holding your uncommitted notes does count, and stops Claude reading `AGENTS.md` until you change the setting below.
 
-When `AGENTS.md` loads, every `AGENTS.md` and `.claude/AGENTS.md` in the working directory and its parents loads at session start, and an interactive session prints a line such as `no CLAUDE.md found; AGENTS.md loaded: <path>`. A subdirectory's `AGENTS.md` loads when Claude reads a file there and that subdirectory has none of the three CLAUDE.md files. `@path` imports expand and `claudeMdExcludes` applies as for CLAUDE.md, and subagents that skip project instructions skip these too. `AGENTS.local.md`, `AGENTS.override.md`, and anything under `.agents/` are never read.
+When `AGENTS.md` loads, every `AGENTS.md` and `.claude/AGENTS.md` in the working directory and its parents loads at session start. A subdirectory's `AGENTS.md` loads when Claude reads a file there and that subdirectory has none of the three CLAUDE.md files. `@path` imports expand and `claudeMdExcludes` applies as for CLAUDE.md, and subagents that skip project instructions skip these too. `AGENTS.local.md`, `AGENTS.override.md`, and anything under `.agents/` are never read.
 
 **Choose which files load** in `/config` → **Project instructions**:
 
@@ -112,7 +112,7 @@ In a settings file, set it under the built-in `cc-plugin-agents-md@builtin` plug
 { "pluginConfigs": { "cc-plugin-agents-md@builtin": { "options": { "instructionFiles": "claude-md-and-agents-md" } } } }
 ```
 
-A directly-read `AGENTS.md` differs from a CLAUDE.md in four ways: it isn't listed in `/memory` or under **Memory files** in `/context`, so confirm it from the `AGENTS.md loaded` line or by asking Claude what its project instructions say; `InstructionsLoaded` hooks don't fire for it, though they do for one reached through an import or symlink; `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` doesn't load an added directory's `AGENTS.md`; and an external `@path` import loads with no prompt if you already approved external imports, and otherwise not at all.
+To check that Claude read your `AGENTS.md`, run `/memory` and look for its path in the list. A directly-read `AGENTS.md` differs from a CLAUDE.md in two ways: `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` doesn't load an added directory's `AGENTS.md`; and an external `@path` import loads with no prompt if you already approved external imports, and otherwise not at all.
 
 Some sessions read CLAUDE.md only, with no **Project instructions** row in `/config`: ones that don't fetch feature flags, such as Amazon Bedrock and other third-party providers or telemetry off; the first session after an install or upgrade; ones with `disableAllHooks` or `allowManagedHooksOnly` set; and ones where you disabled the `agents-md` plugin in `/plugin`.
 
@@ -177,7 +177,7 @@ It skips anything derivable from the code or already in CLAUDE.md. "Remember tha
 
 - While auto memory is on, only the first **200 lines or 25KB** of `MEMORY.md` load at startup. Claude Code reminds Claude to tighten the index as it nears the limit and errors when it goes over.
 - Memory files are exempt from the `cleanupPeriodDays` sweep, and Claude Code stamps a `modified` ISO 8601 timestamp into files it writes.
-- Subagents don't get the main conversation's auto memory, except forks. A subagent can keep its own via its `memory` field ([[subagents]]).
+- A subagent can keep its own auto memory via its `memory` field ([[subagents]]).
 
 **Controls.** Auto memory is on by default in local sessions; sessions in a self-hosted environment (outside Claude Tag sessions) start with it off. In a background session or a session another Claude session started, the toggle can turn it off but not back on; use a session you start directly in your terminal. `/memory` toggles auto memory (writing `autoMemoryEnabled` to `~/.claude/settings.json`) and opens the folder, which is plain markdown. `"autoMemoryEnabled": false` in a project's settings turns it off there, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` turns it off by environment, and `"autoMemoryDirectory"` moves the folder (absolute or `~/`).
 
@@ -191,7 +191,7 @@ It skips anything derivable from the code or already in CLAUDE.md. "Remember tha
 
 ## When edits apply
 
-`/memory` lists every CLAUDE.md, CLAUDE.local.md, and memory location in user and project scope, and opens one in your editor, creating it if needed. `/context` shows which CLAUDE.md and rules files actually loaded, under **Memory files**.
+`/memory` lists every CLAUDE.md, CLAUDE.local.md, and memory location in user and project scope, and opens one in your editor, creating it if needed. `/context all` shows which CLAUDE.md and rules files actually loaded, under **Memory files**.
 
 Project-root and user CLAUDE.md are read once at session start, so **editing them mid-session has no effect** until `/clear`, `/compact`, or a restart. Nested CLAUDE.md files and path-scoped rules that haven't loaded yet do pick up edits.
 
@@ -199,7 +199,7 @@ Project-root and user CLAUDE.md are read once at session start, so **editing the
 
 | Symptom | Check |
 |---|---|
-| Claude ignores CLAUDE.md | `/context` → **Memory files**. Confirm the location loads for this session, be more specific, resolve conflicts |
+| Claude ignores CLAUDE.md | `/context all` → **Memory files**. Confirm the location loads for this session, be more specific, resolve conflicts |
 | `AGENTS.md` seems unread | A `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` in the working directory or above, other than `~/.claude/CLAUDE.md`; or `/config` → **Project instructions** missing, `claude-md`, or `managed-only` |
 | Want system-prompt-level instructions | `--append-system-prompt` at launch (best for scripts; see [[cli-reference]]) |
 | Unsure which files loaded and why | Log them with the `InstructionsLoaded` hook |

@@ -4,17 +4,21 @@ type: reference
 tldr: "VS Code extension and JetBrains plugin setup"
 sources:
   - raw/docs/official/vs-code.md
+  - raw/docs/official/vs-code-guide.md
+  - raw/docs/official/vs-code-settings.md
+  - raw/docs/official/vs-code-troubleshooting.md
   - raw/docs/official/jetbrains.md
   - raw/docs/official/cli-reference.md
   - raw/docs/official/commands.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[install-and-setup]]", "[[permissions-and-modes]]", "[[mcp]]", "[[plugins]]", "[[chrome-and-computer-use]]", "[[desktop-app]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [vs-code-extension, jetbrains-plugin, cursor-extension, ide-mcp-server, claude-code-in-intellij]
 ---
 
@@ -45,7 +49,7 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 ### Prompt box
 
 - **Permission modes**: click the mode indicator to switch between Auto, Manual, Plan and Accept edits. From Claude Code v2.1.283 Auto is the built-in starting mode; earlier versions only on Pro, Max, Ultra and Team. Plan opens the plan as a Markdown document that you can comment on inline. What each mode does is in [[permissions-and-modes]].
-- **Model and effort**: click the model name or choose **Switch model** from the `/` menu. Typing `/model` alone opens the picker (v2.1.284 or later). An **Effort** row appears for models that support effort levels, with an **Ultracode** switch under it when dynamic workflows are enabled and the model supports it; a level other than `max` is saved as that model's default under `modelSettings` in user settings, while `max` lasts one session.
+- **Model and effort**: click the model name or choose **Switch model** from the `/` menu. Typing `/model` alone opens the picker (v2.1.284 or later); `/effort` without a level opens the same picker. An **Effort** row appears for models that support effort levels, with an **Ultracode** switch under it when dynamic workflows are enabled and the model supports it; a level other than `max` is saved as that model's default under `modelSettings` in user settings, while `max` lasts one session.
 - **Command menu** (`/`):
   - attach files and a **Thinking** switch in the Model section (absent on models where thinking can't be turned off; set `showThinkingSummaries` to `true` and reload to see summaries behind `Thought for 12s` labels)
   - a Customize section for MCP servers, commands, output styles, hooks, permissions and plugins, plus **Memory** (auto-memory toggles, memory folders, and viewing, editing or deleting a saved memory) and **Instructions** (editing the CLAUDE.md files)
@@ -63,6 +67,8 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 - **Suggested prompts**: gray italic text in the empty prompt box; `Tab` accepts it, and `promptSuggestionEnabled: false` in `~/.claude/settings.json` (or `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` set to `false`) turns it off. Each costs a short background request.
 - **Bookmarks**: **Bookmark response** on a response, reviewed in the Bookmarks panel or with `/bookmarks` (v2.1.286 or later).
 - **Files Claude sends you**: over Remote Control, the `SendUserFile` tool shows a row you click to open the file (v2.1.295 or later); network-host paths aren't linked.
+- **New look extras**: Claude can suggest a follow-up as a suggested task that one click starts in a new session, and can rename its session when you ask or the topic clearly changes. Ctrl+F (Cmd+F on macOS) finds in the chat, MCP servers that ask for input get a form, and commands switch to the next or previous session and jump to your next or previous prompt. The session list search also finds text in messages, with Delete for sessions and Archive Sessions for groups. Rewinding continues in the same tab, with the later messages in an archived copy, and the Up key keeps your draft. `@~/` and `@../` list files outside the workspace. `/effort` without a level opens the model picker, which has the Effort slider.
+- **Typing and windows**: permission prompts and questions leave the keyboard in the message box, so you can keep typing when one appears. Replies in remote windows (SSH, WSL, dev containers) show as Claude writes. When chat tabs don't come back after a window reloads following a lost remote connection or a crash, a notification offers to reopen them. On Amazon Bedrock, the AWS sign-in link and code show in the chat while you wait.
 - **Diagrams**: `mermaid` code blocks render as diagrams once the new look is on (`newLook`, v2.1.334 or later); a diagram that can't be drawn shows its source.
 - **Math**: LaTeX in responses is typeset from v2.1.301 (`$$ $$`, `\[ \]`, `$ $`, `\( \)` and fenced `math` blocks), not in terminal mode.
 - **Stop**: stopping Claude ends the turn (`Esc` does so unless `escapeStopsClaude` is off, v2.1.330 or later); background agents keep running until they finish or you stop them from the map (v2.1.286 or later).
@@ -101,7 +107,7 @@ Both work with any paid Claude subscription (Pro, Max, Ultra, Team, Enterprise) 
 | `claudeProcessWrapper` | unset | Executable that launches Claude, such as a separately installed `claude` |
 | `attachSelection` / `attachOpenFile` | `true` | Send your selected text / open file with messages |
 | `openSessionsInActiveGroup` | `false` | Open tabs from the sessions list in the active group when no group has Claude tabs (v2.1.335 or later) |
-| `newLook` | `false` | Use the new look; needs a window reload, set on the User tab (v2.1.333 or later) |
+| `newLook` | on for new installs | Use the new look; needs a window reload, set on the User tab (v2.1.333 or later) |
 | `promptSuggestions` | `true` | Show a suggested next prompt after Claude replies (v2.1.326 or later) |
 | `lockEditorGroups` | `true` | Lock the editor groups Claude opens tabs in, so your files open elsewhere |
 | `scrollToBottomOnSend` | `true` | Scroll to the bottom when you send |
@@ -144,7 +150,8 @@ For CLI-only features, run `claude` in the integrated terminal. If you run `clau
 - The extension asks for Claude Code trust before the first session in an untrusted folder; declining leaves the folder's settings and MCP servers unused. In an untrusted folder the extension is off, and the note says how to turn it on.
 - Sign-in offers a Console sign-in that creates no API key, and a Claude apps gateway sign-in from the panel (v2.1.316 or later; type `/` and pick **Sign in to Cloud gateway**, or **Switch account**, then click **Cloud gateway** and check the gateway URL and fingerprint against what your administrator published). If the panel says `Login is managed by your organization and must be completed in the terminal.`, update the extension, or run `/login` in the CLI. A warning shows above the prompt box when both an auth token and an API key are set.
 - Pasting a redirect URL finishes MCP server sign-in from the panel in SSH, WSL and container windows.
-- Prompts over 50,000 characters stay in the box with a notice instead of being cut off.
+- Pasted text up to about 150 KB is attached; longer prompts stay in the box with a notice instead of being cut off.
+- Chats start only in folders you trust, including your home folder. In a Windows worktree the extension uses the main checkout's trust, auto memory and MCP servers, so servers added in a worktree must be added again.
 - The plugin manager asks **Disable for me** or **Disable for everyone** (or **Uninstall for everyone**, which keeps saved data) for plugins your project's shared `.claude/settings.json` turns on, and shows a short reason when a plugin failed to load. A plugin install link validates the plugin name (at most 100 ASCII characters) and a `marketplace` source (no local path, `http://` or credentials in an `https://` URL; pin a ref with `%23`); failures read `Invalid plugin installation URL`.
 - `CLAUDE_CODE_DISABLE_CFC_PROMPT` also stops the extension adding Claude in Chrome instructions to messages; the browser tools stay available ([[chrome-and-computer-use]]).
 
@@ -191,7 +198,7 @@ The extension or plugin runs a local MCP server named `ide` that is hidden from 
 - Each activation writes a random token to `~/.claude/ide/<port>.lock`, or `$CLAUDE_CONFIG_DIR/ide/` when that variable is set.
 - The CLI presents the token as the `X-Claude-Code-Ide-Authorization` header over unencrypted loopback `ws://`.
 - VS Code binds `127.0.0.1` on a random port between 10000 and 65535. JetBrains uses an ephemeral port.
-- JetBrains's **Accept connections from all network interfaces** setting exposes the port to your LAN, with traffic and token in cleartext; for WSL use mirrored networking instead.
+- JetBrains's **Accept connections from all network interfaces** setting is on by default on Windows, which makes the port reachable from your LAN, with traffic and token in cleartext. Turn it off and restart the IDE unless Claude Code can't reach it over loopback, as with WSL2's default NAT networking; on WSL2, switch to mirrored networking first.
 
 **Context**: while connected, the current selection and active file path are attached to each prompt. The transcript shows this as `⧉ Selected N lines from <file>`. A `Read` deny rule for a path such as `.env` blocks both.
 

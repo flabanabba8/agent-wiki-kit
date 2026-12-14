@@ -19,11 +19,12 @@ sources:
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.326-to-2.1.332.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[overview]]", "[[glossary]]", "[[models-and-effort]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-code-release-timeline, new-features-2026, weekly-digest, feature-history]
 valid_until: 2027-03-15
 ---
@@ -31,6 +32,62 @@ valid_until: 2027-03-15
 # What's New in 2026
 
 Current features by the month they landed, newest first; each line links the page that owns the detail.
+
+## Releases 2.1.345 to 2.1.346
+
+- `/changelog` browses and searches the release notes (`/release-notes` is its alias), and `/eval-builder` tests `/code-review` on your repository's past bugs or tests a Claude Approvals classifier (v2.1.346, subscription sign-in) — [[slash-commands]], [[ci-cd-and-code-review]]
+- Auto mode ignores approvals from hooks of skills, commands and agents, checks sandboxed Bash commands like any other (`sandbox.autoAllowBashIfSandboxed` doesn't approve them), and checks Claude's edits to scripts that your `PreToolUse` and `PermissionRequest` hooks run — [[permissions-and-modes]]
+- `permissionPrompt:allowBlocked` (Ctrl+X Y) and `permissionPrompt:allowBlockedOnce` (Ctrl+X O) answer a `Blocked by auto mode` prompt, and `permissionPrompt:reportUnwanted` reports an unwanted prompt, all in the `PermissionPrompt` keybinding context — [[interface]]
+- A message that safeguards flag as cryptanalysis switches Fable 5.2 to Fable 5.1 and Opus 5.5 to Opus 5, and `/model` on Bedrock and Vertex also lists versions older than a pinned one — [[models-and-effort]]
+- Subscribers see a notice that fast mode draws from usage credits, and the first switch to fast mode bills the conversation so far as a cache write at fast mode pricing — [[models-and-effort]]
+- `/autocompact` with a size saves it for most of your later cloud sessions on the same model when you're signed in with a claude.ai subscription — [[context-window]]
+- `sandbox.allowNewRepositories` lets macOS sandboxed commands clone or create git repositories in your project, the managed `sandbox.allowManagedExcludedCommandsOnly` leaves excluding commands to admins, and Linux starts the system's `bwrap` and `socat` (managed `sandbox.bwrapPath` and `sandbox.socatPath` pick others) — [[sandboxing-and-security]]
+- `permissions.webFetchAllowRulesSkipAsk` in managed settings fetches allowed sites without asking even when a rule asks about all others — [[permissions-and-modes]]
+- `OTEL_LOG_SYSTEM_PROMPTS` puts custom and appended system prompts on trace spans, spans carry `error.type`, `canonical_model` and each request's cost and context window size, and `OTEL_LOG_TOOL_DETAILS` adds the names of offered tools — [[enterprise-admin]]
+- `cc_entrypoint` joins `metadata.user_id` in gateway requests; `CLAUDE_CODE_ATTRIBUTION_HEADER=0` leaves it out — [[llm-gateways]]
+- `/login` offers Workforce Identity (Vertex AI) and Microsoft Entra ID (Foundry) sign-in for organizations managed in the Enterprise Admin Console — [[cloud-providers]]
+- `claude login` and `claude logout` point to `claude auth login` and `claude auth logout`; `claude mcp get` hides secret header and environment values — [[cli-reference]], [[mcp]]
+- `claude -p` with text or JSON output exits 1 when a skill or custom command can't build its prompt — [[headless-mode]]
+- Pressing `p` in `/workflows` resumes a workflow that failed or that you stopped, and agents that had finished don't run again — [[workflows]]
+- Shift-click selects text in fullscreen mode, and screen reader mode announces the selection in MCP forms, tabs and `/diff` — [[interface]]
+- Background MCP tool results over 50,000 characters are saved to a file; a tool can raise this with `anthropic/maxResultSizeChars` — [[mcp]]
+- VS Code adds tools for Claude to see your recent terminal commands and open tabs, and supports MCP servers that ask you to open a link — [[ide-integrations]]
+- Claude Tag in Slack is generally available on Team and Enterprise plans — [[slack-and-claude-tag]]
+- Self-hosted runner: several breaking changes (git passed from Claude Code, `--base-dir` editing, `--hooks-dir`, `--push-outcome-on-release`), plus a session queue wait metric and expiry warnings for the environment secret — [[claude-code-on-the-web]]
+
+## Releases 2.1.339 to 2.1.341
+
+- Sandboxed commands can't read saved SSH, cloud and similar logins by default; `sandbox.filesystem.allowRead` allows one and `sandbox.credentials.preset` set to `"none"` allows all — [[sandboxing-and-security]]
+- Accept edits mode asks before every `mv`, auto mode blocks flagged browser and simulator actions from MCP servers even when a rule allows them, and auto mode runs reads outside the working directories without a first question — [[permissions-and-modes]]
+- Background sessions and demo mode ask for folder trust, and Claude asks before using a worktree of a repository you haven't trusted — [[permissions-and-modes]]
+- The terminal asks before a conversation continues on another account, and `claude -p` stops there unless `--allow-account-switch` or `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` is set — [[sessions-and-checkpoints]], [[headless-mode]]
+- `lockedEffortLevel` in managed settings locks the effort level for an organization, and Haiku 5.5 is in `/model` on Bedrock, Vertex and Foundry — [[models-and-effort]]
+- `customHeadersHelper` runs a command that adds HTTP headers to model requests; the gateway adds `managed.require_loaded_settings`, sign-ins in audit events, and startup warnings for `desktop` settings that Claude Desktop stops accepting on December 17, 2026 — [[llm-gateways]]
+- `/login` offers Google sign-in for Vertex AI organizations managed in the Enterprise Admin Console, and `CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS` names your own token service — [[cloud-providers]]
+- Managed settings: a mistyped `maxEffortLevel` or `forceLoginMethod` warns, MDM and `managed-settings.json` rules apply when server settings hold nothing valid, and a macOS profile's `Settings` key is read — [[enterprise-admin]]
+- Binaries are compiled ahead of time, with new Linux start requirements; a Team or Enterprise login that expires usually stops Claude Code — [[install-and-setup]]
+- Permission prompts and questions wait while you have an unsent message (`Ctrl+S` stashes it), any option of a multiple-choice question takes typed text, and key hints in dialogs are lower case — [[interface]]
+- `/btw` follows `promptCacheTtl` — [[context-window]]
+- `/plugin install <name>@<marketplace>` installs at user scope right away, and mods' `$.model.complete` and `$.model.stream` take messages, tools and `from` — [[plugins]]
+- Edits to a plugin in a local marketplace folder ask first, and most edits to a third-party marketplace listing arrive only with a new version or a reinstall — [[plugin-marketplaces]]
+- Skills, commands and agents with frontmatter over 64 KB don't load — [[skills]]
+- MCP sign-in picks its local port itself (`--callback-port` fixes it), and tools of an organization-limited claude.ai connector ask before every use — [[mcp]]
+- HTTP hooks behind a company proxy with the Bash sandbox on need their hosts in `sandbox.network.allowedDomains` — [[hooks]]
+- Windows Bash treats backslashes as Git Bash does and asks before it writes, moves or deletes shortcuts and system files; a killed `grep` or `diff` is reported as a failure — [[tools-reference]]
+- Numeric environment variables accept a unit such as `64k` — [[environment-variables]]
+- While agent view is open, finished agents usually stay ready for up to 4 hours — [[worktrees-and-background-work]]
+- `Esc` cancels a workflow you asked to resume while Claude was working — [[workflows]]
+- Remote Control asks in the terminal before it turns on by default, stops when the computer signs in to another account, and new sessions at claude.ai/code pick a computer, then a folder — [[claude-code-on-the-web]]
+- Self-hosted runner: three breaking changes (cloud provider and sign-in command from `managed-settings.json`, `--trust-workspace false`, Kubernetes-mounted config), plus `--health-host` and a `/readyz` page — [[claude-code-on-the-web]]
+- VS Code: new installs start in the new look, which adds suggested tasks, Find and session commands; chats start only in trusted folders, and pasted text up to about 150 KB is attached — [[ide-integrations]]
+- Computer use on macOS 15 or later works in the background — [[chrome-and-computer-use]]
+- Claude Tag: a read-only level for GitHub repositories, and a Compliance API record when Claude is first added to or used in a channel — [[slack-and-claude-tag]]
+- `/code-review` follows REVIEW.md in cloud sessions — [[ci-cd-and-code-review]]
+- Auto mode warns that its built-in safety check is ending; Remote Control, `/background` and `/fork` work in Code Mode — [[permissions-and-modes]], [[tools-reference]]
+- Compaction writes its summary directly; the `You should know` mod shows notes less often — [[context-window]], [[interface]]
+- Cloud sessions show live output for more commands, update open files while Claude edits and accept more images; Remote Control commands have View live output — [[claude-code-on-the-web]]
+- Open sessions load newly installed plugins on their own — [[plugins]]
+- `claude -p` warns when it can't save its transcript, and retries cut-off responses on Vertex and Foundry up to the retry limit — [[headless-mode]]
 
 ## Releases 2.1.333 to 2.1.337
 

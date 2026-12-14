@@ -15,11 +15,12 @@ sources:
   - raw/docs/official/plugins__security.md
   - raw/docs/official/plugins__loading.md
   - raw/docs/official/plugins__install.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[plugins]]", "[[enterprise-admin]]", "[[settings]]", "[[skills]]", "[[mcp]]"]
 created: 2026-09-25
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [plugin-marketplace, marketplace-json, host-a-marketplace, publish-a-plugin, private-marketplace, plugin-release-channels, claude-code-hint]
 ---
 
@@ -62,7 +63,7 @@ Official and community names are accepted only for marketplaces sourced from `gi
 | `git-subdir` | `url`, `path`, `ref`, `sha` | Sparse partial clone of one subdirectory |
 | `npm` | `package`, `version`, `registry` | Fetched with your npm client; install scripts never run |
 | `archive` | `url`, `sha256` | HTTPS zip; a `sha256` pin refuses a changed download |
-| `command` | `command`, `timeout`, `mode` | A local command prints the plugin directory; users accept it first. `mode` is `copy` (default) or `link` |
+| `command` | `command`, `timeout`, `mode` | A local command prints the plugin directory; `claude plugin install` asks users to accept it (`--yes` in scripts). `mode` is `copy` (default) or `link` |
 
 - **Entry name vs manifest name:** the entry `name` is the install ID (`<entry>@<marketplace>`) and the `enabledPlugins` key; the `plugin.json` name is the skill prefix. Keep them the same.
 - **`strict`:** `true` (default) keeps `plugin.json` authoritative and appends the entry's `commands`, `agents`, `skills`, `outputStyles` and `themes` (entry `hooks` replace the manifest's matchers per event). With `false`, an entry that declares any of those alongside a `plugin.json` is a conflict and the plugin fails to load. Without a `plugin.json`, the entry is the manifest.
@@ -81,13 +82,13 @@ Test locally with `claude plugin validate .` and `claude plugin marketplace add 
 | GitHub | `/plugin marketplace add your-org/your-marketplace` | `git`, plus access for a private repo |
 | Other git host | `/plugin marketplace add https://gitlab.example.com/team/plugins.git` | The full URL; `owner/repo` always means github.com |
 | Hosted JSON | `/plugin marketplace add https://plugins.example.com/marketplace.json` | HTTPS only; relative-path entries fail, so use fetchable sources |
-| Shared directory | `/plugin marketplace add /Volumes/shared/claude-plugins` | Read access; relative-path plugins load in place, so edits apply on the next session or `/reload-plugins` |
+| Shared directory | `/plugin marketplace add /Volumes/shared/claude-plugins` | Read access; relative-path plugins load in place, so edits apply on the next session or `/reload-plugins`; an edit to a plugin loaded from a local marketplace folder asks first in default and accept edits modes |
 
 - Append `#<ref>` to pin a branch or tag. `claude plugin marketplace add your-org/your-marketplace --scope project`, committed, registers it for every teammate who trusts the folder.
 - Hosted files have download limits: a `url` marketplace's `marketplace.json` is at most 5 MiB (10-second response); an `archive` zip at most 256 MiB (120 seconds, at most five redirects), with extraction limits of 100,000 entries, 512 MiB per file, 1 GiB total and a 50x compression ratio. Cross-origin redirects must be `https://` and can't target loopback, link-local or cloud-metadata hosts, and they carry none of your configured headers.
 - Keep plugin files out of Git LFS; clones leave LFS files as pointers.
 - Symlinks inside a plugin survive caching; links to elsewhere in the same marketplace are dereferenced; links outside the marketplace are skipped.
-- **Organization sync:** Team and Enterprise orgs can distribute through claude.ai **Organization settings > Plugins & skills**, which reads the repo through the org's GitHub or GitLab connection. On github.com and gitlab.com the repo must be private or internal, sources must be `github`, `url`, `git-subdir` or `./` paths, and a plugin with a top-level `bin/` is rejected.
+- **Organization sync:** Team and Enterprise orgs can distribute through the **Marketplaces** tab or page in claude.ai **Organization settings**, which reads the repo through the org's GitHub or GitLab connection. On github.com and gitlab.com the repo must be private or internal, sources must be `github`, `url`, `git-subdir` or `./` paths, and a plugin with a top-level `bin/` is rejected.
 
 ### Private repositories
 
@@ -95,7 +96,7 @@ Claude Code runs `git` with prompts disabled and has no token of its own. `owner
 
 ### Authenticated archive downloads
 
-Set `headers`, or a `headersHelper` command for short-lived tokens, on the marketplace's `url` source or on one plugin entry (which must also set `"strict": false`). The helper prints one JSON object of headers and exits 0 within 10 seconds. An entry's helper runs only when a user installs or updates that one plugin and accepts the command (`--yes` or `--accept-command <sha256>` in scripts); bulk installs, dependency installs and auto-update refuse it. Managed `disableCommandPluginSources` blocks helpers except for marketplaces that managed settings declare.
+Set `headers`, or a `headersHelper` command for short-lived tokens, on the marketplace's `url` source or on one plugin entry (which must also set `"strict": false`). The helper prints one JSON object of headers and exits 0 within 10 seconds. An entry's helper runs only when a user installs or updates that one plugin and accepts the command (`--yes` or `--accept-command <sha256>` in scripts). On v2.1.339+, typing `/plugin install <plugin>@<marketplace>` (official marketplace, or one declared in user, `--settings` or managed settings) or `/plugin install` with a git address runs a helper or `command` source without a prompt and shows it afterward; bulk installs, dependency installs and auto-update refuse it. Managed `disableCommandPluginSources` blocks helpers except for marketplaces that managed settings declare.
 
 ## Release updates
 
@@ -107,7 +108,9 @@ Users get a new copy only when the computed version changes: `plugin.json` `vers
 - **Release channels:** host two marketplaces with different `name` values whose entries point at different refs, such as `stable-tools` and `latest-tools`.
 - **Renames and removals:** never change a published `name`; change `displayName` instead. If you must, add a `renames` map (old name to new, or to `null` for removed), treat it as append-only, and run `claude plugin validate .`. `"forceRemoveDeletedPlugins": true` uninstalls removed plugins from user, project and local scopes.
 - **Earlier compatible release:** to serve users whose Claude Code is outside the newest release's `engines` range, tag an earlier release (`{name}--v{version}`, `version` set in `plugin.json`). Claude Code (v2.1.323+) tries your five highest tags, skipping pre-releases and tags at or above the out-of-range version. It needs an entry `name` equal to the `plugin.json` name, `engines` set in `plugin.json` rather than the entry, and no `ref` or `sha` on the source. Users with no GitHub SSH key set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` so the tag lookup uses HTTPS.
-- **Changed `command` sources** need each user to accept the new command via the `claude plugin update` shown in the Errors tab.
+- **Third-party marketplace listings:** most edits to a plugin's listing reach users only with a new version or a reinstall.
+- **Address rewrites:** a plugin download fails when git can't apply an `insteadOf` rewrite from your git template.
+- **Changed `command` sources:** Claude Code runs the new command only after a user installs or updates the plugin again.
 
 ## Dependencies
 
@@ -128,5 +131,5 @@ Bare names resolve in the same marketplace. A `version` range installs the highe
 
 Before release: pick a permanent kebab-case name, decide on versioning, run `claude plugin validate --strict`, install from a local marketplace, and fill in `description`, `author`, `homepage` and `repository`. Submit to Anthropic's directory from the developer portal at claude.ai/directory/manage with a GitHub repository and a paid claude.ai plan (Pro, Max and Ultra from your own account; on Team and Enterprise an Owner, or on Enterprise a member with the **Directory** permission). The portal applies rules `claude plugin validate --strict` doesn't check. The official marketplace takes no submissions through the portal.
 
-- **Relevance suggestions:** a `relevance` block on an entry (`topic`, and `signals` of `cwd`, `cli`, `hosts`, `filesRead` or `manifestDeps`) matches locally and suggests the plugin in a spinner tip, a session-start notice (for `cwd`) and the top of **Discover**. In the terminal users see suggestions only once an admin lists the marketplace in managed `pluginSuggestionMarketplaces` (and, for any marketplace other than the official one, declares its source in `extraKnownMarketplaces` or `strictKnownMarketplaces`); nothing installs without confirmation.
+- **Relevance suggestions:** a `relevance` block on an entry (`topic`, and `signals` of `cwd`, `cli`, `hosts`, `filesRead` or `manifestDeps`) matches locally and suggests the plugin in a spinner tip, a session-start notice (for `cwd`) and the top of **Discover**. In the terminal users see suggestions only once an admin lists the marketplace in managed `pluginSuggestionMarketplaces` (and, for any marketplace other than the official one, declares its source in `extraKnownMarketplaces` or `strictKnownMarketplaces`); Claude Code doesn't install the plugin automatically.
 - **CLI hints:** a CLI whose plugin is in an official-named marketplace can print `<claude-code-hint v="1" type="plugin" value="name@claude-plugins-official" />` on its own stderr line when `CLAUDECODE` or `CLAUDE_CODE_CHILD_SESSION` is set. Claude Code strips the line and, in interactive local sessions with analytics on, prompts once per plugin (one prompt per session).

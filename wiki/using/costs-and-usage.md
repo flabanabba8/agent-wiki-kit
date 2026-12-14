@@ -17,7 +17,7 @@ related: ["[[models-and-effort]]", "[[context-window]]", "[[claude-models]]", "[
 created: 2026-09-15
 updated: 2026-12-07
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [usage-limits, token-costs, cost-command, reduce-token-usage, usage-credits, cost-per-task, prompt-audit]
 valid_until: 2027-03-15
 ---

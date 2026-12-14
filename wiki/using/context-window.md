@@ -3,6 +3,7 @@ title: The Context Window
 type: reference
 tldr: "What fills context, compaction, caching"
 sources:
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
   - raw/docs/official/context-window.md
   - raw/docs/official/how-claude-code-works.md
   - raw/docs/official/prompt-caching.md
@@ -21,9 +22,9 @@ sources:
   - raw/docs/official/env-vars.md
 related: ["[[claude-md-and-memory]]", "[[costs-and-usage]]", "[[subagents]]", "[[models-and-effort]]", "[[context-engineering]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-10
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-10
 aliases: [compaction, auto-compact, prompt-caching, context-management, slash-context, session-length, cache-hit-rate]
 valid_until: 2027-03-15
 ---
@@ -108,6 +109,7 @@ A conversation of 200K+ tokens left idle for about an hour is compacted before i
 - `/compact focus on the auth bug fix` sets what the summary keeps. Run it at natural breaks, and before you step away rather than after. Mid-debugging, a summary can drop the one log line that mattered.
 - **Economics on Opus 5.5:** compacting at 150K costs about \$0.25 (reading the conversation, a few thousand output tokens of summary, a new cache write) and saves about \$0.025 in reads per later turn, so it pays back in about ten turns. Compacting just before you finish costs more than it saves.
 - A "Compact Instructions" section in CLAUDE.md steers every compaction.
+- `/compact`, auto-compact and `/rewind` write the summary directly, without a draft first.
 - `/rewind` → select a message → **Summarize from here** (condense later messages, keep earlier ones) or **Summarize up to here** (condense earlier messages, keep recent ones) ([[sessions-and-checkpoints]]).
 - To abandon a dead end entirely, `/rewind` instead of compacting. Rewinding truncates back to a prefix that's already cached.
 
@@ -166,7 +168,7 @@ The cache expires after inactivity, so the first turn after a break is slower an
 | Main conversation | 1 hour | 5 minutes |
 | Subagents, workflows, compaction, titles | 5 minutes (a few server-controlled helpers get 1 hour) | 5 minutes |
 
-- Override the main conversation with `promptCacheTtl` or `CLAUDE_CODE_PROMPT_CACHE_TTL`, and everything else with `subagentPromptCacheTtl` or `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`. Each accepts `5m` or `1h`. 1-hour cache writes bill at a higher rate.
+- Override the main conversation with `promptCacheTtl` or `CLAUDE_CODE_PROMPT_CACHE_TTL`, and everything else with `subagentPromptCacheTtl` or `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`. Each accepts `5m` or `1h`. `/btw` follows `promptCacheTtl`, not `subagentPromptCacheTtl`. 1-hour cache writes bill at a higher rate.
 - `FORCE_PROMPT_CACHING_5M=1` forces 5 minutes everywhere. `ENABLE_PROMPT_CACHING_1H=1` requests 1 hour for both buckets.
 - The cache is effectively scoped to one machine and directory, so separate worktrees don't share it.
 

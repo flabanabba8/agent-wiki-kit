@@ -10,9 +10,9 @@ sources:
   - raw/docs/official/claude-projects.md
 related: ["[[install-and-setup]]", "[[how-claude-code-works]]", "[[prompting-and-workflows]]", "[[claude-md-and-memory]]", "[[cli-reference]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [what-is-claude-code, claude-code-intro, claude-code-surfaces, getting-started-with-claude-code]
 ---
 
@@ -26,7 +26,7 @@ Every surface runs the same engine. Your repo's CLAUDE.md files, settings, and M
 
 - **An account.** You need a Claude Pro, Max, Ultra, Team, or Enterprise subscription, or a Claude Console account. The free claude.ai plan doesn't include Claude Code.
 - **Or a cloud provider.** The terminal CLI, VS Code, and JetBrains also work through Amazon Bedrock, Google Cloud's Agent Platform, or Microsoft Foundry (see [[cloud-providers]]).
-- **The desktop app** needs a paid subscription. It bundles Claude Code, so you don't install the CLI separately.
+- **The desktop app** bundles Claude Code, so you don't install the CLI separately. If you sign in with a claude.ai account, the Code tab needs a paid subscription.
 
 Install steps, login, and updates are covered in [[install-and-setup]].
 

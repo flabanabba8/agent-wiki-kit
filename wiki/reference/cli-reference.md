@@ -7,11 +7,12 @@ sources:
   - raw/docs/official/env-vars.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[headless-mode]]", "[[slash-commands]]", "[[environment-variables]]", "[[permissions-and-modes]]", "[[worktrees-and-background-work]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-flags, claude-command-line, cli-options, claude-subcommands]
 ---
 
@@ -105,7 +106,7 @@ See [[models-and-effort]].
 |---|---|
 | `--permission-mode` | `default` (alias `manual`), `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`. Overrides `defaultMode` |
 | `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` | Same as `--permission-mode bypassPermissions`; or add `bypassPermissions` to the `Shift+Tab` cycle without starting in it; while it is in the cycle of an interactive terminal session, most edits and commands in plan mode run with no prompt, before you approve a plan |
-| `--allowedTools`, `--allowed-tools`, `--disallowedTools`, `--disallowed-tools` | Rules that run without prompting, e.g. `"Bash(git log *)" "Read"`; deny rules, where a bare name removes the tool (`"*"` all tools, `"mcp__*"` all MCP tools) and a scoped rule like `Bash(rm *)` denies matching calls only |
+| `--allowedTools`, `--allowed-tools`, `--disallowedTools`, `--disallowed-tools` | Rules that run without prompting, e.g. `"Bash(npm test)" "Read"`; deny rules, where a bare name removes the tool (`"*"` all tools, `"mcp__*"` all MCP tools) and a scoped rule like `Bash(rm *)` denies matching calls only |
 | `--tools` | Restrict built-in tools: `""` none, `"default"`, or a list like `"Bash,Edit,Read"`; MCP tools unaffected |
 | `--permission-prompt-tool`, `--permission-prompts` | MCP tool that answers permission prompts in non-interactive mode; in print mode, `host` (default) sends prompts to the SDK host or prompt tool and `none` denies them |
 | `--add-dir` | Extra working directories for file access; most `.claude/` configuration isn't discovered there |
@@ -133,6 +134,7 @@ The built prompt is recorded on a conversation's first request and reused, inclu
 - `--include-partial-messages`, `--include-hook-events`: partial streaming events; hook lifecycle events in the stream (both require stream-json).
 - `--replay-user-messages`, `--forward-subagent-text`, `--prompt-suggestions`: re-emit stdin user messages (stream-json in and out); subagent text and thinking blocks with `parent_tool_use_id`; emit `prompt_suggestion` messages (also needs `--verbose`) — all require stream-json.
 - `--init`, `--maintenance`, `--init-only`: run Setup hooks with the `init` or `maintenance` matcher first (print mode); or run Setup and `SessionStart` hooks, then exit.
+- `--allow-account-switch`: lets `-p` continue another account's or API key's session; `claude -p` otherwise stops first (v2.1.341+, rolling out). `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` does the same ([[environment-variables]]).
 - `--bare`: skip discovery of hooks, skills, commands, subagents, MCP servers, auto memory and CLAUDE.md; only Bash, file read and file edit tools. Sets `CLAUDE_CODE_SIMPLE`.
 
 ### Configuration loading

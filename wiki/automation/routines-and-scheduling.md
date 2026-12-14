@@ -11,11 +11,12 @@ sources:
   - raw/docs/official/desktop-scheduled-tasks.md
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[claude-code-on-the-web]]", "[[desktop-app]]", "[[ci-cd-and-code-review]]", "[[mcp]]", "[[channels]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [cloud-scheduled-tasks, scheduled-tasks-was-routines, routines, schedule-command, loop-command, cron-tasks, scheduled-tasks]
 valid_until: 2027-03-15
 ---
@@ -43,12 +44,12 @@ A **cloud scheduled task** saves a prompt, one or more GitHub repositories, a cl
 
 ### Create
 
-- **Web:** [claude.ai/code/routines](https://claude.ai/code/routines) → **New task**. A dialog may offer **Create with Claude** or **Set up manually**.
+- **Web:** [claude.ai/code/routines](https://claude.ai/code/routines) → **New task** or **New**. If a menu with **Set up manually** opens, select it.
 - **CLI:** `/schedule` (alias `/routines`), for example `/schedule daily PR review at 9am` or `/schedule in 2 weeks, open a cleanup PR that removes the feature flag`. Claude asks follow-up questions and then saves the task. A task with only API or GitHub triggers has no next run time.
-- **Desktop:** Code tab → **Scheduled** → **New task**, or the full-page form's **Cloud** option. Choosing **Local** (or turning on **Only on this computer**) creates a Desktop scheduled task instead.
+- **Desktop:** Code tab → **Scheduled** → **New task** or **New**, or the full-page form's **Cloud** option. Choosing **Local** (or turning on **Only on this computer**) creates a Desktop scheduled task instead.
 
 All three surfaces write to the same account. The form sets:
-- **Prompt, model and effort.** Write the prompt to be self-contained with explicit success criteria. There is no permission-mode picker: a run starts in auto mode unless auto mode is unavailable, and then it keeps the mode it launched in. A trigger delivers the saved prompt as the session's assignment, so it can't act as approval or consent for actions during the run. For when a run publishes an artifact without asking, see [[artifacts]]; give a page-refreshing task an artifact you already published.
+- **Prompt, model and effort.** Write the prompt to be self-contained with explicit success criteria. There is no permission-mode picker: a run starts in auto mode unless auto mode is unavailable, and then it keeps the mode it launched in. A trigger delivers the saved prompt as the session's assignment, so it can't act as approval or consent for actions during the run. If nobody answers when Claude asks to open a web page, it searches for the page instead. For when a run publishes an artifact without asking, see [[artifacts]]; give a page-refreshing task an artifact you already published.
 - **Repositories.** Each is cloned from its default branch on every run. Claude pushes to `claude/`-prefixed branches. A push to any other branch is rejected if the branch is protected, has someone else's open PR, or carries commits by other authors.
 - **Environment.** Controls network access, environment variables and a cached setup script. The **Default** environment uses **Limited** network access with **Allow package managers** checked, reaching a default allowlist. Other hosts fail with `403` and `x-deny-reason: host_not_allowed`. To reach more hosts, edit one of your own environments and choose **Limited** with your own **Allowed domains**, or **Full**; an organization-shared environment is read-only here and changed by an Owner under **Cloud environments** in admin settings. See [[claude-code-on-the-web]].
 - **Connectors.** All your claude.ai connectors are included by default, and Claude can use every tool in them, writes included, without asking. Remove the ones you don't need. Servers added locally with `claude mcp add` aren't available unless you add them as connectors or, for a single-repository routine, commit them in `.mcp.json` (see [[mcp]]).
@@ -97,7 +98,7 @@ The response carries `claude_code_session_id` and `claude_code_session_url`. The
 | API fires | 100 per hour per account, counted separately |
 - When the owner's GitHub connection is missing or expired, a task skips runs for up to 72 hours and resumes once you reconnect; after that it turns off until you re-enable it.
 - While your subscription is paused, tasks are on hold; turn them back on afterwards.
-- `/schedule` is hidden (`Unknown command: /schedule`) when you are signed in with an API key, profile or cloud provider (claude.ai login is required; an API key or profile shows a Claude for Enterprise message instead) or your organization has disabled routines. Signed out, it says to run `/login`; inside a cloud session it says it isn't available there; with cloud sessions disabled by policy it shows `Cloud sessions are disabled by your organization's policy`. With custom roles on Enterprise you also need a role with the scheduled tasks permission under **Remote sessions**. Owners control the **Scheduled tasks (Was Routines)** or **Routines** toggle under Organization settings > Capabilities > Remote sessions; turning it off stops existing tasks and blocks new ones. On Team and Enterprise this one toggle governs both the preview and the generally available kind; an Owner can't allow one and block the other.
+- `/schedule` is hidden (`Unknown command: /schedule`) when you are signed in with an API key, profile or cloud provider (claude.ai login is required; an API key or profile shows a Claude for Enterprise message instead) or your organization has disabled routines. Signed out, it says to run `/login`; inside a cloud session it says it isn't available there; with cloud sessions disabled by policy it shows `Cloud sessions are disabled by your organization's policy`. With custom roles on Enterprise you also need a role with the scheduled tasks permission under **Remote sessions**. Owners control the **Scheduled tasks** toggle under Organization settings > Capabilities > Remote sessions; turning it off stops existing tasks and blocks new ones. On Team and Enterprise this one toggle governs both the preview and the generally available kind; an Owner can't allow one and block the other.
 
 ## Desktop scheduled tasks
 

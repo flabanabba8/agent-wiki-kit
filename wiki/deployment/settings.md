@@ -11,11 +11,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[enterprise-admin]]", "[[permissions-and-modes]]", "[[environment-variables]]", "[[hooks]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [settings-json, settings-precedence, settings-scopes, claude-config-files, settings-local-json]
 ---
 
@@ -118,17 +119,17 @@ To test whether your own configuration causes a problem, start `claude --safe-mo
 
 | Group | Examples |
 |---|---|
-| Model and responses | `model`, `availableModels`, `availableModelsMatch`, `deniedModels`, `enforceAvailableModels`, `fallbackModel`, `modelOverrides`, `modelPicker`, `effortLevel`, `maxEffortLevel`, `fastMode`, `advisorModel`, `outputStyle`, `promptCacheTtl` |
+| Model and responses | `model`, `availableModels`, `availableModelsMatch`, `deniedModels`, `enforceAvailableModels`, `fallbackModel`, `modelOverrides`, `modelPicker`, `effortLevel`, `maxEffortLevel`, `lockedEffortLevel` (managed settings), `fastMode`, `advisorModel`, `outputStyle`, `promptCacheTtl` |
 | Permissions | `permissions.allow`/`ask`/`deny`, `permissions.defaultMode`, `permissions.additionalDirectories`, `permissions.disableBypassPermissionsMode`, `autoMode`, `disableAutoMode`, `allowManagedPermissionRulesOnly` |
-| Sandbox | `sandbox.enabled`, `sandbox.filesystem.*`, `sandbox.network.allowedDomains`, `sandbox.credentials` |
-| Memory and context | `autoCompactEnabled`, `autoCompactWindow`, `idleCompaction`, `autoMemoryEnabled`, `claudeMd`, `claudeMdExcludes`, `env`, `fileCheckpointingEnabled` |
+| Sandbox | `sandbox.enabled`, `sandbox.filesystem.*`, `sandbox.network.allowedDomains`, `sandbox.credentials`, `sandbox.credentials.preset` (`standard` hides common credential locations such as `~/.ssh`; `none` leaves them readable; v2.1.341+), `sandbox.allowNewRepositories` (macOS; lets sandboxed commands clone or create repositories in new folders; v2.1.346+) |
+| Memory and context | `autoCompactEnabled`, `autoCompactWindow`, `idleCompaction`, `autoMemoryEnabled`, `claudeMd`, `claudeMdExcludes`, `env`, `fileCheckpointingEnabled`, `precomputeCompactionEnabled` (`false` stops background compaction summaries before context fills) |
 | Global config keys (in `~/.claude.json`) | `copyFullResponse` (`/copy` skips the picker), `defaultToAgentsView`, `leftArrowOpensAgents`, `prStatusFooterEnabled`, `claudeInChromeDefaultEnabled` |
 | Remote and desktop | `sshHostCommands`, `worktree.location` (where Desktop SSH sessions create worktrees), `disableRemotePreviewScripts` (managed) |
 | Interface and terminal | `theme`, `editorMode`, `maxProseWidth` (caps prose width in wide terminals; tables and code keep full width), `statusLine`, `spinnerTipsEnabled`, `companyAnnouncements`, `voiceEnabled`, `verbose` |
 | Git and attribution | `attribution.commit`, `attribution.pr` (`"attribution": false` hides all commit and PR attribution, but older CLI versions skip a file holding it, so keep the object form in shared files), `includeGitInstructions`, `prUrlTemplate` |
 | Hooks and automation | `hooks`, `bashEditDiffEnabled` (record files a Bash command changed, for the diff and PostToolUse hooks), `disableAllHooks`, `allowManagedHooksOnly`, `allowedHttpHookUrls`, `enableWorkflows` |
-| Plugins, skills, MCP | `syncClaudeAiSkills`, `syncClaudeAiPlugins` (`false` stops syncing the skills or plugins enabled on your claude.ai account), `disableDirectMcpSkills` (managed; turns skills from non-connector MCP servers on or off, v2.1.331+; a `true` in any admin source wins), `enabledPlugins`, `extraKnownMarketplaces`, `strictKnownMarketplaces`, `allowedMcpServers`, `deniedMcpServers`, `managedMcpServers` |
-| Authentication and providers | `allowedProviders`, `forceLoginGatewayUrl`, `apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`, `gcpAuthRefresh`, `forceLoginMethod`, `forceLoginOrgUUID`, `allowedAdminConsoleOrgUUIDs` (managed; Enterprise Admin Console organizations whose settings a machine accepts; v2.1.336+), `enforceAnthropicSignIn` (managed file or MDM only; v2.1.329+), `gatewayInternalNetworks`, `otelHeadersHelper` |
+| Plugins, skills, MCP | `syncClaudeAiSkills` (`false` stops downloading the skills enabled on your claude.ai account in terminal sessions), `syncClaudeAiPlugins` (`false` stops loading and downloading those plugins in terminal sessions), `desktopMcpServersListScope` (managed; where the managed MCP lists apply to servers added in the desktop app), `disableDirectMcpSkills` (managed; turns skills from non-connector MCP servers on or off, v2.1.331+; a `true` in any admin source wins), `enabledPlugins`, `extraKnownMarketplaces`, `strictKnownMarketplaces`, `allowedMcpServers`, `deniedMcpServers`, `managedMcpServers` |
+| Authentication and providers | `allowedProviders`, `forceLoginGatewayUrl`, `apiKeyHelper`, `customHeadersHelper` (command that prints rotating gateway headers as JSON; user or managed), `awsAuthRefresh`, `awsCredentialExport`, `gcpAuthRefresh`, `forceLoginMethod`, `forceLoginOrgUUID`, `allowedAdminConsoleOrgUUIDs` (managed; Enterprise Admin Console organizations whose settings a machine accepts; v2.1.336+), `enforceAnthropicSignIn` (managed file or MDM only; v2.1.329+), `gatewayInternalNetworks`, `otelHeadersHelper` |
 | Updates and versioning | `autoUpdatesChannel`, `minimumVersion`, `requiredMinimumVersion`, `requiredMaximumVersion` |
 | Privacy and telemetry | `cleanupPeriodDays`, `desktopSessionCleanupPeriodDays`, `feedbackSurveyRate`, `skipWebFetchPreflight`, `attributionProject` (claude.ai Project your usage is reported under; v2.1.305+), `attributionProjectPolicy` (managed; organization default Project) |
 | Enterprise and managed | `managedSourcesBehavior`, `parentSettingsBehavior`, `policyHelper`, `forceRemoteSettingsRefresh`, `disableSideloadFlags`, `disableWindowsBashCommandSplit` (managed; v2.1.319+), `wslInheritsWindowsSettings` |

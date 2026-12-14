@@ -9,15 +9,15 @@ sources:
   - raw/docs/official/best-practices.md
 related: ["[[overview]]", "[[context-window]]", "[[tools-reference]]", "[[sessions-and-checkpoints]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [agentic-loop, claude-code-architecture, agentic-harness, how-claude-code-works-internally]
 ---
 
 # How Claude Code Works
 
-Claude Code is the layer around the model that provides the tools and manages the context the model sees; that surrounding layer is what **agentic harness** means. The model reasons and the tools act. Everything below is the same on every surface ([[overview]]). Surfaces differ only in where code runs and how you interact.
+Claude Code is the layer around the model that provides the tools and manages the context the model sees; that surrounding layer is what **agentic harness** means. The model reasons and the tools act. An execution environment is the machine where Claude edits files and runs commands. An interface is where you send prompts and see its work, such as the terminal or the desktop app ([[overview]]).
 
 ## The agentic loop
 
@@ -67,7 +67,7 @@ There are also orchestration tools for spawning subagents, asking you questions,
 
 When you run `claude` in a directory, Claude Code can reach:
 
-- **Your project:** files in the directory and its subdirectories, plus files elsewhere with your permission.
+- **Your project:** files in the directory and its subdirectories, plus files elsewhere, depending on your permission mode.
 - **Your terminal:** any command you could run, including build tools, git, package managers, and scripts.
 - **Your git state:** current branch, uncommitted changes, and recent commits.
 - **CLAUDE.md and auto memory:** persistent instructions and learned notes. A repository's AGENTS.md can be read on its own or alongside CLAUDE.md. The first 200 lines or 25KB of `MEMORY.md` load at session start while auto memory is on ([[claude-md-and-memory]]).
@@ -96,7 +96,7 @@ Naming, the picker, and rewind are covered in [[sessions-and-checkpoints]].
 ## Safety: checkpoints and permissions
 
 - **Checkpoints** snapshot the files Claude edits so you can restore those files. Press `Esc` twice to rewind, or ask Claude to undo. They cover only file changes made through Claude's edit tools and are separate from git. Actions on remote systems (databases, APIs, deployments) can't be checkpointed.
-- **Permission modes** decide what runs without asking. `Shift+Tab` cycles through them: **Auto** (a classifier blocks risky actions; the starting mode for interactive terminal and VS Code sessions from v2.1.283; earlier versions only on Pro, Max, Ultra and Team), **Manual** (asks before edits and shell commands), **Accept edits** (file edits and common filesystem commands like `mkdir` and `mv` run without asking; outside a cloud session, other commands that are not read-only still ask), and **Plan** (explore and propose, no source edits). You can also allow specific commands in `.claude/settings.json`. See [[permissions-and-modes]] and [[sandboxing-and-security]].
+- **Permission modes** decide what runs without asking. `Shift+Tab` cycles through them: **Auto** (a classifier blocks risky actions; the starting mode for interactive terminal and VS Code sessions from v2.1.283; earlier versions only on Pro, Max, Ultra and Team), **Manual** (asks before edits and shell commands), **Accept edits** (file edits and common filesystem commands like `mkdir` run without asking; outside a cloud session, other commands that are not read-only still ask), and **Plan** (Claude explores and proposes a plan before starting the work). You can also allow specific commands in `.claude/settings.json`. See [[permissions-and-modes]] and [[sandboxing-and-security]].
 
 ## Working with it
 

@@ -21,9 +21,9 @@ sources:
   - raw/docs/official/claude-projects.md
 related: ["[[overview]]", "[[how-claude-code-works]]", "[[slash-commands]]", "[[whats-new]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-code-terminology, what-is-a-subagent, define-claude-code-terms, jargon]
 ---
 
@@ -33,15 +33,13 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 ## A
 
-**AGENTS.md** — A project-instructions file for any coding agent; Claude Code reads it when no `CLAUDE.md` exists, or alongside it via the **Project instructions** setting. See [[claude-md-and-memory]].
-
-**Advisor tool** — A stronger second model Claude consults mid-task; it receives the whole conversation and returns guidance. See [[models-and-effort]].
+**Advisor tool** — A stronger second model Claude consults mid-task, chosen with `/advisor`; it receives the whole conversation and returns guidance. Experimental. See [[models-and-effort]].
 
 **AGENTS.md** — Project instructions written for AI coding agents; Claude reads a repository's file when it has no CLAUDE.md, and the **Project instructions** setting in `/config` chooses which of the two load. See [[claude-md-and-memory]].
 
-**Agent teams** — Several independent sessions coordinated by a team lead, with a shared task list and peer-to-peer messaging; each teammate has its own context window and you can talk to any of them. See [[agent-teams]].
+**Agent teams** — Several independent sessions called teammates, coordinated by a team lead; teammates message each other and you can talk to any of them. Experimental. See [[agent-teams]].
 
-**Agent view** — One screen for every background session, opened with `claude agents`: what is running, what is blocked on you, what is done. See [[worktrees-and-background-work]].
+**Agent view** — One screen for every background session, opened with `claude agents`: what is running, what is blocked on you, what is done. In research preview. See [[worktrees-and-background-work]].
 
 **Agentic coding** — A workflow where the model reads files, runs commands and makes changes itself while you watch or step away. See [[overview]].
 
@@ -73,9 +71,13 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **CLAUDE.md** — Instructions you write, loaded at session start as a user message after the system prompt; all discovered files are concatenated broadest scope first. See [[claude-md-and-memory]].
 
+**Claude Ship** — A set of agents that help get your team's GitHub pull requests ready to merge: Code Review, PR Steward and Claude Approvals. See [[ci-cd-and-code-review]].
+
 **Claude Tag** — A Slack integration: tag `@Claude` with a task and a session starts in a sandbox your organization configures, not on your machine. See [[slack-and-claude-tag]].
 
 **Cloud session** — A session that runs on cloud infrastructure (Anthropic-managed or self-hosted) and keeps going after you close your laptop, started from claude.ai/code, the apps, `claude --cloud` or a routine. See [[claude-code-on-the-web]].
+
+**Code Mode** — An experimental feature that lets Claude make several tool calls in one step by writing JavaScript that Claude Code runs in your session. See [[tools-reference]].
 
 **Command** — A reusable instruction you invoke by typing `/name`. Unrelated senses: `claude` CLI subcommands, and the `command` field of a stdio MCP server entry. See [[slash-commands]].
 
@@ -91,7 +93,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Design canvas** — Artboards Claude drafts from a `/design` brief, published as an artifact that runs Claude Design's editor for hand edits and PNG or PDF export. See [[artifacts]].
 
-**Dispatch** — A phone-initiated task router that spawns a session in the Desktop app when you send a coding task from the Claude mobile app. Being retired and not available to new users. See [[desktop-app]].
+**Dispatch** — A retired feature that started sessions in the Desktop app from tasks you sent from your phone. See [[desktop-app]].
 
 **Dynamic workflow** — A JavaScript script Claude writes that orchestrates many subagents in the background and that you can read and rerun. See [[workflows]].
 
@@ -99,13 +101,13 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Effort level** — The setting that controls adaptive reasoning: higher means more thinking tokens and deeper reasoning, lower is faster and cheaper. See [[models-and-effort]].
 
-**Extended thinking** — Visible step-by-step reasoning before the answer, shown in gray italics; capped by effort level or `MAX_THINKING_TOKENS` on fixed-budget models. See [[models-and-effort]].
+**Extended thinking** — Step-by-step reasoning before the answer; capped by effort level or `MAX_THINKING_TOKENS` on fixed-budget models. See [[models-and-effort]].
 
 ## F
 
 **Fast mode** — A high-speed configuration for supported models (Fable 5.2, Opus 5.5, Opus 5), up to 2.5x faster at a higher price per token, toggled with `/fast`. Same model, same quality. See [[models-and-effort]].
 
-**Forked subagent** — A subagent that inherits the full conversation instead of starting fresh, started with `/subtask`. See [[subagents]].
+**Fork** — A copy of the conversation so far that takes on separate work: either a subagent that inherits the full conversation and returns its result (started with `/subtask`), or a separate session. See [[subagents]], [[worktrees-and-background-work]].
 
 **Frontmatter** — The YAML block between `---` lines at the top of a skill, subagent, output style or rule file; the opening `---` must be line one. See [[skills]].
 
@@ -127,6 +129,8 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **MCP server** — A program that gives Claude tools, prompts or resources over MCP, added with `claude mcp add`, in `.mcp.json`, through a plugin, or as a connector. See [[mcp]].
 
+**Mod** — A plugin that changes how Claude Code looks and behaves, such as adding a pane beside the conversation; built from JavaScript or TypeScript event handlers. See [[plugins]].
+
 **MCP Tool Search** — Defers MCP tool schemas until needed: only names and server instructions load at startup, so idle servers cost little context. See [[mcp]].
 
 ## N
@@ -143,15 +147,15 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Permission rule** — A settings entry that allows, asks about or denies a tool call by tool name and argument pattern, evaluated deny→ask→allow, first match wins. See [[permissions-and-modes]].
 
-**Plan mode** — A permission mode where Claude researches and proposes changes without editing source files, then presents a plan for approval. See [[permissions-and-modes]].
+**Plan mode** — A permission mode where Claude researches and proposes changes, then presents a plan for approval before starting the work. See [[permissions-and-modes]].
 
 **Plugin** — An installable bundle of skills, hooks, subagents and MCP servers; plugin skills are namespaced `plugin-name:skill-name`. See [[plugins]].
 
 **Powerup** — Quick interactive lessons with animated demos that teach Claude Code features in the terminal, opened with `/powerup`. See [[interface]].
 
-**Project** — One coordinating conversation that turns a stream of related work into parallel cloud-session threads sharing its repositories, instructions and memory. See [[claude-projects]].
+**Project** — One coordinating conversation that turns a stream of related work into parallel cloud-session threads sharing its repositories, instructions and memory. In public beta. See [[claude-projects]].
 
-**Project trust** — The dialog that accepts a directory before Claude Code loads its configuration; until you accept, some repository-supplied content is held back. See [[permissions-and-modes]].
+**Workspace trust** — The dialog that accepts a directory before Claude Code loads its configuration; until you accept, some repository-supplied content is held back. See [[permissions-and-modes]].
 
 **Prompt injection** — Hostile instructions hidden in a file, page or tool result that try to redirect Claude. See [[sandboxing-and-security]].
 
@@ -159,7 +163,7 @@ Definitions only. Each term names the page that owns the detail — configuratio
 
 **Remote Control** — Continuing a session that runs on your machine from your phone or a browser; execution and files stay local, only the interface is remote. See [[claude-code-on-the-web]].
 
-**Routine** — A saved configuration — prompt, repositories, connectors — that runs on cloud infrastructure from a schedule, an API call or a GitHub event. See [[routines-and-scheduling]].
+**Scheduled task** — A prompt that runs automatically on a recurring interval or once at a set time: a cloud scheduled task (runs as a cloud session; the older term is routine, and `/routines` is an alias for `/schedule`), a Desktop scheduled task on your machine, or a session-scoped one such as `/loop`. See [[routines-and-scheduling]].
 
 **Rules** — Modular instruction files in `.claude/rules/` that load alongside CLAUDE.md, optionally path-scoped so they load only when relevant. See [[claude-md-and-memory]].
 
@@ -192,6 +196,10 @@ Definitions only. Each term names the page that owns the detail — configuratio
 **Transcript** — The stored record of a session, by default `~/.claude/projects/<project>/<session-id>.jsonl`; read back on resume. Distinct from the on-screen transcript viewer opened with `Ctrl+O`. See [[sessions-and-checkpoints]].
 
 **Turn** — One complete response, from your message to Claude finishing, with any number of tool calls in between. Stop hooks fire at its end. See [[how-claude-code-works]].
+
+## U
+
+**Ultracode** — A setting that has Claude plan a dynamic workflow for each substantive task in the session, turned on with `/effort ultracode`; requests use more tokens while it is on. See [[workflows]].
 
 ## V
 

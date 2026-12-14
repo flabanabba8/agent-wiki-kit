@@ -38,9 +38,9 @@ sources:
   - raw/articles/openai-how-agents-are-transforming-work.md
 related: ["[[open-models]]", "[[permissions-and-modes]]", "[[sandboxing-and-security]]", "[[agent-standards]]", "[[subagents]]", "[[skill-evolution]]", "[[long-running-agents]]"]
 created: 2026-09-15
-updated: 2026-11-30
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [codex-cli, openai-codex, gpt-6-sol, gpt-6-luna, gpt-6-astra-prompting, codex-cli-vs-claude-code, codex-compared-with-claude-code, switching-from-codex-to-claude-code, agents-md]
 valid_until: 2027-03-15
 ---
@@ -173,7 +173,7 @@ Skill-description guidance from the same post is on [[skill-evolution]].
 | Instruction file | `AGENTS.md` (+ `AGENTS.override.md`), 32 KiB cap | `CLAUDE.md`, `CLAUDE.local.md`, `~/.claude/CLAUDE.md`. Reads `AGENTS.md` when the project has no CLAUDE.md, or both via **Project instructions** in `/config`; ignores `AGENTS.override.md` ([[claude-md-and-memory]]) |
 | Config format | TOML: `~/.codex/config.toml`, `.codex/config.toml`, profile files | JSON: `~/.claude/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`, managed settings |
 | Autonomy controls | `sandbox_mode` × `approval_policy`, optional `auto_review` reviewer | Permission modes `default` (Manual), `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions` plus allow/ask/deny rules ([[permissions-and-modes]]) |
-| OS sandbox | On by default: Seatbelt, `bwrap` + `seccomp`, Windows sandbox; network off | Opt-in via `/sandbox`: Seatbelt on macOS, `bubblewrap` + `socat` on Linux/WSL2 ([[sandboxing-and-security]]) |
+| OS sandbox | On by default: Seatbelt, `bwrap` + `seccomp`, Windows sandbox; network off | Opt-in via `/sandbox` on macOS, Linux and WSL2; Linux needs two extra packages ([[sandboxing-and-security]]) |
 | MCP config | `[mcp_servers.*]` in config.toml; `codex mcp add` | `.mcp.json` (project), `~/.claude.json` (local/user); `claude mcp add` ([[mcp]]) |
 | Skills | `.agents/skills`, `~/.agents/skills`; `$name` | `.claude/skills/<name>/SKILL.md`, `~/.claude/skills/`; both follow the Agent Skills standard ([[skills]]) |
 | Subagents | TOML in `.codex/agents/`; built-ins `default`, `worker`, `explorer` | Markdown in `.claude/agents/`, `~/.claude/agents/`; built-ins include Explore, Plan, general-purpose ([[subagents]]) |

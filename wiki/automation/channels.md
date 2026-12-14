@@ -7,9 +7,9 @@ sources:
   - raw/docs/official/channels-reference.md
 related: ["[[mcp]]", "[[plugins]]", "[[enterprise-admin]]", "[[permissions-and-modes]]", "[[routines-and-scheduling]]", "[[claude-code-on-the-web]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-channels, telegram-channel, discord-channel, webhook-channel, permission-relay]
 valid_until: 2027-03-15
 ---
@@ -18,7 +18,7 @@ valid_until: 2027-03-15
 
 A **channel** is an [[mcp]] server that pushes events into a Claude Code session that is already running, so Claude can react to a chat message, CI failure or alert while you are away. A two-way channel also exposes a reply tool, which makes it a chat bridge. Events arrive only while the session is open, so for always-on use, run Claude in a persistent terminal or background process.
 
-Channels are a **research preview**. They need Anthropic authentication (claude.ai or a Console API key) and are not available on Bedrock, Google Cloud's Agent Platform or Microsoft Foundry. Team and Enterprise organizations must enable them explicitly.
+Channels are a **research preview**. They need Anthropic authentication (claude.ai or a Console API key) and are not available on Bedrock, Google Cloud's Agent Platform or Microsoft Foundry. Team and Enterprise organizations must enable them explicitly. Keep feature-flag fetching on, or channels don't work.
 
 ## How channels compare
 
@@ -88,7 +88,7 @@ Two managed settings control channels, and users can't override them (see [[ente
 }
 ```
 
-Owners can also enable channels at claude.ai → Admin settings → Claude Code → Channels. Pro and Max users outside an organization skip these checks. If a plugin is not on the allowlist, Claude Code starts normally but the channel doesn't register, and the startup notice says why.
+Owners can also enable channels at claude.ai → Admin settings → Claude Code → Channels. On Pro, Max and Ultra plans, channels are available without `channelsEnabled`, and users opt in per session with `--channels`. Team, Enterprise and Console admins can set `allowedChannelPlugins`; to block the development flag too for those sign-ins, leave `channelsEnabled` unset rather than using an empty `allowedChannelPlugins` array. If a plugin is not on the allowlist, Claude Code starts normally but the channel doesn't register, and the startup notice says why.
 
 `--channels` and `--dangerously-load-development-channels` work but don't appear in `claude --help` during the preview.
 
@@ -156,4 +156,4 @@ When a tool approval dialog opens (for `Bash`, `Write`, `Edit` and so on), a cha
 
 ## Package and distribute
 
-Wrap the server in a plugin and publish it to a marketplace. Users install it with `/plugin install` and enable it with `--channels plugin:<name>@<marketplace>`. A channel outside the Anthropic allowlist still needs the development flag, unless an admin adds it to `allowedChannelPlugins`. Submitting to the community marketplace does not add a plugin to the channel allowlist.
+Wrap the server in a plugin and publish it to a marketplace. Users install it with `/plugin install` and enable it with `--channels plugin:<name>@<marketplace>`. A channel outside the Anthropic allowlist still needs the development flag, unless an admin adds it to `allowedChannelPlugins`.

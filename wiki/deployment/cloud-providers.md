@@ -14,11 +14,12 @@ sources:
   - raw/docs/official/model-config.md
   - raw/docs/official/claude-models-on-google-cloud-anthropic-managed.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[llm-gateways]]", "[[enterprise-admin]]", "[[models-and-effort]]", "[[data-and-privacy]]", "[[settings]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [bedrock-setup, vertex-ai-setup, claude-models-on-google-cloud, anthropic-managed-google-cloud, microsoft-foundry-setup, claude-platform-on-aws, third-party-providers]
 valid_until: 2027-03-15
 ---
@@ -116,6 +117,7 @@ export ANTHROPIC_VERTEX_PROJECT_ID=YOUR-PROJECT-ID
 ```
 
 - Credentials use the standard Application Default Credentials chain, including X.509 Workload Identity Federation through `GOOGLE_APPLICATION_CREDENTIALS`. Requests go to the project in `ANTHROPIC_VERTEX_PROJECT_ID` even if `GCLOUD_PROJECT`, `GOOGLE_CLOUD_PROJECT` or the credential file names another project.
+- In an organization managed in Anthropic's Enterprise Admin Console, `/login` offers Google sign-in, which is used instead of your own gcloud credentials (v2.1.340+). If requests are refused because a credential file names your own token service, set `CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS` to that service's host in the environment (v2.1.341+).
 - The `gcpAuthRefresh` setting (for example `gcloud auth application-default login`) runs when credentials are expired and times out after three minutes.
 - A malformed `VERTEX_REGION_CLAUDE_*` value falls back to `CLOUD_ML_REGION`, and a malformed `CLOUD_ML_REGION` falls back to `us-east5`.
 - IAM: `roles/aiplatform.user` (it includes `aiplatform.endpoints.predict`).
@@ -159,15 +161,16 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL='us.anthropic.claude-haiku-4-5-20251001-v1:
 
 - The unpinned primary model on Bedrock and Agent Platform is an Opus model, billed at Opus rates. To keep Sonnet as primary (Sonnet 4.5 on Bedrock, Sonnet 5 on Agent Platform), set `ANTHROPIC_MODEL` to its full ID. On the Bedrock Invoke API and Agent Platform, a deployment that steers `ANTHROPIC_DEFAULT_SONNET_MODEL` without `ANTHROPIC_DEFAULT_OPUS_MODEL` keeps the steered Sonnet as default unless `enforceAvailableModels` is on.
 - **Sonnet 4.5 retires on Agent Platform, Foundry, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed) on November 30, 2026.** On any Claude Code version, replace Sonnet 4.5 in `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_MODEL`, `--model` and `availableModels`. Before v2.1.332 on Agent Platform or Foundry, the `sonnet` alias resolves to Sonnet 4.5, so set `ANTHROPIC_DEFAULT_SONNET_MODEL` to a newer model (such as `claude-sonnet-5`, or your deployment name on Foundry) and also set `ANTHROPIC_DEFAULT_OPUS_MODEL` to keep the default model on Opus. Requests to Sonnet 4.5 then fail, including background tasks.
+- Without `ANTHROPIC_DEFAULT_HAIKU_MODEL`, the `haiku` alias resolves to Haiku 4.5 on Bedrock and Agent Platform. To use Haiku 5.5 there (v2.1.293+), run `claude --model claude-haiku-5-5`; on Bedrock this covers the Invoke API.
 - Setting `ANTHROPIC_DEFAULT_HAIKU_MODEL` moves background tasks such as session titles onto Haiku. Choosing a primary model with `--model`, `ANTHROPIC_MODEL` or `model` moves them onto that model.
 - **Startup model checks** run on Bedrock and Agent Platform. An older pin triggers a prompt to update it, except for a pin in managed `env` or an application inference profile ARN (update to v2.1.314+ if the prompt keeps returning for a managed pin). A missing default falls back, for that session only, to earlier versions and then to Sonnet. A model your account can't invoke can be remembered as refused for up to a day (rechecked after ten minutes); `CLAUDE_CODE_SKIP_MODEL_ACCESS_MEMORY=1` turns the memory off. With `enforceAvailableModels` in managed settings (v2.1.287+), the checks use only models `availableModels` permits, written as the IDs the checks would send (including the region prefix on Bedrock). If a model is rejected mid-session, Claude Code switches with a `Switched to <fallback> because <model> is not available` message, unless the session is on a pinned model or an ARN, is still on the specific Sonnet or Opus version it started on (such as with `--model`), or you last set `/model` to a specific non-default Sonnet or Opus version in it; then the request fails, and `/model` with a model highlighted and `s` switches this session. `CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1` makes rejected requests fail instead (remove any fallback model chain too). On Foundry a missing default deployment falls back to an older model of that family or the request fails.
-- **1M context:** on Bedrock (Invoke and Mantle), Agent Platform and Foundry, Fable models, Sonnet 5 and later, and Opus 4.7 and later run with 1M by default (v2.1.287+), with no `[1m]` suffix. `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` keeps 200K. For Opus 4.6 and Sonnet 4.6, append `[1m]` to the pinned ID. An application inference profile ARN gets 1M when a `modelOverrides` entry maps its model to it. On Foundry, Claude Code reads the model from the deployment name, so name deployments with the model ID (such as `claude-opus-4-8`) or map them with `modelOverrides`; an unmatched name is assumed to have a 1M window.
+- **1M context:** on Bedrock (Invoke and Mantle), Agent Platform and Foundry, Fable models, Sonnet 5 and later, Haiku 5.5 (on Bedrock, the Invoke API only) and Opus 4.7 and later run with 1M by default (v2.1.287+), with no `[1m]` suffix. `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` keeps 200K. For Opus 4.6 and Sonnet 4.6, append `[1m]` to the pinned ID. An application inference profile ARN gets 1M when a `modelOverrides` entry maps its model to it. On Foundry, Claude Code reads the model from the deployment name, so name deployments with the model ID (such as `claude-opus-4-8`) or map them with `modelOverrides`; an unmatched name is assumed to have a 1M window.
 
 Aliases, effort and fallback behaviour are covered on [[models-and-effort]].
 
 ## Feature differences
 
-Everything local works on every provider: the CLI, Agent SDK, IDE extensions, subagents, hooks, skills, plugins, MCP, checkpoints, sandboxing, Workflows, OpenTelemetry and managed-settings files. Features that need a claude.ai subscription do not work on any of these providers, including cloud sessions ([[claude-code-on-the-web]]), Desktop (except through Claude Desktop on 3P), routines (cloud scheduled tasks), Code Review, Remote Control, Chrome and Artifacts.
+The CLI works on every provider, as do these local features: the Agent SDK, IDE extensions, subagents, hooks, skills, plugins, MCP, checkpoints, sandboxing, Workflows, OpenTelemetry and managed-settings files. Features that need a claude.ai subscription do not work on any of these providers, including cloud sessions ([[claude-code-on-the-web]]), Desktop (except through Claude Desktop on 3P), routines (cloud scheduled tasks), Code Review, Remote Control, Chrome and Artifacts.
 
 | Feature | Bedrock | Platform on AWS | Google (Anthropic managed) | Google (Agent Platform) | Foundry |
 |---|---|---|---|---|---|
@@ -182,7 +185,7 @@ Everything local works on every provider: the CLI, Agent SDK, IDE extensions, su
 | Analytics dashboard, server-managed settings | ✗ | ✗ | ✗ | ✗ | ✗ |
 | Zero Data Retention | Per AWS agreement | Qualified accounts | On request | Per Google Cloud agreement | Per Azure agreement |
 
-`/design-sync` and `/import` are unavailable on every provider. Organization model and effort controls from the claude.ai admin console don't reach these sessions, so use managed `availableModels`, `model` and `maxEffortLevel` instead ([[enterprise-admin]]). Server-managed settings from claude.ai also don't reach a Console API key session. As alternatives, use `/loop` instead of `/schedule`, and GitHub Actions or GitLab CI/CD for cloud runs ([[ci-cd-and-code-review]]). Cross-session messaging works between sessions on the same machine only (v2.1.248+). Tool search isn't supported on Foundry deployments hosted on Azure, nor on Agent Platform models older than Opus 4.5, Sonnet 4.5 and Haiku 4.5. Error reporting and telemetry to Anthropic are off by default on Bedrock, Agent Platform, Foundry and Claude Platform on AWS ([[data-and-privacy]]). To limit which of these providers a machine may use, set `allowedProviders` ([[enterprise-admin]]).
+`/design-sync`, `/import` and `/eval-builder` are unavailable on every provider. Organization model and effort controls from the claude.ai admin console don't reach these sessions, so use managed `availableModels`, `model` and `maxEffortLevel` instead ([[enterprise-admin]]). Server-managed settings from claude.ai also don't reach a Console API key session. As alternatives, use `/loop` instead of `/schedule`, and GitHub Actions or GitLab CI/CD for cloud runs ([[ci-cd-and-code-review]]). Cross-session messaging works between sessions on the same machine only (v2.1.248+). Tool search isn't supported on Foundry deployments hosted on Azure, nor on Agent Platform models older than Opus 4.5, Sonnet 4.5 and Haiku 4.5. Error reporting and telemetry to Anthropic are off by default on Bedrock, Agent Platform, Foundry and Claude Platform on AWS ([[data-and-privacy]]). To limit which of these providers a machine may use, set `allowedProviders` ([[enterprise-admin]]).
 
 ## Verify
 

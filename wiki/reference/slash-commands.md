@@ -7,11 +7,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[cli-reference]]", "[[skills]]", "[[context-window]]", "[[sessions-and-checkpoints]]", "[[models-and-effort]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [slash-command-list, claude-commands, in-session-commands, built-in-commands]
 ---
 
@@ -90,7 +91,7 @@ See [[permissions-and-modes]], [[settings]] and [[claude-md-and-memory]].
 | :--- | :--- |
 | `/skills`, `/reload-skills` | List skills — type to filter, `t` sorts by tokens, `Space`/`Enter` cycles visibility; re-scan skill and command directories without restarting |
 | `/skill-doctor` | Per-skill context cost and usage, to find skills to turn off |
-| `/plugin [subcommand]` | Plugin menu, or `list`, `install`, `enable`, `disable` directly |
+| `/plugin [subcommand]` | Plugin menu, or `list`, `install`, `enable`, `disable` directly; `/plugin install <name>@<marketplace>` installs at user scope at once (v2.1.339+) |
 | `/reload-plugins [--force]` | Apply plugin changes without restarting; `--force` accepts a prompt-cache reset |
 | `/mcp [(reconnect\|enable\|disable) (<server>\|all)]` | Manage MCP connections and OAuth; with `-p` and no argument, prints a text summary of server status |
 | `/agents` | Not in the menu; typed, it points you to asking Claude or editing `.claude/agents/` |
@@ -123,7 +124,7 @@ See [[worktrees-and-background-work]], [[workflows]] and [[routines-and-scheduli
 | Command | Purpose |
 | :--- | :--- |
 | `/diff` | Review working-tree changes, including Claude's edits |
-| `/code-review [low\|medium\|high\|xhigh\|max\|ultra] [--fix] [--comment] [--max-findings <n>\|all] [pr#\|branch\|path]` | (S) Find correctness bugs (plus cleanups, depending on model and effort); `--fix` applies them, `--comment` posts to the PR or MR, `ultra` runs a cloud review. Alias `/review` |
+| `/code-review [low\|medium\|high\|xhigh\|max\|ultra] [--fix] [--comment] [--max-findings <n>\|all] [pr#\|branch\|path]` | (S) Find correctness bugs; `--fix` applies them, `--comment` posts to the PR or MR, `ultra` runs a cloud review. Alias `/review` |
 | `/ultrareview [PR or branch]` | Alias of `/code-review ultra` |
 | `/simplify [target]` | (S) Four parallel agents review reuse, simplification, efficiency and abstraction, then apply fixes |
 | `/security-review` | Review the branch diff against origin's default branch for vulnerabilities (needs an `origin` remote) |
@@ -133,6 +134,7 @@ See [[worktrees-and-background-work]], [[workflows]] and [[routines-and-scheduli
 | `/ship [level] [pr] [+bot]` | (S) Commit and push, open a PR if the branch has none, review the change, then watch the PR in this session and push fixes for feedback and failing checks; `/ship stop` ends the watch. `/ship:review` aliases `/code-review` |
 | `/steward [pr] [+bot]` | (S) Watch your open PR and push fixes for feedback and failing checks, without `/ship`'s review; `/steward stop` ends it. Alias `/ship:steward` |
 | `/claude-approvals [what to change or explain]` | (S) Edit, explain or tune a Claude Approvals policy file or classifier (v2.1.331+; needs feature-flag fetching) |
+| `/eval-builder [question]` | (S) Test `/code-review` on your repository's past bugs and tune `REVIEW.md`, or test a Claude Approvals custom classifier (needs a Claude subscription sign-in, v2.1.346+ and feature-flag fetching) |
 | `/install-github-app` | Install the Claude GitHub App, optionally with Actions workflows |
 
 See [[ci-cd-and-code-review]].
@@ -147,7 +149,7 @@ See [[ci-cd-and-code-review]].
 | `/feedback [report]` | Send product feedback; with no argument, opens the queue of Claude-drafted reports where available |
 | `/bug [report]` | Report a bug or share the conversation after a consent screen; first-party sign-ins send to Anthropic, otherwise a local archive under `~/.claude/feedback-bundles/` is written for you to forward. Alias `/share` |
 | `/insights` | HTML report analyzing your recent sessions, with an estimate of the permission prompts auto mode could have handled |
-| `/release-notes` | Changelog in a version picker |
+| `/changelog` | Browse and search the release notes for each version (v2.1.345+). Alias `/release-notes` |
 
 See [[troubleshooting]].
 

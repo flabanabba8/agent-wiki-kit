@@ -18,11 +18,12 @@ sources:
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[cloud-providers]]", "[[enterprise-admin]]", "[[settings]]", "[[data-and-privacy]]", "[[open-models]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [llm-gateway, anthropic-base-url, claude-apps-gateway, gateway-setup, api-key-helper]
 valid_until: 2027-03-15
 ---
@@ -78,6 +79,7 @@ Persist the values, including for background agents, in the `env` block of `~/.c
 **Optional:**
 
 - `ANTHROPIC_CUSTOM_HEADERS`: extra `Name: Value` headers, one per line (`\n` in JSON).
+- `customHeadersHelper` setting: a command that adds HTTP headers to model requests, for gateways that need a short-lived token (v2.1.341+). It also works for a proxy in front of a Claude apps gateway, which must then exempt `/device`, `/device/deny`, `/oauth/callback` and the telemetry paths `/v1/metrics`, `/v1/logs`, `/v1/traces`; Claude Desktop sessions connected through `bootstrapUrl` don't send the header. For a credential in `Authorization` or `x-api-key`, use `apiKeyHelper`.
 - `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`: queries the gateway's `GET /v1/models` at startup and adds those names to `/model`. The request times out after 3 seconds (`CLAUDE_CODE_GATEWAY_MODEL_DISCOVERY_TIMEOUT_MS` raises it) and treats any redirect as failure, so serve the endpoint directly at the base URL.
 - `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`: for networks that allow egress only to the gateway. It also disables auto-updates and the fast mode availability check. The WebFetch domain check still calls `api.anthropic.com`; turn that off with `skipWebFetchPreflight: true`.
 - `CLAUDE_CODE_SKIP_FAST_MODE_NETWORK_ERRORS` or `CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK`: restore fast mode, whose check calls `api.anthropic.com` directly.
@@ -127,6 +129,7 @@ Distribute the base URL and credential through a managed settings file ([[enterp
 ```
 
 - To make the gateway the only destination, set `allowedProviders` to `["customEndpoint"]` in the same managed file with the gateway's URL in its `env` block (v2.1.285+); Claude Code then refuses any other destination ([[enterprise-admin]]).
+- Dynamic workflows turned off in the admin settings page still run in sessions where `ANTHROPIC_BASE_URL` points at a gateway (`/status` shows the `Organization policy` line as `not fetched with a custom ANTHROPIC_BASE_URL`). In managed settings, set `disableWorkflows` to `true`, or set `allowedProviders` to `["anthropic"]` to refuse gateway and cloud provider sessions (v2.1.285+); with several managed sources, set the key in each.
 - Route both an override's alias and the built-in model IDs Claude Code requests, since some background sub-calls request a built-in ID regardless of the override.
 - Sessions through a gateway aren't eligible for the HIPAA configuration ([[data-and-privacy]]).
 - Don't add `forceLoginMethod` or `forceLoginOrgUUID` alongside a gateway credential: either key blocks `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `apiKeyHelper` at startup.
@@ -144,6 +147,8 @@ Verify with a streaming curl request (`data:` lines should arrive incrementally)
 | `x-claude-code-session-id` | Group requests by session |
 | `x-claude-code-agent-id`, `x-claude-code-parent-agent-id` | Attribute cost to subagents (identifies an agent, not a person) |
 | `x-claude-code-request-class`, `x-claude-code-agent-type`, `x-claude-code-prev-tool-durations`, `x-claude-code-compaction`, `x-claude-code-context-compacted` | Routing and scheduling hints with no prompt text. Sent by default on direct Anthropic API connections; through a custom base URL or cloud provider only with `CLAUDE_CODE_GATEWAY_HINT_HEADERS=1` (`0` turns them off everywhere) |
+
+Claude Code can add `cc_entrypoint` (the client name, such as `cli` or `sdk-ts`; v2.1.346+) and, on some auto mode classifier requests, `fallback_check` to the JSON string in `metadata.user_id`. Forward `metadata.user_id` unchanged and don't reject requests carrying these keys. `CLAUDE_CODE_ATTRIBUTION_HEADER=0` omits `cc_entrypoint` along with the attribution block.
 
 Token-counting endpoints are optional; without them `/context` shows estimates. Forward `cache_control` unchanged, or every turn bills as uncached input. If the upstream rejects beta fields with `400 Extra inputs are not permitted` (common when Anthropic-format requests are forwarded to Bedrock), set `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` or use the matching provider route. A Bedrock-format gateway must relay `Content-Type: application/vnd.amazon.eventstream` untouched.
 
@@ -180,6 +185,7 @@ Developers press Enter at `/login`, accept the pinned TLS fingerprint and, when 
 **What the gateway does**
 
 - Enforces model access server-side (`availableModels`, `deniedModels`, `models`; a request naming a blocked model gets a 400 naming the field), delivers per-IdP-group managed settings hourly, relays OTLP/HTTP telemetry (Desktop and Cowork telemetry carries `enduser.sub`) and logs no prompt or completion content.
+- Managed-settings enforcement and audit: `managed.require_loaded_settings` refuses requests from people whose Claude Code hasn't loaded the organization's settings (v2.1.340+). Audit events include sign-ins and each request's IP address and user agent. The gateway starts with a warning, not a failure, when a `desktop` setting is one Claude Desktop has removed; four settings, such as `chatTabEnabled`, draw a startup warning because Claude Desktop stops accepting them on December 17, 2026.
 - Policies: the first matching policy applies, or with `managed.policy_mode: layered` every matching policy merges over those listed below it (managed MCP servers add up over all matches). A policy's `code` key holds the same settings as `cli` and also applies in Claude Desktop's Code tab; beside `desktop`, it turns on Desktop's gateway mode. `login_notice` shows an operator message on the browser verification page and sign-in screen.
 - Spend: per-user limits, plus pooled group budgets (`pooled_budget` on the spend limits admin API, ordered by `admin.pooled_conflict_rule` and `admin.pooled_priority_order`). A cost report at `GET /v1/organizations/analytics/cost` totals past spend per developer, day or IdP group (`admin.identity_retention_days` keeps the daily group record). `/usage` shows today, this week and this month for developers with no limit.
 - Upstreams (`bedrock`, `mantle`, Claude Platform on AWS, Claude Models on Google Cloud (`anthropicGoogleCloud`, server v2.1.307+), Agent Platform, Foundry, the Anthropic API) fail over in order and keep no state, so a down upstream is retried on every request that reaches it; `timeouts.upstream_ttfb_ms` shortens the wait. Each upstream takes an optional `models:` list and `groups:` list (v2.1.314+) so a team's developers reach only its AWS account or project. Bedrock, Vertex and Foundry upstreams ignore `ANTHROPIC_*_BASE_URL` variables in the gateway's environment; set `base_url` on the upstream.

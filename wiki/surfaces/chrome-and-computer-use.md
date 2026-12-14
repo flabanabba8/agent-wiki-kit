@@ -12,11 +12,12 @@ sources:
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[desktop-app]]", "[[ide-integrations]]", "[[mcp]]", "[[sandboxing-and-security]]", "[[permissions-and-modes]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-in-chrome, browser-automation, computer-use, screen-control, chrome-extension]
 ---
 
@@ -135,10 +136,9 @@ Computer use is available on Pro, Max and Ultra plans, and in public beta on Tea
 **Desktop (macOS and Windows)**
 
 - In Settings, go to **Capabilities** and turn on **Enable computer use**. On Windows it takes effect immediately; macOS also needs the two permissions above.
-- Desktop adds a personal denied apps list (not available in the CLI) and an **Unhide apps when Claude finishes** toggle.
-- On macOS 15 or later, computer use can run in the background on approved apps while you keep working.
+- Desktop adds a personal denied apps list (set under **Denied apps** in Settings; the macOS CLI uses that list too, from Claude Code v2.1.339) and an **Unhide apps when Claude finishes** toggle.
+- On macOS 15 or later, computer use runs in the background on approved apps while you keep working; to go back, change **How Claude uses the apps you allow** in `/config`.
 - On macOS, turning computer use on in `/mcp` first asks in a dialog with its warnings (people who already have it on aren't asked). App approvals end after 2 hours without computer use (30 minutes for the clipboard and system shortcuts) and always 24 hours after you approve (v2.1.335+).
-- Dispatch-spawned sessions can use computer use on Pro, Max and Ultra plans; their app approvals expire after 30 minutes.
 
 ### App approval and control tiers
 

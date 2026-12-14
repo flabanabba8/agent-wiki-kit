@@ -9,11 +9,12 @@ sources:
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[settings]]", "[[cloud-providers]]", "[[llm-gateways]]", "[[enterprise-admin]]", "[[cli-reference]]", "[[troubleshooting]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [env-vars, claude-code-env, environment-variable-list, anthropic-env-vars]
 ---
 
@@ -29,7 +30,7 @@ Many variables also have a settings key ([[settings]]) or CLI flag ([[cli-refere
 - Settings can't unset a variable, but an empty string counts as unset for provider selection: `"CLAUDE_CODE_USE_VERTEX": ""`.
 - `--model` and `/model` override `ANTHROPIC_MODEL`, but `CLAUDE_CODE_EFFORT_LEVEL` overrides `--effort` and `/effort`.
 - `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_TMPDIR`, `OTEL_LOG_RAW_API_BODIES`, `BETA_TRACING_ENDPOINT` and `ENABLE_BETA_TRACING_DETAILED` are ignored in project and local settings, as are OpenTelemetry variables that turn on export, set its endpoint or capture content (`CLAUDE_CODE_ENABLE_TELEMETRY`, `OTEL_LOG_*`); a startup notice, `/status` and `claude doctor` list the ones ignored. `CLAUDE_CODE_PROJECT_DIR_NAME` is read only from the launch environment, and `CLAUDE_CODE_RESTRICTED` is ignored in any `env` block.
-- **Values:** numeric variables accept `2e3` and `64_000` unless marked plain-digits only; on/off variables take `1`/`true` and `0`/`false`. These turn on when set to *anything*, including `0`, so unset them instead: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_TMUX_TRUECOLOR`, `FALLBACK_FOR_ALL_PRIMARY_MODELS`, `IS_DEMO`. `FORCE_HYPERLINK` is numeric: only `0` disables it.
+- **Values:** numeric variables accept `2e3`, `64_000` and `64k` (64000) unless marked plain-digits only, and a duration such as `60s` is ignored, not read as 60; on/off variables take `1`/`true` and `0`/`false`. These turn on when set to *anything*, including `0`, so unset them instead: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_TMUX_TRUECOLOR`, `FALLBACK_FOR_ALL_PRIMARY_MODELS`. `FORCE_HYPERLINK` is numeric: only `0` disables it.
 
 ## Authentication
 
@@ -41,6 +42,8 @@ Many variables also have a settings key ([[settings]]) or CLI flag ([[cli-refere
 | `CLAUDE_CODE_OAUTH_REFRESH_TOKEN`, `CLAUDE_CODE_OAUTH_SCOPES` | Browserless `claude auth login`; a refresh token works once, because the exchange replaces it |
 | `ANTHROPIC_PROFILE` | Anthropic profile to authenticate with |
 | `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_WORKSPACE_ID` | Workload Identity Federation; set the rule ID together with the organization ID |
+| `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG` | `1` turns off the "This session belongs to another account" dialog and lets `claude -p` continue another account's or API key's session (v2.1.339+) |
+| `CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS` | Host of your own token service when a Vertex credential file names it and requests are refused; see [[cloud-providers]] (v2.1.341+) |
 | `CLAUDE_CODE_FULL_SIGN_IN_LINK` | `1` prints the full login URL, for when a short one shows an error or a script reads values from it (v2.1.330+) |
 | `CLAUDE_CODE_API_KEY_HELPER_TTL_MS` | Refresh interval for `apiKeyHelper` credentials |
 
@@ -143,7 +146,7 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `USE_BUILTIN_RIPGREP` | `0` uses system `rg` |
 | `CLAUDE_CODE_WEBFETCH_CACHE_TTL_MS`, `CLAUDE_CODE_WEBFETCH_DEADLINE_MS`, `CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | WebFetch cache (900000) and download deadline (300000); WebSearch cap, default 200 |
 | `CLAUDE_CODE_DISABLE_WEB_FETCH` | Turn off the WebFetch tool |
-| `CLAUDE_CODE_WEBFETCH_SILENCE_MS` | Milliseconds WebFetch waits with no data before the fetch fails; `0` turns the limit off, though a fetch can still time out after 60 seconds with no data (v2.1.333+) |
+| `CLAUDE_CODE_WEBFETCH_SILENCE_MS` | Milliseconds WebFetch waits with no data before the fetch fails; `0` turns the limit off, though a fetch can still time out after 60 seconds with no data; default 30000 from v2.1.336 (v2.1.333+) |
 | `CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR` | Interactive WebSearch budget refill rate (default 100 an hour); `0` turns refilling off |
 | `CLAUDE_CODE_ENABLE_TODO_TOOLS`, `CLAUDE_CODE_ENABLE_TASKS`, `CLAUDE_CODE_TASK_LIST_ID` | Task-tracking tools on every model; `0` selects `TodoWrite`; shared task list |
 | `CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT`, `CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT` | Skip the `rm -rf "$(...)"` prompt; stop the dangerous-`rm` prompt auto-denying after 2 minutes |
@@ -151,7 +154,7 @@ Setup: [[cloud-providers]], [[llm-gateways]].
 | `CLAUDE_CODE_DISABLE_FILE_MENTIONS` | `1` stops `@` mentions expanding; Claude gets the paths and reads them with its file tools |
 | `CLAUDE_CODE_ENABLE_CFC` | `1` starts a CLI session with Chrome integration on, `0` off; beats `claudeInChromeDefaultEnabled`, loses to `--chrome` and `--no-chrome` |
 | `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK` | `claude ultrareview` doesn't exit with `Workspace not trusted` when run without a terminal or with `CI=true`; from v2.1.314 also skips the trust check in `/ultrareview` and `/code-review ultra`; set in the launch environment |
-| `CLAUDE_CODE_DISABLE_SHELL_HEAD_START`, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` | `1` turns off running shell startup files while Claude writes the first Bash command (v2.1.327+); `1` skips a deferred tool call on resume or continue with `-p` (v2.1.328+; ignored in a settings `env` block) |
+| `CLAUDE_CODE_DISABLE_SHELL_HEAD_START`, `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` | `1` turns off running shell startup files while Claude writes the first Bash command (v2.1.327+; on Windows it also turns off PowerShell's early start); `1` skips a deferred tool call on resume or continue with `-p` (v2.1.328+; ignored in a settings `env` block) |
 | `CLAUDE_CODE_DISABLE_SHIP` | `1` turns off `/ship` and `/steward` (v2.1.331+) |
 | `CLAUDE_CODE_FORCE_TERMINAL_IMAGES` | Draw mod `Image` elements as pictures on kitty-graphics terminals that still show the `alt` text |
 | `CLAUDE_CODE_AUTOMOUNT_ROOTS` | Automount roots (`:` or `;` separated absolute paths) skipped when looking above the working directory for `CLAUDE.md`, skills and `.mcp.json` (v2.1.323+) |
@@ -175,6 +178,8 @@ Tool behavior: [[tools-reference]].
 | `CLAUDE_CODE_DISABLE_BG_EXIT_HANDOFF` | Stop in-flight work instead of carrying it into background sessions |
 | `CLAUDE_CODE_GOAL_CHECKIN_MINUTES`, `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` | `/goal` check-in interval (30); consecutive Stop-hook blocks (8); SessionEnd hook budget ([[hooks]]) |
 | `CLAUDE_CODE_AUTO_MODE_SERVER` | `0` opts out of the server-side auto-mode classifier ([[permissions-and-modes]]) |
+| `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES` | `1` stops the requests that write subagents' progress summaries (`query_source` `agent_summary`); overrides the SDK `agentProgressSummaries` option, so `task_progress` events lack `summary` (v2.1.318+) |
+| `CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS` | Milliseconds between refreshes of the headers from `customHeadersHelper`; default 300000 (v2.1.341+) |
 | `CLAUDE_CODE_AUTO_MODE_MODEL` | Model for auto-mode classifier requests, as a full model ID (v2.1.302+) |
 | `CLAUDE_CODE_WORKER_CHECKIN_SCHEDULE` | With `CLAUDE_AUTO_BACKGROUND_TASKS=1`, comma-separated waits in seconds (1 to 86400) before each reminder to check running background subagents; the last repeats |
 | `CLAUDE_CODE_DROP_UNAVAILABLE_DEFERRED_TOOL`, `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS`, `CLAUDE_CODE_RESUME_SHOWS_CUT_OFF_CALLS` | `-p` resume drops a deferred tool call whose tool is gone; `session_state_changed` messages in the stream; keep interrupted calls, marked cut off, in a continued turn |
@@ -224,7 +229,7 @@ Tool behavior: [[tools-reference]].
 | `OTEL_LOG_MANAGED_SETTINGS`; `OTEL_METRICS_INCLUDE_SESSION_ID`, `OTEL_METRICS_INCLUDE_ACCOUNT_UUID`, `OTEL_METRICS_INCLUDE_VERSION`, `OTEL_METRICS_INCLUDE_REPOSITORY` | Redacted managed settings and their digests on the managed-settings OTel event; metric attributes |
 | `CLAUDE_CODE_OTEL_CONTENT_MAX_LENGTH`, `CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS`, `CLAUDE_CODE_OTEL_DIAG_STDERR`, `CLAUDE_CODE_PROPAGATE_TRACEPARENT` | Exporter tuning and trace propagation |
 
-Standard exporter variables such as `OTEL_EXPORTER_OTLP_ENDPOINT` also work. `DISABLE_GROWTHBOOK`, `DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` each turn off feature-flag fetching, which removes Remote Control, the advisor, `/skill-doctor`, `claude import`, `/ship` and `/steward` (except v2.1.331+ on a third-party provider or gateway session), `/claude-approvals`, auto mode as the default start mode, `AGENTS.md` as project instructions, claude.ai skill and plugin sync, messaging to other machines and Claude-drafted feedback. Third-party providers and Claude apps gateway sessions skip the fetch too. See [[data-and-privacy]], [[enterprise-admin]].
+Standard exporter variables such as `OTEL_EXPORTER_OTLP_ENDPOINT` also work. `DISABLE_GROWTHBOOK`, `DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` each turn off feature-flag fetching, which removes Remote Control, the advisor, `/skill-doctor`, `claude import`, `/ship` and `/steward` (except v2.1.331+ on a third-party provider or gateway session), `/claude-approvals`, auto mode as the default start mode, `AGENTS.md` as project instructions, claude.ai skill and plugin sync (still available from v2.1.341 when only `DISABLE_TELEMETRY` or `DO_NOT_TRACK` turned fetching off), `claude --cloud` uploading a local repository (`CCR_FORCE_BUNDLE`), `/eval-builder`, channels, saving an auto-compact window for cloud sessions, messaging to other machines and Claude-drafted feedback. A session the VS Code extension starts while VS Code's telemetry setting is off skips the fetch too. Third-party providers and Claude apps gateway sessions skip the fetch too. See [[data-and-privacy]], [[enterprise-admin]].
 
 ## Terminal and display
 
@@ -235,7 +240,7 @@ Standard exporter variables such as `OTEL_EXPORTER_OTLP_ENDPOINT` also work. `DI
 | `CLAUDE_CODE_DISABLE_VIRTUAL_SCROLL`, `CLAUDE_CODE_ALT_SCREEN_FULL_REPAINT` | Fullscreen rendering fixes |
 | `CLAUDE_AX_SCREEN_READER`, `CLAUDE_CODE_ACCESSIBILITY`, `CLAUDE_CODE_NATIVE_CURSOR` | Screen-reader output, magnifier-friendly cursor |
 | `CLAUDE_CODE_SYNTAX_HIGHLIGHT`, `CLAUDE_CODE_TMUX_TRUECOLOR`, `FORCE_HYPERLINK`, `CLAUDE_CODE_FORCE_SYNC_OUTPUT` | Colors, hyperlinks, synchronized output |
-| `CLAUDE_CODE_NONBLOCKING_STDOUT`, `CLAUDE_CODE_DISABLE_TERMINAL_TITLE`, `CLAUDE_CODE_HIDE_CWD`, `IS_DEMO` | Stalled-terminal protection, title, hide path, demo mode |
+| `CLAUDE_CODE_NONBLOCKING_STDOUT`, `CLAUDE_CODE_DISABLE_TERMINAL_TITLE`, `CLAUDE_CODE_HIDE_CWD`, `IS_DEMO` | Stalled-terminal protection, title, hide path, demo mode (`1`: hides email and organization, skips onboarding) |
 | `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY` | Suggestions, recap |
 | `CLAUDE_CODE_AUTO_CONNECT_IDE`, `CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL` | IDE connection and extension install |
 | `CLAUDE_CODE_RESUME_HINT_COMMAND`, `CLAUDE_CODE_YOU_SHOULD_KNOW_DEBUG`, `CLAUDE_CODE_LOOP_KEEPALIVE` | Wrapper name printed in the exit resume hint (v2.1.323+); show the last three "You should know" checks above the prompt; `1` runs one extra iteration of an interactive self-paced `/loop` when its second or later iteration ends with nothing scheduled |
@@ -249,6 +254,7 @@ Standard exporter variables such as `OTEL_EXPORTER_OTLP_ENDPOINT` also work. `DI
 | `CLAUDE_CODE_DEBUG_LOG_LEVEL` | `verbose`, `debug` (default), `info`, `warn`, `error` |
 | `CLAUDE_CONFIG_DIR` | Config directory, default `~/.claude` |
 | `CLAUDE_CODE_PROJECT_DIR_NAME` | With `CLAUDE_CONFIG_DIR`, choose the `projects/` directory name |
+| `BUN_INSPECT`, `BUN_OPTIONS` | Ignored (most `BUN_OPTIONS` flags) by the compiled binaries; see [[install-and-setup]] |
 
 ## Set by Claude Code
 

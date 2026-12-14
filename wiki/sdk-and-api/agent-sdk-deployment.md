@@ -14,9 +14,9 @@ sources:
   - raw/docs/official/agent-sdk__subagents.md
 related: ["[[agent-sdk]]", "[[sandboxing-and-security]]", "[[enterprise-admin]]", "[[costs-and-usage]]", "[[managed-agents]]", "[[network-config]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [agent-sdk-hosting, secure-agent-deployment, agent-sdk-observability, agent-sdk-cost-tracking, session-store]
 ---
 
@@ -45,7 +45,7 @@ This state sits on local disk and is lost when the container restarts, scales do
 | Hybrid | Ephemeral containers that load from a `SessionStore` on start and shut down when idle | Research that pauses for hours, support agent with ticket history |
 | Multi-agent container | Several SDK subprocesses in one container | Simulations where agents interact |
 
-For long-running sessions in TypeScript, `streamInput()` adds turns to a live session and `startup()` pre-warms subprocesses (or alpha `prewarm()` when the working directory isn't known until the first request, see [[agent-sdk]]); in Python, `ClaudeSDKClient` holds a session open. Behind a load balancer, pin each session to one container with consistent hashing on the session ID.
+For long-running sessions in TypeScript, streaming input adds turns to a live session and `startup()` pre-warms subprocesses (or alpha `prewarm()` when the working directory isn't known until the first request, see [[agent-sdk]]); in Python, `ClaudeSDKClient` holds a session open. Behind a load balancer, pin each session to one container with consistent hashing on the session ID.
 
 ## Provision
 
@@ -56,7 +56,7 @@ For long-running sessions in TypeScript, `streamInput()` adds turns to a live se
 
 ## Persist sessions with a SessionStore
 
-A `SessionStore` mirrors transcripts to your own backend, so any host can resume a session. Implement `append` and `load`; the optional methods are `listSessions`, `listSessionSummaries`, `delete` and `listSubkeys`. The SDK ships `InMemorySessionStore` for development and testing. Both SDK repositories have one example adapter per storage type (object store, key-value store, database: S3, Redis and Postgres), under `examples/session-stores/` in TypeScript and `examples/session_stores/` in Python; copy the closest one and adapt it. Both SDKs ship a conformance suite (`run_session_store_conformance` in Python).
+A `SessionStore` mirrors transcripts to your own backend, so any host can resume a session. Implement `append` and `load`; the optional methods are `listSessions`, `listSessionSummaries`, `delete` and `listSubkeys`. The SDK ships `InMemorySessionStore` for development and testing. Both SDK repositories have one example adapter per storage type (object store, key-value store, database: S3, Redis and Postgres), under `examples/session-stores/` in TypeScript and `examples/session_stores/` in Python; copy the closest one and adapt it. Both SDKs ship a conformance suite: `run_session_store_conformance` in Python, and `runSessionStoreConformance` from `@anthropic-ai/claude-agent-sdk/testing` in TypeScript (v0.3.345 or later).
 
 ```python
 store = MyRedisStore(client)  # your adapter

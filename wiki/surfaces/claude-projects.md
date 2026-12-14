@@ -10,9 +10,9 @@ sources:
   - raw/docs/official/platforms.md
 related: ["[[claude-code-on-the-web]]", "[[routines-and-scheduling]]", "[[worktrees-and-background-work]]", "[[slack-and-claude-tag]]", "[[desktop-app]]", "[[agent-teams]]"]
 created: 2026-09-25
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 valid_until: 2027-03-25
 aliases: [projects, claude-code-projects, project-threads, coordinator-conversation, continue-as-a-project]
 ---
@@ -21,7 +21,7 @@ aliases: [projects, claude-code-projects, project-threads, coordinator-conversat
 
 A project is one ongoing conversation where Claude acts as the Project coordinator for a stream of related work: you send tasks, and it starts a **thread** for each. Threads run in parallel; each is a cloud session ([[claude-code-on-the-web]]) that keeps going with your laptop closed unless you let Claude run it on your computer through Remote Control ([Run a thread on your computer](#run-a-thread-on-your-computer)).
 
-**Availability**: public beta on Pro, Max, Ultra, Team and Enterprise (Enterprise seats other than Lite); if **Projects** isn't in the sidebar, check under **More**. On Pro, Max and Ultra the rollout is gradual, so otherwise join the waitlist. On Team and Enterprise an Owner must turn it on ([below](#turn-projects-on-for-an-organization)). Enterprise Standard and Chat seats use **Projects** at claude.ai, since their seat has no Code tab. Projects live at claude.ai/code, the desktop app's Code tab ([[desktop-app]]) and the Claude mobile app, not in the terminal CLI or through Bedrock, Agent Platform or Foundry. The CLI's `claude project` command is unrelated. **Classic projects** (the earlier kind in claude.ai chat and Cowork) group conversations and files without threads or a coordinator; turning the **Project coordinator** toggle off in the New project dialog creates one.
+**Availability**: public beta on Pro, Max, Ultra, Team and Enterprise (Enterprise seats other than Lite); if **Projects** isn't in the sidebar, check under **More**. On Pro, Max and Ultra the rollout is gradual, so otherwise join the waitlist. On Team and Enterprise an Owner must turn it on ([below](#turn-projects-on-for-an-organization)). Enterprise Standard and Chat seats use **Projects** at claude.ai, since their seat has no Code tab. Projects live at claude.ai/code, the desktop app's Code tab ([[desktop-app]]) and the Claude mobile app, not in the terminal CLI, the VS Code extension or the JetBrains plugin. The CLI's `claude project` command is unrelated. **Classic projects** (the earlier kind in claude.ai chat and Cowork) group conversations and files without threads or a coordinator; turning the **Project coordinator** toggle off in the New project dialog creates one.
 
 ### Turn Projects on for an organization
 
@@ -48,7 +48,7 @@ Prerequisites: a Pro, Max, Ultra or Team plan, or an Enterprise seat other than 
 
 - **From scratch**: **Projects** (or under **More**) → **New project** (or claude.ai/code/projects/browse). **What do you want to work on?** (becomes the goal) and **Context** (repositories, files, folders, Google Drive folders, added with **+**) are optional; leave the **Project coordinator** toggle on if shown. On your first project Claude may take a turn right away, exploring the repository or posting **Setup recommendations** (repositories and scheduled tasks, each on by default) you confirm with **Update setup**.
 - **From a cloud session** (Pro, Max and Ultra; Team and Enterprise don't see it): in its sidebar menu choose **Continue in project**, then **Continue as new project** or an existing project. The original session stays in your list and a session mid-turn keeps running. A session on your machine gets the same menu once Remote Control connects it, unless **Require trusted devices** is on. Otherwise describe the work in the project, or push the branch, add its repository and give Claude the branch name.
-- **Move a chat or cloud session**: **Move to project** in its menu (rolling out gradually on Pro and Max) continues it as a thread from a copy; the original is archived (a chat's original can be deleted but not unarchived).
+- **Move a chat or cloud session**: **Move to project** in its menu (rolling out gradually on Pro, Max and Ultra) continues it as a thread from a copy; the original is archived (a chat's original can be deleted but not unarchived).
 
 Before a first batch, write project instructions and send one small task to see how threads report.
 
@@ -57,12 +57,12 @@ Before a first batch, write project instructions and send one small task to see 
 | Context | Carries | Set it in |
 |---|---|---|
 | Project memory | Requirements, decisions and pitfalls as files; every cloud thread reads the `MEMORY.md` index at start | Ask Claude to remember or forget; read the files, or delete any except `MEMORY.md`, in **Project settings > Memory** |
-| Project instructions | Text sent to each new thread and the coordinator, up to 16,000 characters | **Project settings > Memory > Project instructions** |
-| Repositories, files, environment | Repos every thread clones, files under `/mnt/project-files`, the cloud environment | **Project settings > Environment**; **Context** tab → **Add context** |
+| Project instructions | Text sent to each new thread and the coordinator, up to 16,000 characters | **Project settings > General > Project instructions** |
+| Repositories, files, environment | Repos every thread clones, files under `/mnt/project-files`, the cloud environment | **Project settings > Environment**; files and folders in the **Context** tab |
 
 Project memory is separate from local auto memory and from repository `CLAUDE.md` files ([[claude-md-and-memory]]). Keep repo-specific rules in `CLAUDE.md` and project-wide notes in memory. Settings changes reach new threads only.
 
-**Repositories**: add the one or two most tasks touch and name the rest in instructions; a thread can add another repository to itself mid-task (same prerequisites, not inherited by later threads). A project needs no repository at all: threads can research, write documents and run code in their sandbox, delivering files to the **Context** tab. Cloud threads start with each repository's root `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/` files (path-specific rules don't load at the start) and load its skills, agents and commands under `.claude/`, but not `.mcp.json` servers or `.claude/settings.json` permission rules, hooks and `env`. Skills, agents and commands are skipped in threads started before October 1, 2026, when any repository name starts with a dot (such as `.github`), and in self-hosted environments (add them to the runner image). Use claude.ai connectors for MCP (the coordinator itself has none; a thread gets those its environment's network access allows), enable plugins and skills for your claude.ai account (plugins at claude.ai/customize/plugins), set variables and network secrets in the cloud environment, or run the thread on your computer.
+**Repositories**: add the one or two most tasks touch and name the rest in instructions; a thread can add another repository to itself mid-task (same prerequisites, not inherited by later threads). A project needs no repository at all: threads can research, write documents and run code in their sandbox, delivering files to the **Context** tab. Cloud threads start with each repository's root `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/` files (path-specific rules don't load at the start) and load its skills, agents and commands under `.claude/`, but not `.mcp.json` servers or `.claude/settings.json` permission rules, hooks and `env`. Skills, agents and commands are skipped in threads started before October 1, 2026, in threads started before December 8, 2026 when a repository name other than `.github` or `.permissions` starts with a dot, and in self-hosted environments (add them to the runner image). Use claude.ai connectors for MCP (the coordinator itself has none; a thread gets those its environment's network access allows), enable plugins and skills for your claude.ai account (plugins at claude.ai/customize/plugins), set variables and network secrets in the cloud environment, or run the thread on your computer.
 
 **Tools in threads**: cloud threads get nothing from your machine; install CLI tools in the environment's setup script. Threads use a default environment until you pick one; environment details are on [[claude-code-on-the-web]]. Approve tool calls inside each thread (threads run in auto mode when available), since repository permission rules don't apply.
 

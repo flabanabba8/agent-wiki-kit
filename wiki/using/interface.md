@@ -3,6 +3,7 @@ title: Interface
 type: reference
 tldr: "Shortcuts, styles, status line, voice, a11y"
 sources:
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
   - raw/docs/official/interactive-mode.md
   - raw/docs/official/keybindings.md
   - raw/docs/official/terminal-config.md
@@ -19,9 +20,9 @@ sources:
   - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[slash-commands]]", "[[settings]]", "[[ide-integrations]]", "[[costs-and-usage]]", "[[claude-md-and-memory]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [keyboard-shortcuts, keybindings-json, output-style, status-line, screen-reader-mode]
 ---
 
@@ -58,6 +59,8 @@ How to shape the Claude Code terminal UI. Commands are listed in [[slash-command
 
 **Send now.** Queued messages go out in the order typed, with your draft behind them. Shell commands, subagents, and other backgroundable work move to the background and Claude reads your messages in the same turn; if Claude is only writing, the turn is interrupted instead. In shell mode the key only queues. Terminals without extended keys deliver `Ctrl+Enter` as `Enter`, so `Ctrl+X Ctrl+S` works everywhere. Queued messages show in gray until Claude starts on them.
 
+**Prompts and questions.** Permission prompts and questions wait while you have an unsent message: send it, clear it or stash it with `Ctrl+S` to answer. Text you paste, dictate or type in Japanese, Chinese or Korean at a permission prompt goes to your message. In Claude's multiple-choice questions, type on any option to answer in your own words; `Esc` moves what you typed to the prompt. Option previews and the "Chat about this" row are not shown in the terminal. Pressed twice, `Ctrl+C` and `Ctrl+D` cancel or exit at permission prompts, MCP server forms and `claude setup-token`. Key hints in dialogs are lower case, such as `enter to confirm`; update scripts that look for the old text.
+
 **Cleared drafts.** After `Ctrl+C` clears the prompt, `Up` on the empty prompt brings the draft back (v2.1.288 or later); after you send something, `Up` steps back through the ten most recent cleared drafts of the session, with pasted text and images (v2.1.292 or later). In fullscreen, `Ctrl+R` opens a history search dialog (`Ctrl+S` cycles session, project and all projects); it also finds long pasted text by a word from it (v2.1.314 or later).
 
 Readline editing works too: `Ctrl+A`/`Ctrl+E` for start and end of line, `Ctrl+W`/`Ctrl+U`/`Ctrl+K` for deleting, `Ctrl+Y` to paste back, and `Alt+B`/`Alt+F` to move by word. On macOS, Option shortcuts need the terminal's "Use Option as Meta Key" setting; in iTerm2, set the Option keys to "Esc+". `/focus` shows only your last prompt, a one-line tool summary, and the final response. `/color` tints the prompt bar for the session.
@@ -75,7 +78,7 @@ Run `/keybindings` to create or open `~/.claude/keybindings.json`. Changes apply
 }
 ```
 
-- **Contexts** scope where a binding applies: `Global`, `Chat`, `Autocomplete`, `Confirmation`, `Transcript`, `HistorySearch`, `Task`, `ModelPicker`, `EffortSlider`, `DiffPanel`, `Scroll`, and others.
+- **Contexts** scope where a binding applies: `Global`, `Chat`, `Autocomplete`, `Confirmation`, `PermissionPrompt`, `Transcript`, `HistorySearch`, `Task`, `ModelPicker`, `EffortSlider`, `DiffPanel`, `Scroll`, and others.
 - **Actions** use `namespace:action`, such as `chat:submit`, `chat:newline`, `voice:pushToTalk`, or `modelPicker:thisSessionOnly`.
 - **Keystrokes:**
   - Modifiers join with `+`: `ctrl`, `shift`, `alt`/`opt`/`meta`, and `cmd`. `cmd` only works in terminals that report Super.
@@ -84,6 +87,7 @@ Run `/keybindings` to create or open `~/.claude/keybindings.json`. Changes apply
 - **Unbinding:** `null` removes a default. To reuse a chord prefix such as `ctrl+x` as a single key, unbind every chord on it.
 - **Reserved:** `Ctrl+C`, `Ctrl+D`, `Ctrl+M`, `Ctrl+[`, `Ctrl+I`, `Ctrl+H`, and Caps Lock can't be rebound. `Ctrl+B` (tmux prefix), `Ctrl+A` (screen), and `Ctrl+Z` (suspend) may conflict with your terminal.
 - **Dialogs** accept with `Enter` and cancel with `Esc`; `y`/`n` are not bound by default. Bind them to `confirm:yes`/`confirm:no` in the `Confirmation` context for letter answers.
+- **Permission prompt chords:** in the `PermissionPrompt` context, `permissionPrompt:reportUnwanted` is `Ctrl+X R` or `Ctrl+X Ctrl+R` (v2.1.335 and v2.1.337 or later) and reports a prompt that shows the `report unwanted prompt` hint. `permissionPrompt:allowBlocked` (`Ctrl+X Y`) and `permissionPrompt:allowBlockedOnce` (`Ctrl+X O`) answer a `Blocked by auto mode` prompt (v2.1.345 or later). Rebind them in that context with Ctrl or Alt on the first key.
 - **Text fields:** a bare letter, digit, or Space you bind still types into a dialog's text field (such as the `Other` answer); keys with Ctrl, Alt, or Cmd, and non-printing keys, still run their bindings.
 - **Errors:** invalid entries produce warnings; start with `claude --debug` to see details.
 
@@ -181,7 +185,7 @@ The VS Code extension supports dictation too ([[ide-integrations]]).
 
 ## You should know
 
-A built-in mod, off by default (v2.1.287 or later, direct Anthropic API connections only), has a tool-less side agent reread the conversation during longer tasks and show one short note above the prompt, such as a tradeoff Claude chose without flagging. Type the choice's digit into an empty prompt to answer. Enable it with `/plugin enable cc-plugin-you-should-know@builtin`, disable it the same way with `disable`. Its checks are background requests to your session's model and count toward usage; `CLAUDE_CODE_YOU_SHOULD_KNOW_DEBUG=1` shows them.
+A built-in mod, off by default (v2.1.287 or later, direct Anthropic API connections only), has a tool-less side agent reread the conversation during longer tasks and show one short note above the prompt, such as a tradeoff Claude chose without flagging. Type the choice's digit into an empty prompt to answer. When you dismiss a note, it asks why only about one time in five. Enable it with `/plugin enable cc-plugin-you-should-know@builtin`, disable it the same way with `disable`. Its checks are background requests to your session's model and count toward usage; `CLAUDE_CODE_YOU_SHOULD_KNOW_DEBUG=1` shows them.
 
 ## Fullscreen rendering
 

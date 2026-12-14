@@ -3,6 +3,7 @@ title: Models and Effort
 type: reference
 tldr: "Pick model, effort, fast mode, advisor"
 sources:
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
   - raw/docs/official/model-config.md
   - raw/docs/official/fast-mode.md
   - raw/docs/official/advisor.md
@@ -18,9 +19,9 @@ sources:
   - raw/docs/changelog-2.1.333-to-2.1.337.md
 related: ["[[claude-models]]", "[[costs-and-usage]]", "[[subagents]]", "[[context-window]]", "[[cloud-providers]]", "[[workflows]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [model-selection, effort-level, fast-mode, advisor-tool, opusplan, which-model-to-use, flagged-message-model-switch]
 valid_until: 2027-03-15
 ---
@@ -36,7 +37,7 @@ Which model a session runs, how hard it reasons, fast mode, the advisor, and fal
 | `default` | With `--model` or `/model`, reverts to your account's default (below) |
 | `best` | Same model as `opus` (v2.1.321 or later) |
 | `fable` | Fable 5.2 (Fable 5 in Claude apps gateway sessions; v2.1.321 or later) |
-| `opus` / `sonnet` / `haiku` | Latest Opus / Sonnet / Haiku for your provider |
+| `opus` / `sonnet` / `haiku` | Opus (the recommended starting point for most coding and other complex, multi-step work) / Sonnet (lighter, well-scoped tasks) / Haiku (simple tasks), as resolved for your provider |
 | `sonnet[1m]`, `opus[1m]` | The 1M-token context variant; no effect where the alias already resolves to a native-1M model (Sonnet 5.5, Sonnet 5, Opus 4.7 or later) |
 | `opusplan` | `opus` in plan mode, `sonnet` for execution, which puts code edits on Sonnet; measure it before making it a default |
 
@@ -49,7 +50,7 @@ Which model a session runs, how hard it reasons, fast mode, the advisor, and fal
 | Mantle alone | Opus 5.5 | Sonnet 5 | Haiku 4.5 |
 | Google Cloud's Agent Platform, Microsoft Foundry | Opus 5.5 | Sonnet 5.5 | Haiku 4.5 |
 
-The Agent Platform, Foundry and Mantle `sonnet` values need v2.1.332 or later.
+The Agent Platform, Foundry and Mantle `sonnet` values need v2.1.332 or later. Haiku 5.5 is selectable in `/model` on Bedrock, Vertex and Foundry.
 
 Minimum Claude Code versions: Opus 5.5 v2.1.280, Sonnet 5.5 v2.1.284, Haiku 5.5 v2.1.293, Fable 5.2 v2.1.321, Fable 5.1 v2.1.257. On the Anthropic API, `claude-fable-5-1` and `claude-fable-5` are selected by ID; on Pro, Max, Ultra, Team and Enterprise a saved `claude-fable-5-1` user setting moves to the `fable` alias on first run of v2.1.321 or later.
 
@@ -103,7 +104,7 @@ An unsupported level falls back to the next one below (`xhigh` runs as `high` on
 - Settings: `effortLevel` (`low` to `xhigh`) or per-model levels under `modelSettings`. A top-level `effortLevel` in project, local or managed settings, or in `--settings`, sets a default for every model; Claude Code ignores one in your user settings for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 and newer models.
 - The `effort` field in skill or subagent frontmatter overrides the session level while that skill or subagent runs.
 
-**Resolution order:** `CLAUDE_CODE_EFFORT_LEVEL`, then a level picked in the session, then `--effort`, then your settings, then the model default. Setting `CLAUDE_CODE_EFFORT_LEVEL=auto` (or unsetting it) makes Claude Code send no effort level, so the API default applies. After a content fallback to another model the session keeps the flagged request's effort level, unless you change it. Newly released models such as Opus 5.5 start at their default until you pick a level for them. An Owner's "Always start with the default model and effort level" setting makes the organization's default level override user, project and local settings for the organization default model. `maxEffortLevel` or an organization cap limits every source.
+**Resolution order:** `CLAUDE_CODE_EFFORT_LEVEL`, then a level picked in the session, then `--effort`, then your settings, then the model default. Setting `CLAUDE_CODE_EFFORT_LEVEL=auto` (or unsetting it) makes Claude Code send no effort level, so the API default applies. After a content fallback to another model the session keeps the flagged request's effort level, unless you change it. Newly released models such as Opus 5.5 start at their default until you pick a level for them. An Owner's "Always start with the default model and effort level" setting makes the organization's default level override user, project and local settings for the organization default model. `maxEffortLevel` or an organization cap limits every source. Admins can lock the level for the organization with `lockedEffortLevel` in managed settings (v2.1.340 or later).
 
 **Ultracode.** `ultracode` in `/effort` (or `claude --effort ultracode`, or the `ultracode` setting) is its own toggle in `/effort` (press `Tab`, or `/effort ultracode [on|off]`), stays on at any effort level, and has Claude orchestrate dynamic workflows for substantive tasks ([[workflows]]). It needs workflows on and a model with `xhigh`.
 
@@ -126,7 +127,7 @@ On the Anthropic API, the Fable models, Sonnet 5 and later, Haiku 5.5, and Opus 
 Fast mode runs the model up to 2.5x faster at a higher per-token price. It is the same model with a different API configuration, on Fable 5.2 and Opus 5.5, plus Opus 5 in research preview; not Sonnet or Haiku. Opus 4.8 fast mode was removed on 2026-11-30: requests fail while fast mode is on, so switch to Opus 5.5 or run `/fast off`. Fast mode stays on through a switch to Opus 4.8 (or comes back when your saved preference is on), so run `/fast off` to use it at standard speed. Use it for back-and-forth work.
 
 - **Toggle:** `/fast` (Space toggles, Enter confirms), `Option+O`/`Alt+O`, or `"fastMode": true` in user settings. A `↯` icon shows while it's on. Turning it on while on an unsupported model other than Opus 4.8 switches you to Opus. `/fast` works while Claude is working and takes effect from the next turn.
-- **Price:** $16 / $80 per MTok on Fable 5.2; $8 input / $40 output on Opus 5.5; $10 / $50 on Opus 5; flat across the 1M window. The first time you enable it in a conversation, you pay the fast uncached input price for the whole existing context, so turn it on at the start; fast and standard speed keep separate caches.
+- **Price:** $16 / $80 per MTok on Fable 5.2; $8 input / $40 output on Opus 5.5; $10 / $50 on Opus 5; flat across the 1M window. The first time you enable it in a conversation, the conversation so far is billed as a cache write at fast mode pricing, so turn it on at the start; fast and standard speed keep separate caches, so part or all of the conversation is billed again on each later switch.
 - **Availability:** Anthropic Console API and subscription plans (including a Fast mode switch in the model menu of cloud sessions on the web), and Google Cloud's Agent Platform for Fable 5.2 only (v2.1.322 or later; region `global`, `us` or `eu`; set per session with `/fast`, and `fastMode` in settings has no effect there). Not Bedrock, Foundry, or Claude Platform on AWS. On Pro, Max, Ultra, Team, and Enterprise it bills only to usage credits, which must be on. On Fable 5.2 a saved `fastMode: true` does nothing until you run `/fast` while on Fable 5.2 (v2.1.321 or later). Behind a gateway that blocks direct access to `api.anthropic.com`, the availability check fails; set `CLAUDE_CODE_SKIP_FAST_MODE_NETWORK_ERRORS=1`, or `CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK=1` for the cases fast-mode.md lists. Team and Enterprise Owners must enable it first.
 - **Controls:** `fastModePerSessionOptIn: true` makes each session start with it off; set in managed settings, `/fast on` then works only in an interactive terminal. Managed `fastMode: false` blocks it. `CLAUDE_CODE_DISABLE_FAST_MODE=1` disables it.
 - **Limits:** it has its own rate-limit pool; hitting it falls back to standard speed until the cooldown ends.

@@ -10,11 +10,12 @@ sources:
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[subagents]]", "[[plugins]]", "[[hooks]]", "[[claude-md-and-memory]]", "[[slash-commands]]", "[[agent-standards]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [skill-md, custom-slash-commands, skill-frontmatter, bundled-skills]
 ---
 
@@ -68,17 +69,17 @@ A skill directory can hold supporting files (`reference.md`, `scripts/helper.py`
 - A skill folder containing `.claude-plugin/plugin.json` loads as a plugin named `<name>@skills-dir` ([[plugins]]).
 - Edits to `SKILL.md` under the watched skill directories apply in the running session. If a new skill doesn't appear, run `/reload-skills`.
 - Cloud sessions and routines don't read `~/.claude/skills/`; enable the skill on your claude.ai account or commit it.
-- Account skills sync into terminal sessions signed in with that account: they download to `~/.claude/skills/synced/` at start, refresh about every 10 minutes without a restart, are listed under `claude.ai sync` in `/skills`, and their `!` commands can run under the usual permission checks (`disableSkillShellExecution` stops them). A few Anthropic skills such as `pdf` and `xlsx` always sync. Automatic sync needs feature-flag fetching and a claude.ai `/login`, and is off when a profile or federation credential ranks above the login or `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` or `apiKeyHelper` is set. With or without `CLAUDE_CODE_SYNC_SKILLS`, terminal sessions don't sync with only `CLAUDE_CODE_OAUTH_TOKEN` and no account in `~/.claude.json`, with no claude.ai credential (such as an API key only), through a Claude apps gateway, on a third-party provider such as Bedrock, with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, in `--bare` or `--safe-mode`, with a `--setting-sources` list that omits `user`, or when managed settings lock skills to plugin sources. `CLAUDE_CODE_SYNC_SKILLS=1` makes a non-interactive run wait for the download; `syncClaudeAiSkills: false` stops syncing and moves synced skills to `~/.claude/skills/.trash/`.
+- Account skills sync into terminal sessions signed in with that account: they download to `~/.claude/skills/synced/` at start, refresh about every 10 minutes without a restart, are listed under `claude.ai sync` in `/skills`, and their `!` commands can run under the usual permission checks (`disableSkillShellExecution` stops them). A few Anthropic skills such as `pdf` and `xlsx` always sync. Automatic sync needs a claude.ai `/login` and feature-flag fetching; with only `DISABLE_TELEMETRY` or `DO_NOT_TRACK` set (v2.1.341+) it still syncs, but not if `ANTHROPIC_BASE_URL` also points at a non-Anthropic host. It is off when a profile or federation credential ranks above the login or `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` or `apiKeyHelper` is set. With or without `CLAUDE_CODE_SYNC_SKILLS`, terminal sessions don't sync with only `CLAUDE_CODE_OAUTH_TOKEN` and no account in `~/.claude.json`, with no claude.ai credential (such as an API key only), through a Claude apps gateway, on a third-party provider such as Bedrock, with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, in `--bare` or `--safe-mode`, with a `--setting-sources` list that omits `user`, or when managed settings lock skills to plugin sources. `CLAUDE_CODE_SYNC_SKILLS=1` makes a non-interactive run wait for the download; `syncClaudeAiSkills: false` (user or managed settings) stops downloading. An organization that turns off the **Plugins and skills** setting on claude.ai stops syncing for everyone: the downloaded skills stop loading and move to `~/.claude/skills/.trash/`.
 
 - Nested skill loading: with the Bash sandbox on, skills in `.claude/skills` folders below the starting folder load only if you start Claude Code there or `/cd` there. Skills in a `--add-dir` folder whose name another skill holds are offered as `<folder>:<name>`. A skill or command whose file or folder name has hidden, direction-changing or blank-like characters, `<` or `>` isn't offered until renamed, and such a `name:` is ignored.
 - Scheduled tasks and `/loop` ask before running a skill that declares `allowed-tools` or hooks; add `Skill(name)` to `permissions.allow` to run it unattended.
 - After compaction the skill list is sent to Claude again; `/reload-skills` re-sends the full list (how to get skills back after compaction) and otherwise only new or changed skills.
 
-**Name clashes.** Enterprise beats personal, and personal beats project. Your skill replaces a bundled skill of the same name unless Claude Code reserves the name, but not its aliases (a project `doctor` skill replaces `/doctor`; `/checkup` still runs the bundled one). Reserved: `ship`, `ship-local` and `steward`: where `/ship` is available, the bundled `/ship` or `/steward` runs and yours isn't loaded. A skill beats a `.claude/commands/` file. Plugin skills are namespaced, so both load. With a root `deploy` and a nested one in `apps/web/`, `/deploy` runs the root skill and `/apps/web:deploy` runs the nested one. A synced claude.ai skill shows and runs by its short name unless another command uses it; then it runs only as `/anthropic-skills:<name>`.
+**Name clashes.** Enterprise beats personal, and personal beats project. Your skill replaces a bundled skill of the same name unless Claude Code reserves the name, but not its aliases (a project `doctor` skill replaces `/doctor`; `/checkup` still runs the bundled one). Reserved: `ship`, `ship-local` and `steward`: where `/ship` is available, the bundled `/ship` or `/steward` runs and yours isn't loaded. A skill beats a `.claude/commands/` file. Plugin skills are namespaced, so both load. With a root `deploy` and a nested one in `apps/web/`, `/deploy` runs the root skill and `/apps/web:deploy` runs the nested one. `anthropic-skills` and names starting `anthropic-skills:` are reserved for synced skills; a skill, command or saved workflow using one outside a plugin doesn't load. A synced claude.ai skill shows and runs by its short name unless another command uses it; then it runs only as `/anthropic-skills:<name>`.
 
 ## Frontmatter reference
 
-All fields are optional; `description` is recommended. Claude Code reads frontmatter only when the opening `---` is the file's first line, and silently ignores unknown field names (hyphens must match). Boolean fields accept `true`/`false`, `yes`/`no`, `on`/`off` and `1`/`0`.
+A skill, command or agent from a project or plugin does not load if its frontmatter is over 64 KB; `/status` names the file. All fields are optional; `description` is recommended. Claude Code reads frontmatter only when the opening `---` is the file's first line, and silently ignores unknown field names (hyphens must match). Boolean fields accept `true`/`false`, `yes`/`no`, `on`/`off` and `1`/`0`.
 
 | Field | Description |
 | :-- | :-- |
@@ -90,7 +91,7 @@ All fields are optional; `description` is recommended. Claude Code reads frontma
 | `disable-model-invocation` | `true` keeps the skill out of Claude's context and blocks subagent preloading. Default `false` |
 | `user-invocable` | `false` hides the skill from the `/` menu and stops `/name` from running it; Claude can still invoke it. Default `true` |
 | `allowed-tools` | Tools Claude may temporarily use without prompting once the skill is invoked. In the main conversation the grant clears when you send a message after the invoking turn ends. Auto mode's classifier can still block a listed Bash or PowerShell command. String or YAML list |
-| `disallowed-tools` | Tools removed from Claude's pool while the skill is active. In the main conversation it clears when you send a message after the invoking turn ends |
+| `disallowed-tools` | Tools removed from Claude's pool while the skill is active. In the main conversation it applies during the turn in which you or Claude invoke the skill |
 | `model` | Model for the turn when you run the skill with `/name`; any `/model` value or `inherit`. When Claude runs the skill, the session keeps its model, as it can in plan mode, auto mode or under model restrictions. With `context: fork`, sets the forked subagent's per-invocation model |
 | `effort` | `low`, `medium`, `high`, `xhigh` or `max`; overrides the session level |
 | `context` | `fork` runs the skill in a subagent |
@@ -161,7 +162,7 @@ Invoked content enters the conversation as one message and stays; the file is no
 
 ## Bundled skills
 
-Bundled skills are prompt-based and invoked like your own. They include `/batch`, `/claude-api`, `/claude-approvals`, `/code-review`, `/dataviz`, `/debug`, `/design`, `/doctor`, `/fewer-permission-prompts`, `/loop`, `/motion`, `/run`, `/run-skill-generator`, `/ship`, `/simplify`, `/steward`, `/update-config`, `/verify`, `/whiteboard` and `/workflow-authoring` (the last only when dynamic workflows are enabled). `/verify` runs only when you invoke it, and `/design` drafts a design canvas ([[artifacts]]). `/run-skill-generator` records a launch recipe at `.claude/skills/run-<name>/` for `/run` and `/verify` to follow. The full list is on [[slash-commands]].
+Bundled skills are prompt-based and invoked like your own. They include `/batch`, `/claude-api`, `/claude-approvals`, `/code-review`, `/dataviz`, `/debug`, `/design`, `/doctor`, `/eval-builder`, `/fewer-permission-prompts`, `/loop`, `/motion`, `/run`, `/run-skill-generator`, `/ship`, `/simplify`, `/steward`, `/update-config`, `/verify`, `/whiteboard` and `/workflow-authoring` (the last only when dynamic workflows are enabled). `/verify` runs only when you invoke it, and `/design` drafts a design canvas ([[artifacts]]). `/run-skill-generator` records a launch recipe at `.claude/skills/run-<name>/` for `/run` and `/verify` to follow. The full list is on [[slash-commands]].
 
 Turn all bundled skills off with `disableBundledSkills`, or hide one with a `skillOverrides` entry of `"off"`. `/doctor` stays typable; hide it with `DISABLE_DOCTOR_COMMAND`.
 

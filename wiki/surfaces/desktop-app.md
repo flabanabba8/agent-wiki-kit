@@ -8,23 +8,24 @@ sources:
   - raw/docs/official/desktop-linux.md
   - raw/docs/official/desktop-wsl.md
   - raw/docs/official/commands.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[claude-code-on-the-web]]", "[[claude-projects]]", "[[chrome-and-computer-use]]", "[[worktrees-and-background-work]]", "[[permissions-and-modes]]", "[[enterprise-admin]]", "[[routines-and-scheduling]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-desktop, desktop-code-tab, claude-desktop-linux, desktop-ssh-sessions, desktop-wsl-sessions]
 ---
 
 # Claude Desktop App for Code
 
-The app has chat, **Cowork** (Dispatch and longer agentic tasks in a sandboxed VM) and **Code**, which is Claude Code with a graphical interface.
+The app has chat, **Cowork** (longer agentic tasks in a sandboxed VM) and **Code**, which is Claude Code with a graphical interface.
 
 The Code tab runs the CLI's engine and reads the same `CLAUDE.md`, settings, hooks, skills and MCP files. It bundles Claude Code and needs a Pro, Max, Ultra, Team or Enterprise subscription. Use it for parallel sessions in one window, side-by-side panes and visual diff review; use the CLI for scripting ([[headless-mode]]), since Desktop has no `--print` or `--output-format` equivalent.
 
 ## Install
 
-- **macOS**: universal build for Intel and Apple Silicon. **Windows**: x64 or ARM64 installer. Both auto-update on launch.
+- **macOS**: universal build for Intel and Apple Silicon. **Windows**: x64, or ARM64 on Windows 11 (Windows 10 ARM64 has its own installer). To update, use **Claude > Check for Updates...** on macOS or **Help > Check for Updates...** (press Alt first) on Windows.
 - **Linux (beta)**: see [Linux beta](#linux-beta).
 
 Then sign in and click **Code**.
@@ -42,7 +43,7 @@ Set four things in the row under the prompt box before your first message:
 |---|---|---|
 | Manual | `default` | Asks before edits and commands |
 | Accept edits | `acceptEdits` | Auto-accepts file edits and common filesystem commands; outside cloud sessions still asks before other commands that aren't read-only |
-| Plan | `plan` | Explores and proposes; applies to the current session only |
+| Plan | `plan` | Explores and proposes a plan before starting the work; applies to the current session only |
 | Auto | `auto` | Background safety checks instead of prompts, where auto mode is available |
 | Bypass permissions | `bypassPermissions` | Pro/Max: enable in Settings → Claude Code. Team/Enterprise: organization policy only |
 
@@ -52,20 +53,20 @@ The **earlier layout** (Desktop older than v2.37337.0, or v3.1623.0 on a third-p
 
 ## Review and ship
 
-- **Session details panel**: cards beside the chat (environment with a **Remote Control** switch, **Changes**, running work, **Context** usage); toggle it with **Hide/Show session rail** in the title bar (or **Activity panel** if you see neither name).
+- **Session details panel**: cards beside the chat (environment with a **Remote Control** switch, **Changes**, running work, **Context** usage); toggle it with **Hide/Show session rail** in the title bar (or under **View options** in the **⋯** menu; if the title bar shows an **Activity panel** button instead, click it).
 - **Diff view**: click the `+12 -1` line counts on the **Changes** card (or **Changes** in the title bar), hover a line and click **+** to comment, then submit all with `Cmd+Enter` / `Ctrl+Enter`; Claude revises the code and shows a new diff.
 - **Review**: enter `/code-review` in the prompt box; in local, SSH and WSL sessions findings appear as a **Code review** card with **Walk through in changes** and **Apply fixes** ([[ci-cd-and-code-review]]).
-- **PR monitoring**: an opened PR appears on the **Changes** card with its CI status; its **⋮** menu has **Auto-fix** (in local sessions also answers new review comments from the repository owner, members, collaborators or GitHub Apps) and **Merge when ready**, which turns on GitHub auto-merge (squash unless the base uses a merge queue; disabled in SSH and WSL sessions, and the repository must allow auto-merge). Needs `gh` installed and authenticated; in SSH sessions install and authenticate `gh` on the remote machine yourself.
+- **PR monitoring**: an opened PR appears on the **Changes** card with its CI status; its **⋯** menu has **Auto-fix** (in local sessions also answers new review comments from the repository owner, members, collaborators or GitHub Apps) and **Merge when ready**, which turns on GitHub auto-merge (squash unless the base uses a merge queue; disabled in SSH and WSL sessions, and the repository must allow auto-merge). Needs `gh` installed and authenticated; in SSH sessions set up `git` and `gh` on the remote machine before **Create PR**.
 
 Other PR automation: [[ci-cd-and-code-review]].
 
 ## Arrange your workspace
 
-Panes: chat, diff, browser, terminal, file, plan, tasks and subagent, plus the iOS Simulator on macOS. Drag a pane by its tab or top handle to move it or an edge to resize, pop one out into its own window, close the focused pane with `Cmd+\` / `Ctrl+\`, or open more with the pane buttons at the top of the session (overflow in its **⋮** menu) or from **Show side panel**'s list or **+** menu. **Minimize** shrinks the terminal, Browser, simulator or a side chat into the session details panel or a floating corner (v4.0.0 or later).
+Panes: chat, diff, browser, terminal, file, plan, tasks and subagent, plus the iOS Simulator on macOS. Drag a pane by its tab or top handle to move it or an edge to resize, pop one out into its own window, close the focused pane with `Cmd+\` / `Ctrl+\`, or open more with the pane buttons at the top of the session (a pane with no button is under **View options** in the **⋯** menu after the session title) or from **Show side panel**'s list or **+** menu. **Minimize** shrinks the terminal, Browser, simulator or a side chat into the session details panel or a floating corner (v4.0.0 or later).
 
 - **Terminal** (local sessions only): `` Ctrl+` `` opens in the session's working directory, with the same environment Claude uses.
-- **File pane**: click a path to open it; only local sessions can edit (inside the working directory, not view-only files like `.mcp.json`), and edits auto-save unless you clear **Auto save** in the pane's **⋮** menu. Cloud, SSH and WSL sessions are view-only. Right-click a path for **Open in** (VS Code, Cursor, Zed), **Attach as context** or **Copy path**.
-- **Transcript view**: Normal (tool calls collapsed into summaries), Thinking (the same plus Claude's thinking; listed only once the session has produced thinking) or Verbose (every tool call and step, plus thinking); cycle with `Ctrl+O`.
+- **File pane**: click a path to open it; only local sessions can edit (inside the working directory, not view-only files like `.mcp.json`), and edits auto-save unless you clear **Auto save** in the pane's **⋯** menu. Cloud, SSH and WSL sessions are view-only. Right-click a path for **Open in** (VS Code, Cursor, Zed), **Attach as context** or **Copy path**.
+- **Transcript view**: Normal (tool calls collapsed into summaries), Thinking (the same plus Claude's thinking; listed only once the session has produced thinking) or Verbose (every tool call and step, plus thinking); pick one from **Transcript view** in the **⋯** menu after the session title (or under **View options**), or cycle with `Ctrl+O`.
 - **Context and usage**: the **Context** card shows window usage as a percentage (earlier layout: the usage ring); the usage ring in the row under the prompt box shows plan usage shared across surfaces; `/context` prints a breakdown.
 
 | Shortcut (macOS; use Ctrl on Windows) | Action |
@@ -99,7 +100,7 @@ Other fields: `cwd` (working directory); `env` (environment variables — the fi
 
 `autoPort` controls port conflicts: `true` picks a free port and passes it as `PORT`, `false` fails with an error, unset asks once and saves your answer.
 
-In a local session, click an HTML, PDF or video path in the chat to open it in the Browser pane. In SSH and WSL sessions Claude has no Browser tools (no auto-verify, no **Dev servers** menu), but clicking an HTML path previews it; charts that load libraries from the web stay empty, and **Export** saves the file for your browser. The `disableRemotePreviewScripts` managed setting (`true`, v5.1231.0 or later; set `parentSettingsBehavior` to `"merge"` if the computer has no Claude Code managed settings yet) stops those previews running scripts. **Keep cookies** in the pane's **⋮** menu persists logins across app quits (not for SSH); **Clear browsing data** wipes them; **Browser tools** in Settings turns the Browser off.
+In a local session, click an HTML, PDF or video path in the chat to open it in the Browser pane. In SSH and WSL sessions Claude has no Browser tools (no auto-verify, no **Dev servers** menu), but clicking an HTML path previews it; charts that load libraries from the web stay empty, and **Export** saves the file for your browser. The `disableRemotePreviewScripts` managed setting (`true`, v5.1231.0 or later; set `parentSettingsBehavior` to `"merge"` if the computer has no Claude Code managed settings yet) stops those previews running scripts. **Keep cookies** in the pane's **⋯** menu persists logins across app quits (not for SSH); **Clear browsing data** wipes them; **Browser tools** in Settings turns the Browser off.
 
 The Browser pane also browses external sites on a clean profile; outside Auto and Bypass permissions modes a permission card asks before Claude uses an unapproved site (**Allow once** for the current page, **Allow for this session** for up to 24 hours, **Always allow** for that site on your device, or **Deny**), and where auto mode is available its safety classifiers review Claude's write actions there. For work inside your own logged-in browser, use Claude in Chrome ([[chrome-and-computer-use]]).
 
@@ -108,14 +109,14 @@ The Browser pane also browses external sites on a clean profile; outside Auto an
 - **Parallel sessions**: **+ New** (`Cmd+N`); turning on **Worktree** before you start isolates a session in a Git worktree ([[worktrees-and-background-work]]; off by default; earlier layout: the checkbox beside the branch), defaulting to `<project-root>/.claude/worktrees/`, with **Worktree location** (SSH: **Worktree folder** on the connection) and **Branch prefix** in Settings and `.worktreeinclude` copying gitignored files such as `.env` in.
 - **Split view**: `Cmd`-click / `Ctrl`-click a session in the sidebar.
 - **Archive**: open a session's menu in the sidebar and select Archive; **Auto-archive after PR merge or close** in Settings archives finished local sessions (not cloud or running ones). Uncommitted changes in an archived session's worktree can be lost: commit first, and copy ignored files such as `.env` out of the worktree, since they don't count as changes; Desktop removes a local worktree about 30 days after archiving or last opening.
-- **Layout of the list**: the **Group and sort** icon (earlier layout: **Filter**) groups and sorts; **View all** then the **Archived** tab finds archived sessions. Hold Option/Alt-click a session for split view or Cmd/Ctrl-click for its own window.
+- **Layout of the list**: the **Group and sort** icon (earlier layout: **Filter**) groups and sorts; **View all** then the **Archived** tab finds archived sessions (no tab: open the **Active** menu and select **Archived**). Hold Option/Alt-click a session for split view or Cmd/Ctrl-click for its own window.
 - **Side chat**: `Cmd+;` or `/btw` asks a question with the session's context; answers aren't added to the main conversation automatically. Works in local, SSH, WSL and cloud sessions.
 - **Tasks pane**: subagents, background shell commands and dynamic workflows running in the current session.
 - **Work across sessions**: ask which session touched something, or have Claude message, rename or archive another. Claude sees the 20 most recently active local, SSH and WSL Code-tab sessions and always asks before archiving.
-- **Open in** (session menu from the caret beside the title): **Continue in cloud** starts a cloud session with the conversation carried over as a summary; **Open in** then an installed editor or file manager opens the folder.
-- **Other devices**: a local session shows on claude.ai/code and the Claude apps once Remote Control connects it, via its **Remote Control** switch, `/remote-control`, or **Connect new sessions to Remote Control** in Settings. `disableRemoteControl` blocks it for every session on the computer; `remoteControlAtStartup: false` in managed settings stops auto-connect ([[claude-code-on-the-web]]).
+- **Open in** (the **⋯** menu after the session title or on its sidebar row): **Continue in cloud** starts a cloud session with the conversation carried over as a summary; **Open in** then an installed editor or file manager opens the folder.
+- **Other devices**: a local session shows on claude.ai/code and the Claude apps once Remote Control connects it, via its **Remote Control** switch, `/remote-control`, or **Connect new sessions to Remote Control** in Settings. `disableRemoteControl` blocks it for every session on the computer; `remoteControlAtStartup: false` in managed settings stops auto-connect ([[claude-code-on-the-web]]). After the computer signs in to a different account, Remote Control in the desktop app starts without earlier messages that belong to the other account.
 - **From the CLI**: `/desktop` moves the current terminal session into Desktop when signed in with a subscription, on macOS, Windows (ARM64 needs Claude Code v2.1.334 or later) and Linux outside WSL (v2.1.335 or later, graphical desktop, not in Docker, over SSH or in a background session); not with API keys, Bedrock, Agent Platform or Foundry. `claude --desktop` (v2.1.285 or later) opens Desktop on the current directory. Inside Desktop, `/resume` lists sessions started from the CLI.
-- **Dispatch** (being retired; Pro, Max and Ultra only, not available to new users): message a task from your phone. Development tasks spawn a Code session with a **Dispatch** badge, with a push notification when it finishes or needs approval.
+- **Dispatch** is retired; to send work from your phone, see Claude Code on mobile.
 - **Scheduled tasks**: [[routines-and-scheduling]].
 
 ## Environments
@@ -135,7 +136,7 @@ Variables for local sessions go in a saved local environment (**Environment vari
 - SSH sessions support permission modes, connectors, plugins and MCP servers. Desktop doesn't copy `~/.claude/skills/`, settings or hooks to the remote machine, and may omit a plugin's hooks there; set them up on the remote machine.
 - Kerberos (`GSSAPIAuthentication yes`) works through the OpenSSH client; `GSSAPIDelegateCredentials` joins the forwarding settings Desktop leaves off.
 - They read the managed settings file from the remote host, not your machine.
-- Managed setting `disableSshSavedPasswords: true` (Desktop v1.49585.0+) stops Desktop offering to remember SSH passwords and from using or showing saved ones; it doesn't delete them.
+- Managed setting `disableSshSavedPasswords: true` (Desktop v1.49585.0+) stops Desktop offering to remember SSH passwords and from using saved ones when it connects; it doesn't delete them.
 - A task keeps running on the remote machine while Desktop sleeps or disconnects (v2.31226.0 or later), unless the machine restarts or kills processes on logout, and the helper stops after 30 days without a connection (or sooner if the host's administrator sets a time limit). While disconnected, worktree edits (30 seconds) and connectors fail, and the helper buffers 16 MiB of output.
 
 ### WSL
@@ -169,7 +170,7 @@ sudo apt update && sudo apt install claude-desktop
 - **Sign in**: with a claude.ai subscription or SSO. For an API key, Bedrock, Agent Platform, Foundry or a gateway, use Claude Desktop on 3P. Sign-in persists only with an unlocked keyring: install `gnome-keyring` where none exists, remove it on KDE Plasma, which has KDE Wallet.
 - **Repository**: the `.deb` carries the signing key and registers the apt repository unless `CLAUDE_DESKTOP_ADD_REPO` turns that off.
 - **Updates**: it doesn't update itself; run `sudo apt update && sudo apt upgrade`.
-- **Not yet available on Linux**: computer use, dictation, and Fedora or RHEL.
+- **Not yet available on Linux**: computer use and Fedora or RHEL.
 - **Cowork on Linux** needs hardware virtualization enabled in firmware, the QEMU and UEFI packages apt installs as recommendations, and membership in the `kvm` group (`sudo usermod -aG kvm $USER`, then log out and back in).
 
 ## Enterprise controls
@@ -185,6 +186,8 @@ The admin console at claude.ai/admin-settings/claude-code toggles Code in the de
 | `disableBrowserExternalNavigation` | `true` blocks all external navigation in the Browser pane; SSH and WSL HTML files in the file pane stop running scripts too (v7.37095.0 or later); in Cowork and chat it turns the built-in browser off |
 | `disableMobileSimulatorTools` | `true` removes Claude's control of the iOS Simulator pane |
 | `disableRemotePreviewScripts` | `true` stops HTML files opened in SSH and WSL sessions running scripts: Browser pane v5.1231.0 or later, file pane v7.37095.0 or later |
+| `desktopMcpServersListScope` | Where managed `allowedMcpServers` and `deniedMcpServers` lists apply to MCP servers users add in the desktop app (v6.28899.2 or later) |
+| `managedMcpServers` | Pushes MCP servers (`http`, `sse` or `stdio`, optional `toolPolicy`) to all users of Claude Desktop on 3P, via Desktop's device management policy or a Claude apps gateway policy's `desktop` block |
 | `model` | Model ID that new local sessions start on (**Set by admin** in the picker); users can still pick another |
 | `sshHostCommands` | Pre-configured on-demand SSH entries (Claude Code managed settings or MDM, not Desktop's own policy); `disableAllHooks` turns them off |
 

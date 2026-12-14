@@ -18,11 +18,12 @@ sources:
   - raw/docs/official/agent-sdk__streaming-output.md
   - raw/docs/official/agent-sdk__python.md
   - raw/docs/official/agent-sdk__typescript.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[agent-sdk]]", "[[permissions-and-modes]]", "[[hooks]]", "[[mcp]]", "[[subagents]]", "[[skills]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [agent-sdk-permissions, agent-sdk-hooks, agent-sdk-sessions, can-use-tool, agent-sdk-subagents]
 ---
 
@@ -72,10 +73,10 @@ Each model keeps its own prompt cache, so the request after a switch recomputes 
 | Mode | Behavior |
 |---|---|
 | `default` | No approvals from the mode itself. Unresolved calls go to `can_use_tool` |
-| `acceptEdits` | Auto-approves edits and `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed` inside the working directory or added directories. Does not approve MCP tools |
+| `acceptEdits` | Auto-approves edits and `mkdir`, `touch`, `rm`, `rmdir`, `cp`, `sed` inside the working directory or added directories; `mv` asks ([[permissions-and-modes]]). Does not approve MCP tools |
 | `plan` | Explores without editing. Edits and file-modifying shell commands always go to the callback |
 | `dontAsk` | Denies anything that would prompt, and never calls the callback. Pair it with `allowed_tools` for a fixed tool surface |
-| `auto` | A model classifier approves or denies prompts |
+| `auto` | A model classifier approves or denies prompts. In TypeScript, `askWhenAutoModeCannotCheck: true` sends calls to `can_use_tool` when the safety check doesn't run (they stay denied if auto mode block rules exist); the request options carry `autoModeUnchecked: true`. Use it only when a person answers (v0.3.339+) |
 | `bypassPermissions` | Approves everything that reaches the mode step. In TypeScript, `allowDangerouslySkipPermissions: true` is required to switch a session that started in another mode to it with `setPermissionMode()`. On Linux and macOS, as root or under `sudo` outside a recognized sandbox, the query fails before the first turn |
 
 Change mode mid-session with `set_permission_mode()` / `setPermissionMode()`. A subagent runs in its parent's mode; its own `permissionMode` applies only under a `default`, `dontAsk` or `plan` parent, and never grants `bypassPermissions`.
@@ -102,6 +103,7 @@ async def can_use_tool(tool_name, input_data, context):
 
 - **Return values.** In TypeScript, return `{ behavior: "allow", updatedInput }` or `{ behavior: "deny", message }`.
 - **Approve with changes.** Return a modified `updated_input`.
+- **Report the decision source.** In TypeScript, `decisionClassification` on the result sets the `source` the `tool_decision` event reports; use `"config"` when your app decides without prompting a user (v0.3.336+).
 - **Remember the decision.** Echo entries from `context.suggestions` back in `updated_permissions`. A `localSettings` suggestion writes the rule to `.claude/settings.local.json`. In TypeScript, skip the always-allow choice when the request options carry `suppressAlwaysAllowRule: true` (v0.3.268+).
 - **Clarifying questions.** An `AskUserQuestion` call holds 1–4 questions with 2–4 options each; answer with a map from question text to chosen label. Include it in any explicit `tools` list. Subagents can't use it.
 - **Slow approvals.** If a person may answer later than your process can wait, have a `PreToolUse` hook return `defer` and resume the session later.
@@ -123,12 +125,12 @@ options = ClaudeAgentOptions(
     hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[protect_env])]})
 ```
 
-- **Events in both SDKs:** `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `Stop`, `SubagentStart`, `SubagentStop`, `PreCompact`, `PermissionRequest`, `Notification`. TypeScript adds many more, including `SessionStart`, `SessionEnd`, `PostCompact`, `PermissionDenied` and `TaskCompleted`. In Python, session hooks exist only as settings-file hooks.
+- **Events in both SDKs:** `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, `Stop`, `SubagentStart`, `SubagentStop`, `PreCompact`, `PermissionRequest`, `Notification`. TypeScript adds many more, including `SessionStart`, `SessionEnd`, `PostCompact`, `PermissionDenied`, `TaskCompleted` and `Interrupt` (fires when an interrupt ends the main conversation's turn; v0.3.335+). In Python, session hooks exist only as settings-file hooks.
 - **Matchers.** A matcher tests the tool name (MCP tools are `mcp__<server>__<tool>`), not arguments; filter paths inside the callback.
-- **Outputs.** For `PreToolUse`, return `{}` to make no decision, so the normal permission flow applies. In `hookSpecificOutput`, `PreToolUse` sets `permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason` and `updatedInput`; `PostToolUse` sets `additionalContext` or `updatedToolOutput`. Top-level `systemMessage` shows the user a message; `continue` stops or continues the agent. When hooks disagree, `deny` beats `defer`, `defer` beats `ask`, and `ask` beats `allow`.
+- **Outputs.** For `PreToolUse`, return `{}` to make no decision, so the normal permission flow applies. In `hookSpecificOutput`, `PreToolUse` sets `permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason` and `updatedInput`; `PostToolUse` sets `additionalContext` or `updatedToolOutput`. Top-level `systemMessage` shows the user a message; `continue: false` (`continue_` in Python) ends the current turn. When hooks disagree, `deny` beats `defer`, `defer` beats `ask`, and `ask` beats `allow`.
 - **Async.** Return `async` (`async_` in Python) for non-blocking side effects such as logging.
-- **Timeouts.** The default is 600 s for most events and 30 s for `UserPromptSubmit`; set `timeout` on the matcher. A callback that throws or returns invalid output lets the action proceed and sends an informational message tagged `hook_callback_failed`; set `onFailure: "block"` (`on_failure="block"` in Python) on the matcher to block instead (TypeScript v0.3.317+, Python v0.2.177+). `PostToolUse` `updatedToolOutput` replaces built-in and MCP output; when several `PreToolUse` hooks disagree, `deny` beats `defer` beats `ask` beats `allow`. A `defer` ends the turn with `stop_reason` `"tool_deferred"`. A `Bash` matcher also runs for Monitor commands on `PreToolUse` and `PermissionRequest` (v2.1.314+; they can deny but not approve).
-- **Timeouts (continued).** A timed-out callback is cancelled and its output discarded. On `PreToolUse` the tool doesn't run; on `UserPromptSubmit` the prompt is blocked; on `Stop`, `SubagentStop` and `SessionStart` it counts as no decision or output, and your other hooks' decisions still apply.
+- **Timeouts.** The default is 600 s for most events and 30 s for `UserPromptSubmit` and `Interrupt`; set `timeout` on the matcher. A callback that throws or returns invalid output lets the action proceed and sends an informational message tagged `hook_callback_failed`; set `onFailure: "block"` (`on_failure="block"` in Python) on the matcher to block instead (TypeScript v0.3.317+, Python v0.2.177+). `PostToolUse` `updatedToolOutput` replaces built-in and MCP output; when several `PreToolUse` hooks disagree, `deny` beats `defer` beats `ask` beats `allow`. A `defer` ends the turn with `stop_reason` `"tool_deferred"`. A `Bash` matcher also runs for Monitor commands on `PreToolUse` and `PermissionRequest` (v2.1.314+; they can deny but not approve).
+- **Timeouts (continued).** A timed-out callback is cancelled and its output discarded. On `PreToolUse` the tool doesn't run; on `PostToolUse` Claude reads the original output with no failure feedback; on `UserPromptSubmit` the prompt is blocked; on `Stop`, `SubagentStop` and `SessionStart` it counts as no decision or output, and your other hooks' decisions still apply.
 
 The event catalogue and JSON schema are in [[hooks]].
 
@@ -148,7 +150,7 @@ options = ClaudeAgentOptions(
 - **Sources.** `mcp_servers`, or `.mcp.json` via the `project` source. `strict_mcp_config=True` ignores every other source, including claude.ai connectors.
 - **Transports.** stdio (a command), `http` or `sse` (a URL), or an in-process SDK server.
 - **Permission.** MCP tools need approval. Prefer `allowed_tools` wildcards: `acceptEdits` doesn't cover MCP tools.
-- **Status.** The `init` message reports each server as `pending`, `connected`, `failed`, `needs-auth` or `disabled`; `pending` alone isn't failure. Poll `get_mcp_status()` / `mcpServerStatus()`, and retry with `reconnect_mcp_server()` / `reconnectMcpServer()`.
+- **Status.** The `init` message reports each server as `pending`, `connected`, `failed`, `needs-auth` or `disabled`; `pending` alone isn't failure. Poll `get_mcp_status()` / `mcpServerStatus()`, and retry with `reconnect_mcp_server()` / `reconnectMcpServer()`. Disabling a stdio, SSE or HTTP server with `toggle_mcp_server()` also saves the choice for the project.
 - **First-turn wait.** An HTTP or SSE server with a cached tool list isn't waited for. Other stdio, HTTP and SSE servers in `mcp_servers`, and the server providing your `permissionPromptToolName` tool, are waited for until they connect or `MCP_TIMEOUT` passes; an in-process SDK server waits for its connect and tool listing. Pending `.mcp.json` and plugin servers get up to `MCP_TIMEOUT` when `mcp_servers` holds a stdio, HTTP or SSE server. Otherwise they get up to 2 s when tool search is off, the model lacks it, or a gateway `ANTHROPIC_BASE_URL` is set with `ENABLE_TOOL_SEARCH` unset; with tool search on, only `alwaysLoad` or named servers get up to 2 s. Servers still pending keep connecting in the background.
 - **Provenance.** Hook inputs carry `mcp_server` and TypeScript `can_use_tool` options carry `mcpServer`, with `name` and `source` (`sdk`, `plugin`, `dynamic` for `mcp_servers` entries, or a config scope such as `project`). Base trust on `source`, never on the name or tool prefix.
 - **First-turn wait override.** Set `CLAUDE_CODE_MCP_STARTUP_WAIT_MS` in `env` to the milliseconds the first turn waits for stdio, HTTP and SSE servers still connecting, wherever configured (v2.1.274+; `0` skips the wait). The `permissionPromptToolName` server, in-process SDK servers (up to `MCP_TIMEOUT`) and named servers (at least 2 s) are still waited for. `MCP_CONNECTION_NONBLOCKING` set to `0` makes startup wait for the whole connection batch, up to 5 s unless `MCP_CONNECT_TIMEOUT_MS` changes it.

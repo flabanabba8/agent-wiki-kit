@@ -3,15 +3,16 @@ title: Sessions and Checkpoints
 type: how-to
 tldr: "Resume, branch, rewind to undo edits, transcripts"
 sources:
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
   - raw/docs/official/sessions.md
   - raw/docs/official/checkpointing.md
   - raw/docs/official/env-vars.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
 related: ["[[context-window]]", "[[worktrees-and-background-work]]", "[[headless-mode]]", "[[permissions-and-modes]]", "[[cli-reference]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-10
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-10
 aliases: [resume-session, continue-conversation, rewind, checkpoints, fork-session]
 ---
 
@@ -45,6 +46,8 @@ An interactive session you start inside another one, such as in a terminal windo
 **What doesn't come back:** background Bash and monitor tasks. Also the launch flags `--mcp-config`, `--settings`, `--plugin-dir`, `--fallback-model`, `--add-dir`, and the tool-access flags `--tools`, `--allowedTools`, `--disallowedTools` (pass them again) and directories added with `/add-dir`. Settings files are re-read, so configuration stored there needs nothing extra.
 
 **Resuming a running background session.** If the conversation belongs to a background session that is still running, `claude --resume` and `/resume` open the running session itself (v2.1.285 or later). From the shell it runs `claude attach`, and a prompt on the command line is sent as the session's next turn. Piped input or output, session-configuring flags such as `--permission-mode`, `--model` or `--settings`, output flags such as `--output-format`, and limit flags such as `--max-turns` stop it: nothing is sent and the command exits 1 naming `claude attach <id>`. Add `--fork-session` to resume a copy. Don't repeat launch flags for a running or `--bg`-resumed background session; it keeps its own.
+
+**Another account.** Before a conversation continues on a different account or organization than it started on, the terminal asks whether to exit, change login or continue in a copy; the "This session belongs to another account" dialog has a "don't ask again" choice, and `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` turns the dialog off. `claude -p` stops instead of asking ([[headless-mode]]).
 
 **"Resume this conversation?" dialog.** On Pro, Max and Ultra plans, resuming a long conversation after a long break or on a different model can show an estimate of the share of your 5-hour usage limit that the saved conversation alone would use. The cost lands when you send your first message after **Resume**. **Start a new conversation** switches to unrelated work, and `/resume` reopens the old one later.
 

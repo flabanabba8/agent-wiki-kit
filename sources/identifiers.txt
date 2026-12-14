@@ -26,9 +26,11 @@
 --all-targets
 --allocated-storage
 --allow-
+--allow-account-switch
 --allow-dangerously-skip-permissions
 --allow-real-servers
 --allow-removed
+--allow-scripts
 --allow-tool-override
 --allow-tools
 --allow-unauthenticated
@@ -420,7 +422,9 @@
 --include
 --include-archived
 --include-hook-events
+--include-nits
 --include-partial-messages
+--include-pre-existing
 --include-untracked
 --index-url
 --ingress
@@ -430,6 +434,7 @@
 --input
 --input-format
 --insecure
+--inspect
 --install
 --installed-only
 --instance
@@ -640,6 +645,7 @@
 --no-rate-limit
 --no-reasoning-preserve
 --no-redact
+--no-reflogs
 --no-repack
 --no-sandbox
 --no-scaffold
@@ -732,6 +738,7 @@
 --post-session-hook-timeout-sec
 --predict
 --prefill-assistant
+--prefix
 --prefix-length
 --presence-penalty
 --preset
@@ -754,6 +761,7 @@
 --protocol
 --provenance
 --provider
+--proxy-authorization-
 --proxy-authorization-command
 --proxy-authorization-file
 --proxy-url
@@ -877,6 +885,7 @@
 --service-account
 --service-name
 --session
+--session-args-file
 --session-id
 --session-stop-grace-sec
 --set
@@ -972,6 +981,7 @@
 --ssl-policy
 --ssl-revoke-best-effort
 --sso
+--staged
 --standalone
 --start-dir
 --startup-timeout-min
@@ -1244,6 +1254,7 @@
 /cdnjs
 /certs
 /cgroup
+/changelog
 /channel
 /chat
 /chat-agents
@@ -1263,6 +1274,7 @@
 /claude-gateway
 /claude-gateway-task
 /claude-in-chrome
+/claude-interrupts
 /claude-runner
 /claude-security
 /claude-security-view
@@ -1382,6 +1394,7 @@
 /enterprise
 /env
 /etc
+/eval-builder
 /event-v2-bridge
 /events
 /exa
@@ -1568,6 +1581,7 @@
 /memories
 /memory
 /merge
+/mermaid
 /messages
 /meta-llama
 /metr
@@ -1595,6 +1609,7 @@
 /monorepo
 /month
 /motion
+/my-app
 /my-custom-memory-dir
 /my-data
 /my-first-plugin
@@ -1804,7 +1819,6 @@
 /scrapfly
 /scrappey
 /scratch
-/scratchpad
 /script
 /scripts
 /scroll-speed
@@ -2109,9 +2123,11 @@ CLAUDE_CODE_CLIENT_KEY
 CLAUDE_CODE_CLIENT_KEY_PASSPHRASE
 CLAUDE_CODE_CONFIG_LOCK_WAIT_MS
 CLAUDE_CODE_CONNECT_TIMEOUT_MS
+CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS
 CLAUDE_CODE_DEBUG_LOGS_DIR
 CLAUDE_CODE_DEBUG_LOG_LEVEL
 CLAUDE_CODE_DISABLE_1M_CONTEXT
+CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG
 CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING
 CLAUDE_CODE_DISABLE_ADVISOR_TOOL
 CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES
@@ -2221,6 +2237,7 @@ CLAUDE_CODE_GLOB_HIDDEN
 CLAUDE_CODE_GLOB_NO_IGNORE
 CLAUDE_CODE_GLOB_TIMEOUT_SECONDS
 CLAUDE_CODE_GOAL_CHECKIN_MINUTES
+CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS
 CLAUDE_CODE_GZIP_REQUEST_BODIES
 CLAUDE_CODE_HIDE_CWD
 CLAUDE_CODE_HOST_SCHEDULED_RUN
@@ -2306,6 +2323,7 @@ CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS
 CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS
 CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS
 CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS
+CLAUDE_CODE_RUNNER_FORWARDER_ORIGIN
 CLAUDE_CODE_SAFE_MODE
 CLAUDE_CODE_SCRIPT_CAPS
 CLAUDE_CODE_SCROLL_SPEED

@@ -10,11 +10,11 @@ sources:
   - raw/docs/changelog-2.1.273-to-2.1.274.md
   - raw/docs/changelog-2.1.275-to-2.1.282.md
   - raw/docs/changelog-2.1.333-to-2.1.337.md
-related: ["[[mcp]]", "[[permissions-and-modes]]", "[[enterprise-admin]]", "[[data-and-privacy]]", "[[settings]]"]
+related: ["[[mcp]]", "[[permissions-and-modes]]", "[[enterprise-admin]]", "[[data-and-privacy]]", "[[settings]]", "[[network-config]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [claude-artifacts, publish-artifact, share-session-output, artifact-connectors, design-canvas]
 valid_until: 2027-03-15
 ---
@@ -49,8 +49,7 @@ After publishing:
 - Claude prints the URL and your browser opens to the page. Set `CLAUDE_CODE_ARTIFACT_AUTO_OPEN=0` to stop that, and press `Ctrl+]` to reopen the most recent artifact. For a prompt sent through Remote Control, no tab opens on the session machine until Claude publishes from a prompt you type at the terminal.
 - Each publish becomes a **version**. Viewers with the page open see updates live.
 - In a local session, a version published elsewhere doesn't start a turn; Claude learns of it from a later Artifact tool result.
-- To update from a different session, give Claude the artifact URL or attach the artifact with `/artifacts`. Without one of those, a new session creates a new artifact.
-
+- To update from a different session, give Claude the artifact URL or attach the artifact with `/artifacts`.
 `/artifacts` lists this session's artifacts first, then others you own and ones shared with you; the `⧉ name` or `⧉ N` pill under the prompt opens it. Press `o` to open, `c` to copy the link, `Enter` to open (if already attached) or attach to the current session, or `d` to permanently delete an artifact you own (not in a cloud session; the link stops working for everyone; the confirmation takes 1 or Enter to keep, 2 to delete, Esc to cancel). The list comes from your claude.ai account, so it works after `/clear`. If an editor publishes while Claude holds an older copy, Claude Code refuses the publish and Claude merges onto the newer version.
 
 ## Sharing
@@ -63,7 +62,7 @@ A new artifact is private. The gallery is at claude.ai/code/artifacts.
 | Team, Enterprise | Specific people, the whole organization (viewers sign in) or a folder you own or edit. Public links only after an Owner turns on **External sharing** |
 
 - Ask Claude for a link to a specific tab or section; each is the artifact link plus an anchor such as `#overview`.
-- By default, people you give access in the share dialog see each version but can't change the page. On Team and Enterprise, select **Editor** as someone's role so they can publish new versions by giving Claude the URL.
+- On Team and Enterprise, select **Editor** as someone's role in the share dialog so they can publish new versions by giving Claude the URL.
 - Public viewers who are not signed in, or are outside your organization, see `Content is user-generated and unverified.` instead of your name.
 - Claude reads claude.ai artifact links with the Artifact tool rather than WebFetch when that tool is available. Claude Code can save a shared page's full source to a local file, which Claude can open. When Claude reads one with WebFetch, WebFetch's own prompting rules apply.
 - The Artifact tool can ask before reading an artifact in a cloud session with no network access, another organization's public artifact (asks even in auto mode; in `bypassPermissions` it can't read one you haven't approved in this conversation, and only while feature-flag fetching is on), when the owner or network setting can't be confirmed, and in plan mode for a colleague's artifact.
@@ -96,7 +95,7 @@ Build a dashboard artifact of our open pull requests that pulls the live list th
 
 ### File downloads
 
-The viewer blocks downloads the page starts itself, including `data:`/`blob:` links. Ask for a control such as "Add a button that downloads this table as a CSV file" and Claude declares the downloads capability. Your account must have that capability.
+The viewer blocks downloads the page starts itself, including `data:`/`blob:` links. Ask for a control such as "Add a button that downloads this table as a CSV file" and Claude declares the downloads capability. To let someone in your Team or Enterprise organization save the file, give them a role above **Viewer**, such as **Commenter**, in the share dialog. People outside your organization whose only access is a public link can't save it.
 
 ## Design
 
@@ -140,7 +139,7 @@ To make designs use your real components, `/design-sync` publishes your repo's R
 
 | Constraint | Effect |
 |---|---|
-| External requests | Scripts only from cdnjs, unpkg.com, the Tailwind CDN, the jQuery CDN and some jsDelivr paths such as `/npm/`. Fonts only from Google Fonts. Fetch, XHR and WebSocket reach only the page's origin and the Google Fonts hosts. External images are blocked |
+| External requests | Typefaces load from Google Fonts. Scripts load from six public CDN hosts: cdnjs, Tailwind, jQuery, unpkg, Plotly and some jsDelivr paths such as `/npm/`. All other third-party scripts are blocked, and an image from your server or a fetch, XHR or WebSocket call to your API fails. Claude inlines other CSS and JavaScript and embeds images as data URIs |
 | No backend | The page is static and can't authenticate viewers |
 | Single page | Relative links don't resolve. Use in-page anchors |
 | File types | `.html`, `.htm` or `.md`, encoded as UTF-8 or UTF-16LE with a BOM; a file with `U+FFFD` is refused with line and column. Paths naming a network host are refused unread. Markdown renders as a styled document |
@@ -177,5 +176,5 @@ Owners manage these in claude.ai admin settings (see [[enterprise-admin]]):
 - **External sharing** for public links. Turning it off blocks existing public links.
 - Retention periods for private and shared artifacts, on Enterprise plans (Organization settings > Data and privacy).
 - Enterprise audit: the Compliance API Activity Feed (activity types containing `artifact`).
-- On restricted networks, allowlist `*.claudeusercontent.com` alongside `claude.ai`. Optionally allow `fonts.googleapis.com`/`fonts.gstatic.com` (blocked fonts fall back) and the CDN hosts `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `cdn.tailwindcss.com`, `code.jquery.com`, `unpkg.com` (a blocked library has no fallback). If you block them, use a fast rejection rather than a silent drop.
+- On restricted networks, allowlist `*.claudeusercontent.com` alongside `claude.ai`. Artifacts can also load fonts and JavaScript libraries from third-party hosts; the host list is in [[network-config]].
 - Compliance API: `GET /v1/compliance/apps/code/artifacts`, `GET /v1/compliance/apps/code/artifacts/{artifact_id}/versions/{version_id}`, `DELETE /v1/compliance/apps/code/artifacts/{artifact_id}`.

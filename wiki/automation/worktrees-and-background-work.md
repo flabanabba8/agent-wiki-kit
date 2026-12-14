@@ -11,11 +11,12 @@ sources:
   - raw/docs/changelog-2.1.283-to-2.1.296.md
   - raw/docs/changelog-2.1.299-to-2.1.325.md
   - raw/docs/changelog-2.1.326-to-2.1.332.md
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
 related: ["[[subagents]]", "[[agent-teams]]", "[[workflows]]", "[[sessions-and-checkpoints]]", "[[hooks]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-14
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [git-worktrees, agent-view, claude-agents, background-sessions, parallel-sessions]
 valid_until: 2027-03-15
 ---
@@ -47,7 +48,7 @@ claude --worktree "#1234"          # branch from a PR/MR number or URL -> .claud
 
 - The worktree goes in `.claude/worktrees/<name>/` on a new branch `worktree-<name>`. Add `.claude/worktrees/` to `.gitignore`.
 - Interactive runs need workspace trust in that directory (run `claude` there once to accept). `claude -p --worktree` skips the trust check.
-- If you pass a name whose directory already exists, Claude Code opens that worktree instead of creating one.
+- If you pass a name whose directory already exists, Claude Code opens that worktree instead of creating one. If you removed a worktree with `git worktree remove` and reuse its name, Claude Code overwrites the `worktree-<name>` branch without checking for unmerged commits, so push or merge them first (`git fsck --no-reflogs` can find lost commits).
 - Mid-session, ask Claude to "work in a worktree" and it uses the `EnterWorktree` tool (`ExitWorktree` to leave). `ExitWorktree` asks before removing a worktree that may hold unsaved work, and refuses in don't-ask mode or with nobody to answer unless an allow rule, auto mode or bypass permissions mode allows it. It also refuses while a background subagent or shell command may still be running in the worktree unless Claude passes `discard_changes`, and it never deletes a worktree another running session is using. Claude can also switch to another worktree under `.claude/worktrees/` by calling `EnterWorktree` with its path. If Claude wants to enter a path outside `.claude/worktrees/`, you are always asked, and only `bypassPermissions` mode skips that prompt.
 - If `permissions.blockWritesOutsideWorkingDirectories` is on, Claude Code removes `EnterWorktree` and `ExitWorktree`. Start the session with `claude --worktree` instead; a background session needs `claude --bg --worktree`, `worktree.bgIsolation` set to `"none"`, or a `git worktree add` worktree under its start directory. Run `/status` to find which file sets the key.
 - A worktree is a fresh checkout, so install dependencies there. To copy gitignored files such as `.env` into each new worktree, list them in `.worktreeinclude` at the project root (`.gitignore` syntax; only files that are both matched and gitignored get copied).
@@ -68,16 +69,15 @@ The fetch never waits for terminal input: a prompt for a password, passphrase or
 A session is isolated when you start it with `--worktree` (without `--tmux`) or Claude moves it with `EnterWorktree`. While it is isolated, Claude Code blocks these kinds of tool call, and the same checks apply to every subagent it spawns:
 - `Edit`/`Write`/`NotebookEdit` calls that target the main checkout.
 - Bash, PowerShell or Monitor commands whose working directory is (or can't be shown not to be) the main checkout.
-- Git pointed at the main checkout (`git -C`, `--git-dir`, `GIT_DIR`, `GIT_WORK_TREE`, or `cd` then git).
-- Commands whose git usage it can't verify from the command text. This check can't be turned off.
+- Bash or Monitor commands that, judging by the command text, point git at the main checkout (`git -C`, `--git-dir`, `GIT_DIR`, `GIT_WORK_TREE`, or `cd` then git).
 
 A worktree shares these with the main checkout: the `.git` directory (so `git commit` works with the sandbox on), plugins installed at project scope, "don't ask again" Bash approvals (saved to the main checkout's `.claude/settings.local.json`), and, when the worktree has no `.claude/skills` at its root (for example because it is gitignored), the main checkout's project skills, agents and commands.
 
 An isolated worktree session or agent is also refused `git bisect run`, `git maintenance register|start` and `scalar` set-up commands. With the sandbox on, `git worktree add`, `move` and `remove` fail read-only, as do commits in a worktree the session wasn't started in. Worktree creation refuses checkouts whose `.git` folders are links or hold hard links (use a plain clone).
 
-These checks read the edit path, command directory and command text; a `cp` or shell redirect that writes into the main checkout without running git there isn't refused by them and falls under your permissions and sandbox settings.
+These checks read the edit path, command directory and command text. A command can still reach the main checkout without git (a `cp` or shell redirect), or with git when the text doesn't show where git runs (inside a script, or a path worked out at run time). Your permissions and sandbox settings still apply to those commands.
 
-In [[hooks]], `${CLAUDE_PROJECT_DIR}` stays at the original project root. Read the `cwd` field of the hook input to get the worktree path.
+In [[hooks]], `${CLAUDE_PROJECT_DIR}` stays at the directory the session started in. Read the `cwd` field of the hook input to get the worktree path.
 
 ### Subagents in worktrees
 
@@ -89,6 +89,8 @@ Ask Claude to "use worktrees for your agents", or add `isolation: worktree` to a
 - **`-p` runs** never clean up. Run `git worktree remove <path>`, and if git says it is locked, run `git worktree unlock` first.
 - **The periodic sweep** removes subagent and background-session worktrees older than `cleanupPeriodDays`. It skips any worktree with changes or unpushed commits, and any worktree you made with `git worktree add` outside `.claude/worktrees/`. While an agent runs, Claude Code holds a `git worktree lock` on its worktree, and the sweep releases a lock left by a session whose process exited (never one you set yourself).
 - A session that ended isolated in a worktree without exiting it returns to that worktree on resume (interactive, `--continue`/`--resume` with `-p`, and the Agent SDK). If the worktree directory is gone, the session continues in the launch directory. `--fork-session` starts in the launch directory. A worktree Claude made with git records the transcript under its directory; a hook-made one keeps it at the launch directory.
+
+In the VS Code extension, reopening a conversation (or a window reload reopening it) resumes in the worktree if Claude Code created it under `.claude/worktrees/` and it still exists. The **Open** or **Open worktree** button on the chat panel's worktree banner opens it in a new window.
 
 ### Non-git VCS
 
@@ -126,6 +128,8 @@ Each background session is its own Claude Code process, run by a **supervisor** 
 
 ### File isolation
 
+Background sessions ask for folder trust, and Claude asks before using a worktree of a repository you haven't trusted, such as a submodule ([[permissions-and-modes]]).
+
 Before it edits files, a background session moves into its own worktree under `.claude/worktrees/`. It skips that step if it is already in a linked worktree, if the directory isn't a git repository and no `WorktreeCreate` hook is configured, or if the write is outside the working directory. To opt a repository out, set:
 
 ```json
@@ -142,7 +146,7 @@ claude agents --cwd ~/projects/my-app           # one project
 claude agents --permission-mode plan --model opus --effort high   # dispatch defaults
 ```
 
-To open agent view in place of a new conversation, turn on **Open agents view by default** in `/config` (`defaultToAgentsView`). Rows are grouped under Ready for review (an open PR that needs review or has failing checks), Needs input, Working and Completed. States are Working, Needs input, Idle, Completed, Failed and Stopped. The icon shape shows whether the process is alive (`✻`), exited (`∙`), or a `/loop` sleeping between runs (`✢`).
+To open agent view in place of a new conversation, turn on **Open agents view by default** in `/config` (`defaultToAgentsView`). While agent view is open, finished agents usually stay ready for up to 4 hours. Rows are grouped under Ready for review (an open PR that needs review or has failing checks), Needs input, Working and Completed. States are Working, Needs input, Idle, Completed, Failed and Stopped. The icon shape shows whether the process is alive (`✻`), exited (`∙`), or a `/loop` sleeping between runs (`✢`).
 
 | Key | Action |
 |---|---|
@@ -173,9 +177,10 @@ To turn agent view off, set `disableAgentView: true` or `CLAUDE_CODE_DISABLE_AGE
 
 ### Gotchas
 
-- Deleting a session in agent view removes its Claude-created worktree, uncommitted changes included; `claude rm` keeps a worktree with uncommitted changes and refuses to delete one with unpushed commits unless you push them or use the `--discard-unpushed` command the refusal prints. A worktree you made yourself, or one whose `.git` file is gone, stays on disk. Commit first.
+- Deleting a session in agent view removes its Claude-created worktree, uncommitted changes included; `claude rm` keeps a worktree with uncommitted changes and refuses to delete one with unpushed commits unless you push them or use the `--discard-unpushed` command the refusal prints. A worktree you made yourself, or one whose `.git` file is gone, stays on disk. If you see `worktree kept because session <id> also uses it`, another session shares the worktree: the deleted session leaves the list, but the worktree and its uncommitted changes stay until you delete the other session too (commit and push first). Commit first.
 - Each session draws on your subscription usage separately, so ten sessions use quota roughly ten times as fast.
 - After a reboot, sessions show as failed (within 48 hours) or stopped. Attach or reply to resume them.
+- On macOS, background sessions restart the next time you open `claude agents` after you log out of your Mac.
 - A background session shows `Not logged in` while interactive sessions work: confirm `/login` or an API key, run `claude daemon stop --any --keep-workers`, run `claude agents` to start a fresh supervisor (from a shell where `CLAUDE_CODE_OAUTH_TOKEN` is set, if you use it), then `claude respawn <id>` and resend your message.
 
 For resuming and naming sessions in general, see [[sessions-and-checkpoints]]. To run agents from a script instead, see [[headless-mode]].

@@ -3,6 +3,7 @@ title: Sandboxing and Security
 type: reference
 tldr: "Bash sandbox, isolation choices, security model"
 sources:
+  - raw/docs/changelog-2.1.339-to-2.1.341.md
   - raw/docs/official/sandboxing.md
   - raw/docs/official/sandbox-environments.md
   - raw/docs/official/security.md
@@ -15,9 +16,9 @@ sources:
   - raw/docs/agentic-2026-11/plugin4shell-air.md
 related: ["[[permissions-and-modes]]", "[[data-and-privacy]]", "[[enterprise-admin]]", "[[trustworthy-agents]]", "[[settings]]", "[[plugin-marketplaces]]", "[[opencode]]"]
 created: 2026-09-15
-updated: 2026-12-07
+updated: 2026-12-10
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-10
 aliases: [bash-sandbox, sandbox-settings, prompt-injection, network-isolation, dev-container-isolation]
 ---
 
@@ -48,7 +49,7 @@ The panel saves to `.claude/settings.local.json`. To enable the sandbox everywhe
 claude --settings '{"sandbox": {"enabled": true, "allowUnsandboxedCommands": false}}'
 ```
 
-If the sandbox can't start, Claude Code warns and runs commands unsandboxed. Set `sandbox.failIfUnavailable: true` to make that a hard failure; in an Anthropic-hosted environment the session can start anyway.
+If the sandbox can't start, Claude Code warns and runs commands unsandboxed; on Linux and WSL the warning says why. Set `sandbox.failIfUnavailable: true` to make that a hard failure; in an Anthropic-hosted environment the session can start anyway.
 
 ### Sandbox modes
 
@@ -69,7 +70,7 @@ To keep the sandbox on and skip prompts for sandboxed commands, set both `sandbo
 ### Default boundary
 
 - **Writes:** allowed in the working directory, directories added with `--add-dir`/`/add-dir`/`additionalDirectories`, and the session temp directory that `$TMPDIR` points to.
-- **Reads:** the whole machine except denied paths. This includes `~/.aws/credentials` and `~/.ssh/` unless you block them.
+- **Reads:** the whole machine except denied paths and saved SSH, cloud and similar logins, which sandboxed commands can't read by default. Allow one with `sandbox.filesystem.allowRead`, or all of them by setting `sandbox.credentials.preset` to `"none"`. In Claude Desktop, hiding saved logins is paused, except with telemetry off or on third-party providers where Claude Code's own settings turn on the sandbox. Desktop admins keep access by setting `sandbox.credentials.preset` to `"none"` in managed settings; without `parentSettingsBehavior: "merge"`, any setting there turns the sandbox off.
 - **Network:** no domains are pre-allowed. The first connection to a host prompts; **Yes** allows the host for the rest of the session, and **Yes, and don't ask again** saves a `WebFetch(domain:...)` allow rule, which also feeds the sandbox allowlist.
 - **Always denied inside writable areas:** `.claude` settings files and the `.claude/skills`, `agents`, `commands`, and `hooks` directories; `.mcp.json`; shell startup files; `.gitconfig`; `.git/hooks` and `.git/config`; and most of `~/.claude` plus `~/.claude.json`. No `allowWrite` entry lifts this.
 

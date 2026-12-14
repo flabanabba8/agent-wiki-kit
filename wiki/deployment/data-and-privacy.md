@@ -16,7 +16,7 @@ related: ["[[enterprise-admin]]", "[[sandboxing-and-security]]", "[[cloud-provid
 created: 2026-09-15
 updated: 2026-12-07
 confidence: high
-last_verified: 2026-12-07
+last_verified: 2026-12-14
 aliases: [hipaa, hipaa-setup, hipaa-configuration, baa, zero-data-retention, zdr, data-retention, disable-telemetry, claude-code-privacy]
 ---
 
